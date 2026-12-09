@@ -1,0 +1,36 @@
+import { describe, expect, it } from 'vitest'
+import { addDays, applyEncounter, dueWords, markKnown, newWord, type VaultWord } from './vault'
+
+const base = { lemma: 'רְחוֹב', surface: 'רְחוֹב', translit: 're-CHOV', pos: 'noun', translation: 'street', sentence: '', articleId: 'a', tokenIdx: 0 }
+const D = '2026-12-09'
+
+describe('vault spacing', () => {
+  it('schedules a new word for tomorrow', () => {
+    const w = newWord(base, D)
+    expect(w).toMatchObject({ status: 'new', intervalDays: 1, dueOn: '2026-12-10' })
+  })
+  it('climbs 1-2-4-7-14-30 on successes and becomes known', () => {
+    let w = newWord(base, D)
+    const seen: number[] = []
+    for (let i = 0; i < 6; i++) {
+      w = applyEncounter(w, i % 2 ? 'crossword_solved' : 'seen', D)
+      seen.push(w.intervalDays)
+    }
+    expect(seen).toEqual([2, 4, 7, 14, 30, 30])
+    expect(w.status).toBe('known')
+    expect(w.dueOn).toBe(addDays(D, 30))
+  })
+  it('resets to 1 day on a lookup or a revealed crossword word', () => {
+    let w: VaultWord = { ...newWord(base, D), successes: 3, intervalDays: 7, status: 'learning' }
+    w = applyEncounter(w, 'lookup', D)
+    expect(w).toMatchObject({ intervalDays: 1, successes: 3, status: 'learning' })
+    expect(applyEncounter(w, 'crossword_revealed', D).intervalDays).toBe(1)
+  })
+  it('lists due words most overdue first and skips known ones', () => {
+    const a = { ...newWord(base, D), lemma: 'a', dueOn: '2026-12-05' }
+    const b = { ...newWord(base, D), lemma: 'b', dueOn: '2026-12-01' }
+    const c = markKnown({ ...newWord(base, D), lemma: 'c', dueOn: '2026-11-01' })
+    const later = { ...newWord(base, D), lemma: 'd', dueOn: '2026-12-20' }
+    expect(dueWords([a, b, c, later], D).map((w) => w.lemma)).toEqual(['b', 'a'])
+  })
+})

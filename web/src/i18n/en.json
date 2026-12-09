@@ -1,11 +1,20 @@
 {
-  "app": { "name": "Ivrit Daily", "tagline": "Today’s Israel, at your level." },
+  "app": {
+    "name": "Ivrit Daily",
+    "tagline": "Today’s Israel, at your level."
+  },
   "welcome": {
     "cta": "Start learning Hebrew",
     "haveAccount": "I already have an account",
-    "points": ["5 fresh articles a day from real Israeli news, culture and food", "Listen while every word lights up", "Tap any word, save it, and meet it again"]
+    "points": [
+      "5 fresh articles a day from real Israeli news, culture and food",
+      "Listen while every word lights up",
+      "Tap any word, save it, and meet it again"
+    ]
   },
-  "lang": { "title": "Which language should we explain things in?" },
+  "lang": {
+    "title": "Which language should we explain things in?"
+  },
   "auth": {
     "title": "Create your account",
     "subtitle": "Your progress is saved under a private learner code, never your name.",
@@ -54,7 +63,11 @@
     "finish": "Let's go!",
     "startLevel": "You're starting at level {{level}}: {{milestone}}"
   },
-  "feedback": { "easy": "Too easy", "right": "Just right", "hard": "Too hard" },
+  "feedback": {
+    "easy": "Too easy",
+    "right": "Just right",
+    "hard": "Too hard"
+  },
   "milestones": {
     "nevet": "Nevet (Sprout)",
     "shuk": "Shuk Wanderer",
@@ -65,11 +78,25 @@
     "sabraTraining": "Sabra in Training",
     "sabra": "Sabra"
   },
-  "nav": { "today": "Today", "vault": "Vault", "crossword": "Crossword", "profile": "Profile" },
+  "nav": {
+    "today": "Today",
+    "vault": "Vault",
+    "crossword": "Crossword",
+    "profile": "Profile"
+  },
   "today": {
     "greeting": "Good to see you",
     "progress": "{{read}} of {{total}} read today",
-    "comingSoon": "Today's articles arrive in the next build."
+    "cat": {
+      "news": "News",
+      "culture": "Culture",
+      "cuisine": "Cuisine"
+    },
+    "minutes_one": "{{count}} min",
+    "minutes_other": "{{count}} min",
+    "read": "Read",
+    "hasSaved": "Contains your saved words",
+    "seedNote": "Preview articles from our voice test. Daily articles from real Israeli news arrive with the content pipeline."
   },
   "profile": {
     "level": "Level {{level}}",
@@ -83,5 +110,60 @@
     "cancel": "Cancel",
     "deleted": "All your data has been deleted.",
     "export": "Export my data"
+  },
+  "reader": {
+    "back": "Back",
+    "nikud": "Nikud",
+    "cursive": "Script",
+    "fontSize": "Text size",
+    "translateTitle": "Translate title",
+    "level": "Level {{level}}",
+    "sampleNote": "Sample text for the preview, not a real news report.",
+    "sources": "Sources:",
+    "finish": "I finished reading",
+    "progress": "Position",
+    "speed": "Speed",
+    "back10": "Back 10 seconds",
+    "play": "Play",
+    "pause": "Pause",
+    "playWord": "Play word",
+    "wordSheet": "Word details",
+    "addToVault": "Add to my vault",
+    "inVault": "In your vault",
+    "notFound": "Article not found."
+  },
+  "pos": {
+    "noun": "noun",
+    "verb": "verb",
+    "adjective": "adjective",
+    "adverb": "adverb",
+    "pronoun": "pronoun",
+    "preposition": "preposition",
+    "conjunction": "conjunction",
+    "particle": "particle",
+    "interj": "interjection",
+    "determiner": "determiner",
+    "number": "number"
+  },
+  "vault": {
+    "title": "My vault",
+    "count_one": "{{count}} word",
+    "count_other": "{{count}} words",
+    "search": "Search words",
+    "f": {
+      "all": "All",
+      "new": "New",
+      "learning": "Learning",
+      "known": "Known"
+    },
+    "empty": "Tap any word while reading and add it here.",
+    "seen_one": "seen {{count}} time",
+    "seen_other": "seen {{count}} times",
+    "progress": "Progress",
+    "iKnow": "I know this",
+    "remove": "Remove"
+  },
+  "crossword": {
+    "soon": "Your daily crossword arrives in milestone 4."
   }
 }

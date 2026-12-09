@@ -1,11 +1,20 @@
 {
-  "app": { "name": "Ivrit Daily", "tagline": "L’Israël d’aujourd’hui, à votre niveau." },
+  "app": {
+    "name": "Ivrit Daily",
+    "tagline": "L’Israël d’aujourd’hui, à votre niveau."
+  },
   "welcome": {
     "cta": "Commencer l’hébreu",
     "haveAccount": "J’ai déjà un compte",
-    "points": ["5 articles frais chaque jour : actualité, culture et cuisine d’Israël", "Écoutez pendant que chaque mot s’illumine", "Touchez un mot, enregistrez-le, et retrouvez-le plus tard"]
+    "points": [
+      "5 articles frais chaque jour : actualité, culture et cuisine d’Israël",
+      "Écoutez pendant que chaque mot s’illumine",
+      "Touchez un mot, enregistrez-le, et retrouvez-le plus tard"
+    ]
   },
-  "lang": { "title": "Dans quelle langue voulez-vous les explications ?" },
+  "lang": {
+    "title": "Dans quelle langue voulez-vous les explications ?"
+  },
   "auth": {
     "title": "Créez votre compte",
     "subtitle": "Votre progression est liée à un code d’apprenant privé, jamais à votre nom.",
@@ -54,7 +63,11 @@
     "finish": "C’est parti !",
     "startLevel": "Vous commencez au niveau {{level}} : {{milestone}}"
   },
-  "feedback": { "easy": "Trop facile", "right": "Parfait", "hard": "Trop difficile" },
+  "feedback": {
+    "easy": "Trop facile",
+    "right": "Parfait",
+    "hard": "Trop difficile"
+  },
   "milestones": {
     "nevet": "Nevet (Pousse)",
     "shuk": "Flâneur du Shouk",
@@ -65,11 +78,25 @@
     "sabraTraining": "Sabra en Herbe",
     "sabra": "Sabra"
   },
-  "nav": { "today": "Aujourd’hui", "vault": "Coffre", "crossword": "Mots croisés", "profile": "Profil" },
+  "nav": {
+    "today": "Aujourd’hui",
+    "vault": "Coffre",
+    "crossword": "Mots croisés",
+    "profile": "Profil"
+  },
   "today": {
     "greeting": "Content de vous revoir",
     "progress": "{{read}} sur {{total}} lus aujourd’hui",
-    "comingSoon": "Les articles du jour arrivent dans la prochaine version."
+    "cat": {
+      "news": "Actualité",
+      "culture": "Culture",
+      "cuisine": "Cuisine"
+    },
+    "minutes_one": "{{count}} min",
+    "minutes_other": "{{count}} min",
+    "read": "Lu",
+    "hasSaved": "Contient vos mots enregistrés",
+    "seedNote": "Articles d’aperçu issus de notre test de voix. Les articles quotidiens tirés de la vraie actualité israélienne arrivent avec le pipeline de contenu."
   },
   "profile": {
     "level": "Niveau {{level}}",
@@ -83,5 +110,60 @@
     "cancel": "Annuler",
     "deleted": "Toutes vos données ont été supprimées.",
     "export": "Exporter mes données"
+  },
+  "reader": {
+    "back": "Retour",
+    "nikud": "Nikoud",
+    "cursive": "Écriture",
+    "fontSize": "Taille du texte",
+    "translateTitle": "Traduire le titre",
+    "level": "Niveau {{level}}",
+    "sampleNote": "Texte d’exemple pour l’aperçu, pas une vraie information.",
+    "sources": "Sources :",
+    "finish": "J’ai fini de lire",
+    "progress": "Position",
+    "speed": "Vitesse",
+    "back10": "Reculer de 10 secondes",
+    "play": "Lecture",
+    "pause": "Pause",
+    "playWord": "Écouter le mot",
+    "wordSheet": "Détails du mot",
+    "addToVault": "Ajouter à mon coffre",
+    "inVault": "Dans votre coffre",
+    "notFound": "Article introuvable."
+  },
+  "pos": {
+    "noun": "nom",
+    "verb": "verbe",
+    "adjective": "adjectif",
+    "adverb": "adverbe",
+    "pronoun": "pronom",
+    "preposition": "préposition",
+    "conjunction": "conjonction",
+    "particle": "particule",
+    "interj": "interjection",
+    "determiner": "déterminant",
+    "number": "nombre"
+  },
+  "vault": {
+    "title": "Mon coffre",
+    "count_one": "{{count}} mot",
+    "count_other": "{{count}} mots",
+    "search": "Chercher un mot",
+    "f": {
+      "all": "Tous",
+      "new": "Nouveaux",
+      "learning": "En cours",
+      "known": "Acquis"
+    },
+    "empty": "Touchez un mot pendant la lecture et ajoutez-le ici.",
+    "seen_one": "vu {{count}} fois",
+    "seen_other": "vu {{count}} fois",
+    "progress": "Progression",
+    "iKnow": "Je le connais",
+    "remove": "Retirer"
+  },
+  "crossword": {
+    "soon": "Vos mots croisés du jour arrivent à l’étape 4."
   }
 }

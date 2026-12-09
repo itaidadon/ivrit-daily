@@ -6,6 +6,9 @@ import SignIn from './pages/SignIn'
 import Onboarding from './pages/Onboarding'
 import Today from './pages/Today'
 import Profile from './pages/Profile'
+import Reader from './pages/Reader'
+import Vault from './pages/Vault'
+import Crossword from './pages/Crossword'
 import TabBar from './components/TabBar'
 
 export default function App() {
@@ -33,11 +36,17 @@ export default function App() {
   return (
     <div className="mx-auto flex min-h-full max-w-xl flex-col pb-24">
       <Routes>
+        <Route path="/read/:id" element={<Reader />} />
+        <Route path="/vault" element={<Vault />} />
+        <Route path="/crossword" element={<Crossword />} />
         <Route path="/today" element={<Today />} />
         <Route path="/profile" element={<Profile />} />
         <Route path="*" element={<Navigate to="/today" replace />} />
       </Routes>
-      <TabBar />
+      <Routes>
+        <Route path="/read/*" element={null} />
+        <Route path="*" element={<TabBar />} />
+      </Routes>
     </div>
   )
 }

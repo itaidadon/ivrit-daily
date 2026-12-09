@@ -1,0 +1,278 @@
+import { AnimatePresence } from 'framer-motion'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { Link, useNavigate, useParams } from 'react-router-dom'
+import HebrewText from '../components/HebrewText'
+import WordSheet from '../components/WordSheet'
+import { SEED_ARTICLES } from '../content/seed'
+import { activeTokenAt, CATEGORY_STYLE, glossFor, sentenceAround } from '../lib/articles'
+import { tokenize } from '../lib/hebrew'
+import { nikudDefaultFor } from '../lib/level'
+import { applyEncounter, isoDate, newWord, type VaultWord } from '../lib/vault'
+import { useApp } from '../state'
+
+const SIZES = ['text-2xl', 'text-3xl', 'text-4xl']
+
+export default function Reader() {
+  const { id } = useParams()
+  const nav = useNavigate()
+  const { t, i18n } = useTranslation()
+  const { profile, setProfile, api } = useApp()
+  const article = SEED_ARTICLES.find((a) => a.id === id)
+  const p = profile!
+  const lang = (i18n.resolvedLanguage ?? 'en') as 'en' | 'fr' | 'es'
+
+  const [nikud, setNikud] = useState(p.nikudPref === 'auto' ? nikudDefaultFor(p.level) : p.nikudPref === 'on')
+  const [size, setSize] = useState(1)
+  const [showTr, setShowTr] = useState(false)
+  const [playing, setPlaying] = useState(false)
+  const [time, setTime] = useState(0)
+  const [duration, setDuration] = useState(0)
+  const [speed, setSpeed] = useState(p.speed)
+  const [sheet, setSheet] = useState<number | null>(null)
+  const [vault, setVault] = useState<VaultWord[]>([])
+  const tapped = useRef(new Set<number>())
+  const audio = useRef<HTMLAudioElement>(null)
+  const stopAt = useRef<number | null>(null)
+
+  const voice = article?.audio[p.voicePref] ?? article?.audio.dalit
+  const titleTokens = useMemo(() => (article ? tokenize(article.title) : []), [article])
+  const allTokens = useMemo(() => (article ? [...tokenize(article.title), ...tokenize(article.body)].map((t) => t.display) : []), [article])
+  const active = playing || time > 0 ? activeTokenAt(voice?.timings ?? [], time) : -1
+
+  useEffect(() => {
+    void api.listVault().then(setVault)
+  }, [api])
+
+  // Smooth highlight: poll currentTime every animation frame while playing.
+  useEffect(() => {
+    if (!playing) return
+    let raf = 0
+    const tick = () => {
+      const el = audio.current
+      if (el) {
+        setTime(el.currentTime)
+        if (stopAt.current != null && el.currentTime >= stopAt.current) {
+          el.pause()
+          stopAt.current = null
+        }
+      }
+      raf = requestAnimationFrame(tick)
+    }
+    raf = requestAnimationFrame(tick)
+    return () => cancelAnimationFrame(raf)
+  }, [playing])
+
+  // Keep the spoken word in view.
+  useEffect(() => {
+    if (!playing || active < 0) return
+    const el = document.querySelector<HTMLElement>(`[data-idx="${active}"]`)
+    if (!el?.scrollIntoView) return
+    const r = el.getBoundingClientRect()
+    if (r.top < 120 || r.bottom > window.innerHeight - 160) el.scrollIntoView({ block: 'center', behavior: 'smooth' })
+  }, [active, playing])
+
+  useEffect(() => {
+    if (audio.current) audio.current.playbackRate = speed
+  }, [speed])
+
+  const savedLemmas = useMemo(() => new Set(vault.map((w) => w.lemma)), [vault])
+  const marked = useMemo(
+    () => new Set(article?.glossary.flatMap((g, i) => (g && savedLemmas.has(g[0]) ? [i] : [])) ?? []),
+    [article, savedLemmas],
+  )
+
+  const toggle = useCallback(() => {
+    const el = audio.current
+    if (!el) return
+    stopAt.current = null
+    if (el.paused) void el.play()
+    else el.pause()
+  }, [])
+
+  if (!article || !voice) return <Navigate404 />
+
+  function seekTo(idx: number) {
+    const el = audio.current
+    if (!el || !voice) return
+    el.currentTime = voice.timings[idx][0]
+    setTime(el.currentTime)
+  }
+
+  function onTap(idx: number) {
+    tapped.current.add(idx)
+    if (!playing) seekTo(idx)
+    setSheet(idx)
+  }
+
+  function playWord(idx: number) {
+    const el = audio.current
+    if (!el || !voice) return
+    const [s, e] = voice.timings[idx]
+    el.currentTime = s
+    stopAt.current = e + 0.05
+    void el.play()
+  }
+
+  async function saveWord(idx: number) {
+    const g = article!.glossary[idx]
+    if (!g) return
+    const w = newWord(
+      {
+        lemma: g[0],
+        surface: tokenize(allTokens[idx])[0]?.word ?? allTokens[idx],
+        translit: g[1],
+        pos: g[2],
+        translation: glossFor(g, lang),
+        sentence: sentenceAround(allTokens, idx),
+        articleId: article!.id,
+        tokenIdx: idx,
+      },
+      isoDate(new Date()),
+    )
+    await api.putVaultWord(w)
+    setVault([w, ...vault.filter((x) => x.lemma !== w.lemma)])
+  }
+
+  async function finish() {
+    const today = isoDate(new Date())
+    // Every saved word met in this article counts: read without a lookup = success, looked up again = lapse.
+    for (const w of vault) {
+      const idxs = article!.glossary.flatMap((g, i) => (g?.[0] === w.lemma ? [i] : []))
+      if (!idxs.length || w.savedAt === today) continue
+      const lookedUp = idxs.some((i) => tapped.current.has(i))
+      await api.putVaultWord(applyEncounter(w, lookedUp ? 'lookup' : 'seen', today))
+    }
+    await api.markRead(article!.id, today)
+    nav('/today')
+  }
+
+  const st = CATEGORY_STYLE[article.category]
+  const ended = duration > 0 && time >= duration - 0.25
+
+  return (
+    <div className="min-h-full pb-44">
+      <header className="sticky top-0 z-20 flex items-center gap-2 bg-cream/90 px-4 py-3 backdrop-blur">
+        <Link to="/today" className="btn-ghost px-3 py-2" aria-label={t('reader.back')}>
+          ←
+        </Link>
+        <div className="flex-1" />
+        <button className={`btn-ghost px-3 py-2 text-sm ${nikud ? 'ring-2 ring-sea' : ''}`} onClick={() => {
+          setNikud(!nikud)
+          void setProfile({ ...p, nikudPref: !nikud ? 'on' : 'off' })
+        }} aria-pressed={nikud}>
+          {t('reader.nikud')}
+        </button>
+        <button className={`btn-ghost px-3 py-2 text-sm ${p.scriptPref === 'cursive' ? 'ring-2 ring-grape' : ''}`} onClick={() => void setProfile({ ...p, scriptPref: p.scriptPref === 'cursive' ? 'print' : 'cursive' })} aria-pressed={p.scriptPref === 'cursive'}>
+          ✍️ {t('reader.cursive')}
+        </button>
+        <button className="btn-ghost px-3 py-2 text-sm" onClick={() => setSize((size + 1) % SIZES.length)} aria-label={t('reader.fontSize')}>
+          A<span className="text-lg">A</span>
+        </button>
+      </header>
+
+      <article className="px-5">
+        <p className="mt-2 text-xs font-semibold uppercase tracking-wide text-ink/50">
+          {st.emoji} {t(`today.cat.${article.category}`)} · {t('reader.level', { level: article.level.toFixed(1) })}
+        </p>
+        <HebrewText as="h1" text={article.title} nikud={nikud} script={p.scriptPref} className={`mt-2 font-bold ${SIZES[size + 1] ?? 'text-5xl'}`} active={active} marked={marked} onTap={onTap} />
+        <button className="mt-1 text-sm text-ink/60 underline" onClick={() => setShowTr(!showTr)}>
+          {showTr ? article.titleTranslation[lang] : t('reader.translateTitle')}
+        </button>
+        <HebrewText text={article.body} offset={titleTokens.length} nikud={nikud} script={p.scriptPref} className={`mt-4 ${SIZES[size]}`} active={active} marked={marked} onTap={onTap} />
+        {article.sample && <p className="mt-4 rounded-2xl bg-lemon/30 p-3 text-sm">{t('reader.sampleNote')}</p>}
+        {article.sources.length > 0 && (
+          <p className="mt-4 text-sm text-ink/60">
+            {t('reader.sources')}{' '}
+            {article.sources.map((s) => (
+              <a key={s.url} href={s.url} target="_blank" rel="noreferrer" className="underline">
+                {s.name}
+              </a>
+            ))}
+          </p>
+        )}
+        <button className="btn mt-8 w-full bg-joy text-white shadow-lg" onClick={() => void finish()}>
+          {t('reader.finish')}
+        </button>
+      </article>
+
+      {/* Player */}
+      <div className="fixed inset-x-0 bottom-0 z-20 mx-auto max-w-xl px-3 pb-[calc(env(safe-area-inset-bottom)+0.75rem)]">
+        <div className="rounded-3xl bg-ink p-4 text-white shadow-2xl">
+          <input
+            aria-label={t('reader.progress')}
+            type="range"
+            min={0}
+            max={duration || 1}
+            step={0.05}
+            value={time}
+            onChange={(e) => {
+              if (audio.current) audio.current.currentTime = Number(e.target.value)
+              setTime(Number(e.target.value))
+            }}
+            className="w-full accent-lemon"
+          />
+          <div className="mt-2 flex items-center justify-between">
+            <button className="rounded-full px-3 py-2 text-sm text-white/80" onClick={() => setSpeed(speed === 1 ? 0.75 : 1)} aria-label={t('reader.speed')}>
+              {speed}x
+            </button>
+            <button className="rounded-full px-3 py-2 text-sm" onClick={() => audio.current && (audio.current.currentTime = Math.max(0, audio.current.currentTime - 10))} aria-label={t('reader.back10')}>
+              ↺ 10
+            </button>
+            <button className="grid h-14 w-14 place-items-center rounded-full bg-lemon text-2xl text-ink" onClick={toggle} aria-label={playing ? t('reader.pause') : t('reader.play')}>
+              {playing ? '❚❚' : ended ? '↻' : '▶'}
+            </button>
+            <span className="w-16 text-right text-sm tabular-nums text-white/70">
+              {fmt(time)} / {fmt(duration)}
+            </span>
+            <span className="text-sm text-white/70">{p.voicePref === 'itamar' ? '👨 Itamar' : '👩 Dalit'}</span>
+          </div>
+        </div>
+        <audio
+          ref={audio}
+          src={voice.url}
+          preload="auto"
+          onPlay={() => setPlaying(true)}
+          onPause={() => setPlaying(false)}
+          onEnded={() => setPlaying(false)}
+          onLoadedMetadata={(e) => {
+            setDuration(e.currentTarget.duration)
+            e.currentTarget.playbackRate = speed
+          }}
+          onTimeUpdate={(e) => !playing && setTime(e.currentTarget.currentTime)}
+        />
+      </div>
+
+      <AnimatePresence>
+        {sheet != null && (
+          <WordSheet
+            word={tokenize(allTokens[sheet])[0]?.word ?? allTokens[sheet]}
+            gloss={article.glossary[sheet]}
+            saved={!!article.glossary[sheet] && savedLemmas.has(article.glossary[sheet]![0])}
+            onSave={() => void saveWord(sheet)}
+            onPlay={() => playWord(sheet)}
+            onClose={() => setSheet(null)}
+          />
+        )}
+      </AnimatePresence>
+    </div>
+  )
+}
+
+function fmt(s: number) {
+  if (!isFinite(s)) return '0:00'
+  const m = Math.floor(s / 60)
+  return `${m}:${String(Math.floor(s % 60)).padStart(2, '0')}`
+}
+
+function Navigate404() {
+  const { t } = useTranslation()
+  return (
+    <div className="p-8 text-center">
+      <p>{t('reader.notFound')}</p>
+      <Link to="/today" className="underline">
+        ← {t('nav.today')}
+      </Link>
+    </div>
+  )
+}

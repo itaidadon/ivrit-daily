@@ -9,13 +9,17 @@ interface Props {
   active?: number
   onTap?: (idx: number, word: string) => void
   className?: string
+  /** Index of this paragraph's first token within the article (title tokens come first). */
+  offset?: number
+  as?: 'p' | 'h1'
 }
 
 /** Right-to-left Hebrew paragraph where every word is a tappable token. */
-export default function HebrewText({ text, nikud, script, marked, active, onTap, className = '' }: Props) {
-  const tokens = tokenize(text)
+export default function HebrewText({ text, nikud, script, marked, active, onTap, className = '', offset = 0, as = 'p' }: Props) {
+  const tokens = tokenize(text).map((tk) => ({ ...tk, idx: tk.idx + offset }))
+  const Tag = as
   return (
-    <p lang="he" dir="rtl" className={`he ${script === 'cursive' ? 'he-cursive' : 'he-print'} ${className}`}>
+    <Tag lang="he" dir="rtl" className={`he ${script === 'cursive' ? 'he-cursive' : 'he-print'} ${className}`}>
       {tokens.map((tk) => {
         const word = nikud ? tk.word : stripNikud(tk.word)
         const isMarked = marked?.has(tk.idx)
@@ -35,6 +39,6 @@ export default function HebrewText({ text, nikud, script, marked, active, onTap,
           </span>
         )
       })}
-    </p>
+    </Tag>
   )
 }

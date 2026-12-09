@@ -4,6 +4,7 @@
 // Learning data is keyed by a random learner code, never by name or email.
 
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
+import type { VaultWord } from './vault'
 
 export type NikudPref = 'auto' | 'on' | 'off'
 export type ScriptPref = 'print' | 'cursive'
@@ -45,6 +46,12 @@ export interface Backend {
   saveProfile(p: Profile): Promise<void>
   exportData(): Promise<unknown>
   deleteAllData(): Promise<void>
+  listVault(): Promise<VaultWord[]>
+  putVaultWord(w: VaultWord): Promise<void>
+  removeVaultWord(lemma: string): Promise<void>
+  /** Article ids marked read on a given date (YYYY-MM-DD). */
+  readsOn(date: string): Promise<string[]>
+  markRead(articleId: string, date: string): Promise<void>
 }
 
 export function defaultProfile(learnerCode: string, uiLang: string): Profile {
@@ -71,6 +78,8 @@ export function defaultProfile(learnerCode: string, uiLang: string): Profile {
 
 const LS_SESSION = 'ivrit.session'
 const LS_PROFILE = 'ivrit.profile'
+const LS_VAULT = 'ivrit.vault'
+const LS_READS = 'ivrit.reads'
 
 export class LocalBackend implements Backend {
   readonly kind = 'local' as const
@@ -121,7 +130,29 @@ export class LocalBackend implements Backend {
     this.store.setItem(LS_PROFILE, JSON.stringify(p))
   }
   async exportData() {
-    return { profile: await this.loadProfile() }
+    return { profile: await this.loadProfile(), vault: await this.listVault(), reads: this.json<Record<string, string[]>>(LS_READS, {}) }
+  }
+  private json<T>(k: string, fallback: T): T {
+    const raw = this.store.getItem(k)
+    return raw ? (JSON.parse(raw) as T) : fallback
+  }
+  async listVault() {
+    return this.json<VaultWord[]>(LS_VAULT, [])
+  }
+  async putVaultWord(w: VaultWord) {
+    const all = (await this.listVault()).filter((x) => x.lemma !== w.lemma)
+    this.store.setItem(LS_VAULT, JSON.stringify([w, ...all]))
+  }
+  async removeVaultWord(lemma: string) {
+    this.store.setItem(LS_VAULT, JSON.stringify((await this.listVault()).filter((x) => x.lemma !== lemma)))
+  }
+  async readsOn(date: string) {
+    return this.json<Record<string, string[]>>(LS_READS, {})[date] ?? []
+  }
+  async markRead(articleId: string, date: string) {
+    const all = this.json<Record<string, string[]>>(LS_READS, {})
+    all[date] = [...new Set([...(all[date] ?? []), articleId])]
+    this.store.setItem(LS_READS, JSON.stringify(all))
   }
   async deleteAllData() {
     Object.keys(this.store)
@@ -268,6 +299,23 @@ export class SupabaseBackend implements Backend {
     const { data, error } = await this.sb.rpc('export_my_data')
     if (error) throw error
     return data
+  }
+  // Until the pipeline writes articles and lemmas to Postgres (milestone 3), the vault and
+  // read marks for seed articles live on the device, also for signed-in learners.
+  listVault() {
+    return this.local.listVault()
+  }
+  putVaultWord(w: VaultWord) {
+    return this.local.putVaultWord(w)
+  }
+  removeVaultWord(lemma: string) {
+    return this.local.removeVaultWord(lemma)
+  }
+  readsOn(date: string) {
+    return this.local.readsOn(date)
+  }
+  markRead(articleId: string, date: string) {
+    return this.local.markRead(articleId, date)
   }
   async deleteAllData() {
     if (!(await this.isAccount())) return this.local.deleteAllData()

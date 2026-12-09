@@ -1,11 +1,20 @@
 {
-  "app": { "name": "Ivrit Daily", "tagline": "El Israel de hoy, a tu nivel." },
+  "app": {
+    "name": "Ivrit Daily",
+    "tagline": "El Israel de hoy, a tu nivel."
+  },
   "welcome": {
     "cta": "Empezar a aprender hebreo",
     "haveAccount": "Ya tengo una cuenta",
-    "points": ["5 artículos nuevos cada día: noticias, cultura y cocina de Israel", "Escucha mientras cada palabra se ilumina", "Toca una palabra, guárdala y vuelve a encontrarla"]
+    "points": [
+      "5 artículos nuevos cada día: noticias, cultura y cocina de Israel",
+      "Escucha mientras cada palabra se ilumina",
+      "Toca una palabra, guárdala y vuelve a encontrarla"
+    ]
   },
-  "lang": { "title": "¿En qué idioma te lo explicamos?" },
+  "lang": {
+    "title": "¿En qué idioma te lo explicamos?"
+  },
   "auth": {
     "title": "Crea tu cuenta",
     "subtitle": "Tu progreso se guarda con un código de estudiante privado, nunca con tu nombre.",
@@ -54,7 +63,11 @@
     "finish": "¡Vamos!",
     "startLevel": "Empiezas en el nivel {{level}}: {{milestone}}"
   },
-  "feedback": { "easy": "Demasiado fácil", "right": "Perfecto", "hard": "Demasiado difícil" },
+  "feedback": {
+    "easy": "Demasiado fácil",
+    "right": "Perfecto",
+    "hard": "Demasiado difícil"
+  },
   "milestones": {
     "nevet": "Nevet (Brote)",
     "shuk": "Paseante del Shuk",
@@ -65,11 +78,25 @@
     "sabraTraining": "Sabra en Formación",
     "sabra": "Sabra"
   },
-  "nav": { "today": "Hoy", "vault": "Baúl", "crossword": "Crucigrama", "profile": "Perfil" },
+  "nav": {
+    "today": "Hoy",
+    "vault": "Baúl",
+    "crossword": "Crucigrama",
+    "profile": "Perfil"
+  },
   "today": {
     "greeting": "Qué bueno verte",
     "progress": "{{read}} de {{total}} leídos hoy",
-    "comingSoon": "Los artículos de hoy llegan en la próxima versión."
+    "cat": {
+      "news": "Noticias",
+      "culture": "Cultura",
+      "cuisine": "Cocina"
+    },
+    "minutes_one": "{{count}} min",
+    "minutes_other": "{{count}} min",
+    "read": "Leído",
+    "hasSaved": "Contiene tus palabras guardadas",
+    "seedNote": "Artículos de muestra de nuestra prueba de voces. Los artículos diarios con noticias reales de Israel llegan con el sistema de contenidos."
   },
   "profile": {
     "level": "Nivel {{level}}",
@@ -83,5 +110,60 @@
     "cancel": "Cancelar",
     "deleted": "Se han borrado todos tus datos.",
     "export": "Exportar mis datos"
+  },
+  "reader": {
+    "back": "Atrás",
+    "nikud": "Nikud",
+    "cursive": "Letra",
+    "fontSize": "Tamaño del texto",
+    "translateTitle": "Traducir el título",
+    "level": "Nivel {{level}}",
+    "sampleNote": "Texto de muestra para la vista previa, no es una noticia real.",
+    "sources": "Fuentes:",
+    "finish": "Terminé de leer",
+    "progress": "Posición",
+    "speed": "Velocidad",
+    "back10": "Retroceder 10 segundos",
+    "play": "Reproducir",
+    "pause": "Pausa",
+    "playWord": "Escuchar la palabra",
+    "wordSheet": "Detalles de la palabra",
+    "addToVault": "Añadir a mi baúl",
+    "inVault": "En tu baúl",
+    "notFound": "Artículo no encontrado."
+  },
+  "pos": {
+    "noun": "sustantivo",
+    "verb": "verbo",
+    "adjective": "adjetivo",
+    "adverb": "adverbio",
+    "pronoun": "pronombre",
+    "preposition": "preposición",
+    "conjunction": "conjunción",
+    "particle": "partícula",
+    "interj": "interjección",
+    "determiner": "determinante",
+    "number": "número"
+  },
+  "vault": {
+    "title": "Mi baúl",
+    "count_one": "{{count}} palabra",
+    "count_other": "{{count}} palabras",
+    "search": "Buscar palabras",
+    "f": {
+      "all": "Todas",
+      "new": "Nuevas",
+      "learning": "Aprendiendo",
+      "known": "Sabidas"
+    },
+    "empty": "Toca cualquier palabra al leer y añádela aquí.",
+    "seen_one": "vista {{count}} vez",
+    "seen_other": "vista {{count}} veces",
+    "progress": "Progreso",
+    "iKnow": "Ya la sé",
+    "remove": "Quitar"
+  },
+  "crossword": {
+    "soon": "Tu crucigrama diario llega en la etapa 4."
   }
 }

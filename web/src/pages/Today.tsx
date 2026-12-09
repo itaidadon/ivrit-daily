@@ -1,11 +1,30 @@
+import { motion } from 'framer-motion'
+import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { Link } from 'react-router-dom'
+import { SEED_ARTICLES } from '../content/seed'
+import { CATEGORY_STYLE } from '../lib/articles'
 import { milestoneFor } from '../lib/level'
+import { isoDate } from '../lib/vault'
 import { useApp } from '../state'
 
 export default function Today() {
-  const { t } = useTranslation()
-  const { profile } = useApp()
+  const { t, i18n } = useTranslation()
+  const { profile, api } = useApp()
+  const [read, setRead] = useState<string[]>([])
+  const [savedLemmas, setSavedLemmas] = useState<Set<string>>(new Set())
   const ms = milestoneFor(profile!.level)
+  const lang = (i18n.resolvedLanguage ?? 'en') as 'en' | 'fr' | 'es'
+  const articles = SEED_ARTICLES
+  const total = articles.length
+
+  useEffect(() => {
+    void api.readsOn(isoDate(new Date())).then(setRead)
+    void api.listVault().then((v) => setSavedLemmas(new Set(v.map((w) => w.lemma))))
+  }, [api])
+
+  const pct = Math.round((read.length / total) * 100)
+
   return (
     <div className="px-5 pt-8">
       <header className="flex items-center justify-between">
@@ -13,14 +32,41 @@ export default function Today() {
           <p lang="he" dir="rtl" className="he he-print text-3xl font-bold">בֹּקֶר טוֹב!</p>
           <p className="text-sm text-ink/60">boker tov · {t('today.greeting')}</p>
         </div>
-        <span className="rounded-full bg-lemon/40 px-3 py-1 text-sm font-semibold">
-          {ms.emoji} {t(`milestones.${ms.id}`)}
-        </span>
+        <div className="relative grid h-16 w-16 place-items-center rounded-full" style={{ background: `conic-gradient(var(--color-pomegranate) ${pct}%, #0000000f 0)` }}>
+          <div className="grid h-12 w-12 place-items-center rounded-full bg-cream text-sm font-bold">
+            {read.length}/{total}
+          </div>
+        </div>
       </header>
-      <div className="card mt-6 text-center text-ink/70">
-        <p>{t('today.progress', { read: 0, total: profile!.dailyGoal })}</p>
-        <p className="mt-2 text-sm">{t('today.comingSoon')}</p>
-      </div>
+      <p className="mt-2 text-sm text-ink/60">
+        {ms.emoji} {t(`milestones.${ms.id}`)} · {t('today.progress', { read: read.length, total })}
+      </p>
+
+      <ul className="mt-6 space-y-4">
+        {articles.map((a, i) => {
+          const st = CATEGORY_STYLE[a.category]
+          const done = read.includes(a.id)
+          const hasSaved = a.glossary.some((g) => g && savedLemmas.has(g[0]))
+          return (
+            <motion.li key={a.id} initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.08 * i }}>
+              <Link to={`/read/${a.id}`} className={`block overflow-hidden rounded-3xl bg-gradient-to-br ${st.bg} p-5 text-white shadow-lg transition hover:-translate-y-0.5`}>
+                <div className="flex items-center justify-between text-xs font-semibold uppercase tracking-wide text-white/90">
+                  <span>
+                    {st.emoji} {t(`today.cat.${a.category}`)}
+                  </span>
+                  <span className="flex items-center gap-2">
+                    {hasSaved && <span title={t('today.hasSaved')} className="h-2.5 w-2.5 rounded-full bg-lemon" />}
+                    {done ? '✓ ' + t('today.read') : t('today.minutes', { count: a.minutes })}
+                  </span>
+                </div>
+                <h2 lang="he" dir="rtl" className="he he-print mt-3 text-3xl font-bold leading-tight">{a.title}</h2>
+                <p className="mt-1 text-white/90">{a.titleTranslation[lang]}</p>
+              </Link>
+            </motion.li>
+          )
+        })}
+      </ul>
+      <p className="mt-6 text-center text-sm text-ink/50">{t('today.seedNote')}</p>
     </div>
   )
 }
