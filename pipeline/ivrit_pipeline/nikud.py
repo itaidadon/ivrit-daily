@@ -63,6 +63,21 @@ def merge(plain: str, vowelled: str, window: int = 12) -> str:
     return "".join(out)
 
 
+_MARKS = "[\u05B0-\u05BD\u05BF\u05C1\u05C2\u05C4\u05C5\u05C7]"
+_VAV_MATER = re.compile(f"([\u05D0-\u05EA])({_MARKS}*?)([\u05BB\u05B9])({_MARKS}*)\u05D5(?!{_MARKS})")
+
+
+def normalize_vav(text: str) -> str:
+    """Dicta puts u/o on the consonant before a bare mater vav (פֻּורְסְמוּ, חֹוק).
+    Standard full spelling moves it onto the vav: פּוּרְסְמוּ, חוֹק."""
+
+    def fix(m: re.Match) -> str:
+        vowel = "\u05BC" if m.group(3) == "\u05BB" else "\u05B9"  # qubuts -> shuruk, holam -> holam male
+        return m.group(1) + m.group(2) + m.group(4) + "\u05D5" + vowel
+
+    return _VAV_MATER.sub(fix, text)
+
+
 def coverage(vowelled: str) -> float:
     """Share of Hebrew words that carry at least one nikud mark."""
     words = [w for w in vowelled.split() if LETTER.search(w)]
@@ -78,7 +93,7 @@ def add_nikud(plain: str) -> str:
     if out and not isinstance(out[0], str):  # some model versions return nested lists
         out = [" ".join(map(str, o)) if isinstance(o, (list, tuple)) else str(o) for o in out]
     raw = " ".join(out).replace("*", "")
-    merged = merge(plain, raw)
+    merged = normalize_vav(merge(plain, raw))
     if coverage(merged) < 0.6:
         raise RuntimeError(f"nikud coverage {coverage(merged):.0%}; model output sample: {raw[:200]!r}")
     return merged

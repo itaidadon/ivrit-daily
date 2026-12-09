@@ -61,3 +61,13 @@ def test_levels():
     assert config.params_for(2.5)["words"] == (75, 110)
     assert config.params_for(8.5)["words"] == (380, 450)
     assert version_level(3.74) == 3.5 and version_level(8.99) == 8.5 and version_level(0.5) == 1.0
+
+
+def test_normalize_vav():
+    from ivrit_pipeline.nikud import normalize_vav
+
+    assert normalize_vav("פֻּורְסְמוּ") == "פּוּרְסְמוּ"
+    assert normalize_vav("מְיֻוחָד") == "מְיוּחָד"
+    assert normalize_vav("חֹוק") == "חוֹק"
+    assert normalize_vav("שָׁלוֹם") == "שָׁלוֹם"  # already standard
+    assert normalize_vav("הֹוָה") == "הֹוָה"  # consonantal vav keeps its own vowel
