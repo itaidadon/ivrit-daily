@@ -15,7 +15,7 @@ export function keyWords(saved: KeyWord[], glossary: (Gloss | null)[], lang: str
   if (saved.length) return saved.slice(0, 5)
   const count = new Map<string, { g: Gloss; n: number }>()
   for (const g of glossary) {
-    if (!g || !/noun|verb|adj/i.test(g[2]) || g[0].length < 3) continue
+    if (!g || !/^(noun|verb|adjective)$/.test(g[2]) || g[0].length < 3) continue
     const c = count.get(g[0]) ?? { g, n: 0 }
     c.n++
     count.set(g[0], c)

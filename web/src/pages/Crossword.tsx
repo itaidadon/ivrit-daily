@@ -9,7 +9,7 @@ import { applyEncounter, dueWords, isoDate, type VaultWord } from '../lib/vault'
 import { useApp } from '../state'
 
 const KEYS = ['קראטוןםפ', 'שדגכעיחלךף', 'זסבהנמצתץ']
-const CONTENT_POS = /noun|verb|adj|שם|פועל|תואר/i
+const CONTENT_POS = /^(noun|verb|adjective)$/
 
 interface SavedState {
   entries: [string, string][]
@@ -161,8 +161,8 @@ export default function Crossword() {
           <p className="text-ink/60">{t('crossword.credit')}</p>
         </motion.div>
       ) : (
-        <>
-          <div className="card mt-4 flex items-center justify-between gap-3">
+        <div className="sticky bottom-[calc(env(safe-area-inset-bottom)+3.9rem)] z-10 -mx-5 mt-2 bg-cream/95 px-5 pt-2 pb-2 backdrop-blur">
+          <div className="card flex items-center justify-between gap-3">
             <div>
               <div className="text-xs text-ink/50">
                 {word.number} · {t(word.dir === 'across' ? 'crossword.across' : 'crossword.down')} · {t('crossword.letters', { count: word.answer.length })}
@@ -173,23 +173,23 @@ export default function Crossword() {
               {t('crossword.reveal')}
             </button>
           </div>
-          <div dir="rtl" className="mt-3 space-y-1.5">
-            {KEYS.map((row) => (
+          <div dir="rtl" className="mt-2 space-y-1.5">
+            {KEYS.map((row, ri) => (
               <div key={row} className="flex justify-center gap-1">
                 {[...row].map((l) => (
-                  <button key={l} onClick={() => type(l)} className="h-11 w-8 rounded-lg bg-white text-lg font-bold shadow ring-1 ring-ink/10 active:bg-lemon">
+                  <button key={l} onClick={() => type(l)} className="h-11 min-w-0 max-w-9 flex-1 rounded-lg bg-white text-lg font-bold shadow ring-1 ring-ink/10 active:bg-lemon">
                     {l}
                   </button>
                 ))}
+                {ri === KEYS.length - 1 && (
+                  <button onClick={back} className="h-11 min-w-0 max-w-12 flex-[1.5] rounded-lg bg-white shadow ring-1 ring-ink/10" aria-label={t('crossword.delete')}>
+                    ⌫
+                  </button>
+                )}
               </div>
             ))}
-            <div className="flex justify-center">
-              <button onClick={back} className="h-10 w-28 rounded-lg bg-white shadow ring-1 ring-ink/10" aria-label={t('crossword.delete')}>
-                ⌫
-              </button>
-            </div>
           </div>
-        </>
+        </div>
       )}
 
       <ol className="mt-5 space-y-1 text-sm">
