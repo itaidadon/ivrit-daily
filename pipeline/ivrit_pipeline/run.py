@@ -160,6 +160,10 @@ def _main(argv):
     sel = llm.select_stories(items, config.SLOTS["news"] + config.EXTRA_NEWS)
     plan = plan_slots(sel)[: a.max_stories]
 
+    if not a.dry_run:
+        from . import db
+
+        db.ensure_bucket()
     if a.levels:
         levels = [float(x) for x in a.levels.split(",")]
         voices = {lv: {"dalit"} for lv in levels}
@@ -169,7 +173,6 @@ def _main(argv):
         from . import db
 
         levels, voices = db.levels_in_use(config.DEFAULT_LEVELS)
-        db.ensure_bucket()
     log(f"levels {levels}")
 
     for cat, slot, status, pick in plan:
@@ -194,9 +197,15 @@ def _main(argv):
 
         story_id = db.upsert_story(story_row)
         for lv in levels:
-            if db.existing_version(story_id, lv):
-                log(f"  {lv}: exists")
-                continue
+            old = db.existing_version(story_id, lv)
+            if old:
+                from .nikud import coverage
+
+                if coverage(old["body_nikud"]) >= 0.6:
+                    log(f"  {lv}: exists")
+                    continue
+                log(f"  {lv}: replacing version {old['id']} (no nikud)")
+                db.delete_version(old["id"])
             try:
                 b = build_version(sheet, cat, lv, outlets)
                 vid = publish_version(story_id, lv, b, links)

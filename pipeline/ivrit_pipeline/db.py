@@ -52,8 +52,12 @@ def upsert_story(row: dict) -> int:
 
 
 def existing_version(story_id: int, level: float):
-    r = sb().table("article_versions").select("id, audio").eq("story_id", story_id).eq("level", level).is_("owner_user_id", "null").execute()
+    r = sb().table("article_versions").select("id, audio, body_nikud").eq("story_id", story_id).eq("level", level).is_("owner_user_id", "null").execute()
     return r.data[0] if r.data else None
+
+
+def delete_version(version_id: int):
+    sb().table("article_versions").delete().eq("id", version_id).execute()
 
 
 def insert_version(row: dict) -> int:

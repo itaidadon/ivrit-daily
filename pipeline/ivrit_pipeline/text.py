@@ -8,6 +8,10 @@ HEB_LETTER = re.compile("[א-ת]")
 EDGE = re.compile(r"^([^א-תA-Za-z0-9]*)(.*?)([^א-ת֑-ׇA-Za-z0-9]*)$", re.S)
 
 
+# Outlet names Israelis write in Latin letters inside Hebrew text.
+ALLOWED_LATIN = {"ynet", "mako", "n12", "i24news"}
+
+
 def strip_nikud(s: str) -> str:
     return NIKUD_RE.sub("", s)
 
@@ -39,8 +43,9 @@ def validate_version(body_plain: str, words: tuple[int, int], slack: float = 0.1
         problems.append(f"word count {n} outside {lo}-{hi}")
     if NIKUD_RE.search(body_plain):
         problems.append("plain text contains nikud")
-    if re.search(r"[A-Za-z]{3,}", body_plain):
-        problems.append("contains Latin words")
+    latin = {w.lower() for w in re.findall(r"[A-Za-z]{3,}", body_plain)} - ALLOWED_LATIN
+    if latin:
+        problems.append("contains Latin words: " + ", ".join(sorted(latin)))
     return problems
 
 

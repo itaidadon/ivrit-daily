@@ -36,19 +36,37 @@ def chunks(text: str, limit: int = 400) -> list[str]:
     return out
 
 
-def merge(plain: str, vowelled: str) -> str:
-    """Keep the plain text's tokens; take nikud from the model only where the letters match exactly."""
-    p, v = tokens(plain), tokens(vowelled)
-    if len(p) != len(v):
-        # fall back token by token on letter equality, scanning forward
-        out, j = [], 0
-        for t in p:
-            while j < len(v) and strip_nikud(v[j]) != t and j < len(v) - 1 and strip_nikud(v[j + 1]) == t:
+NIKUD_CHARS = re.compile("[\u0591-\u05BD\u05BF\u05C1\u05C2\u05C4\u05C5\u05C7]")
+LETTER = re.compile("[\u05D0-\u05EA]")
+
+
+def merge(plain: str, vowelled: str, window: int = 12) -> str:
+    """Copy nikud from the model output onto the plain text, letter by letter.
+
+    The plain text's characters are kept exactly (spacing, punctuation, spelling); each Hebrew
+    letter takes the marks that follow the same letter in the model output. Robust to the model
+    re-spacing punctuation or dropping/adding a mater lectionis.
+    """
+    out, j, n = [], 0, len(vowelled)
+    for ch in plain:
+        out.append(ch)
+        if not LETTER.match(ch):
+            continue
+        k = j
+        while k < n and vowelled[k] != ch and k - j < window:
+            k += 1
+        if k < n and vowelled[k] == ch:
+            j = k + 1
+            while j < n and NIKUD_CHARS.match(vowelled[j]):
+                out.append(vowelled[j])
                 j += 1
-            out.append(v[j] if j < len(v) and strip_nikud(v[j]) == t else t)
-            j += 1
-        return " ".join(out)
-    return " ".join(b if strip_nikud(b) == a else a for a, b in zip(p, v))
+    return "".join(out)
+
+
+def coverage(vowelled: str) -> float:
+    """Share of Hebrew words that carry at least one nikud mark."""
+    words = [w for w in vowelled.split() if LETTER.search(w)]
+    return sum(1 for w in words if NIKUD_CHARS.search(w)) / max(1, len(words))
 
 
 def add_nikud(plain: str) -> str:
@@ -56,4 +74,10 @@ def add_nikud(plain: str) -> str:
     model, tok = _load()
     pieces = chunks(" ".join(tokens(plain)))
     out = model.predict(pieces, tok)
-    return merge(plain, " ".join(out))
+    if out and not isinstance(out[0], str):  # some model versions return nested lists
+        out = [" ".join(map(str, o)) if isinstance(o, (list, tuple)) else str(o) for o in out]
+    raw = " ".join(out)
+    merged = merge(plain, raw)
+    if coverage(merged) < 0.6:
+        raise RuntimeError(f"nikud coverage {coverage(merged):.0%}; model output sample: {raw[:200]!r}")
+    return merged

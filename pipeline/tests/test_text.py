@@ -32,9 +32,23 @@ def test_word_timings_from_char_alignment():
     assert text.word_timings(s, starts, ends) == [[0.0, 0.2], [0.3, 0.6]]
 
 
-def test_merge_keeps_plain_letters():
-    assert merge("אכל טוב", "אוֹכֶל טוֹב") == "אכל טוֹב"  # model changed spelling -> keep plain token
+def test_merge_keeps_plain_text_and_copies_marks():
     assert merge("שם טוב", "שָׁם טוֹב") == "שָׁם טוֹב"
+    # model re-spaced punctuation and dropped a vav: plain text kept, marks copied where letters match
+    assert merge("לפי ynet, אוכל!", "לְפִי ynet , אֹכֶל !") == "לְפִי ynet, אֹוכֶל!"
+    assert text.strip_nikud(merge("ה־38 שלום", "הַ־38 שָׁלוֹם")) == "ה־38 שלום"
+
+
+def test_coverage():
+    from ivrit_pipeline.nikud import coverage
+    assert coverage("שָׁלוֹם עוֹלָם ynet") == 1.0
+    assert coverage("שלום עוֹלָם") == 0.5
+
+
+def test_ynet_allowed_but_other_latin_flagged():
+    body = "לפי ynet " + " ".join(["מילה"] * 70)
+    assert text.validate_version(body, (60, 90)) == []
+    assert "hello" in text.validate_version(body + " hello", (60, 90))[0]
 
 
 def test_chunks_split_on_sentences():
