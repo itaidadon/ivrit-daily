@@ -3,7 +3,7 @@ from __future__ import annotations
 
 WRITER_MODEL = "claude-sonnet-5-5"   # fact sheets + leveled writing (spec: Sonnet 5.5 class)
 FAST_MODEL = "claude-haiku-5-5"      # glosses (spec: Haiku 5.5 class)
-PROMPT_VERSION = "he-2026-12-09"
+PROMPT_VERSION = "he-2026-12-09b"
 
 VOICES = {"dalit": "MEuFCMd6dNJqQaLoEa8r", "itamar": "l7Q9rbdCC6j3J5dNlOOg"}
 TTS_MODEL = "eleven_v3"
@@ -11,6 +11,8 @@ AUDIO_BUCKET = "audio"
 
 # Levels generated when no learner exists yet (beta bootstrap).
 DEFAULT_LEVELS = [2.0, 4.5, 7.0]
+# Always written (text only; voiced on demand) so new and demo learners get a version near their level.
+BASE_LEVELS = [1.5, 2.5, 3.5, 4.5, 6.0, 7.5]
 
 # Spec "Milestones and what the articles look like" (whole level -> parameters).
 LEVEL_PARAMS = {

@@ -135,6 +135,12 @@ def write_version(sheet: FactSheet, category: str, level: float, outlets: list[s
         f"Sentences: {p['sentence']}",
         f"Vocabulary: {p['vocab']}. A few (about 5%) new words are fine if the story needs them.",
     ]
+    if level < 4:
+        req.append(
+            "Keep it simple even if the story is complex: tell only the 2 or 3 main facts, one idea per sentence. "
+            "Replace jargon with everyday words (not 'הסכמים קואליציוניים' but 'המפלגות חתמו על הסכם'; "
+            "not 'ועדה לבחירת שופטים' but 'הקבוצה שבוחרת שופטים'). Proper names and numbers are fine."
+        )
     if category == "news" and outlets:
         req.append("Credit these outlets in the text: " + ", ".join(outlets))
     if due_words:

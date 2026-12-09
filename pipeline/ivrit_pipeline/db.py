@@ -51,6 +51,11 @@ def upsert_story(row: dict) -> int:
     return r.data[0]["id"]
 
 
+def find_story(date: str, category: str, slot: int):
+    r = sb().table("stories").select("id, status, fact_sheet").eq("pack_id", "he").eq("date", date).eq("category", category).eq("slot", slot).execute()
+    return r.data[0] if r.data else None
+
+
 def existing_version(story_id: int, level: float):
     r = sb().table("article_versions").select("id, audio, body_nikud").eq("story_id", story_id).eq("level", level).is_("owner_user_id", "null").execute()
     return r.data[0] if r.data else None

@@ -176,11 +176,22 @@ def _main(argv):
     else:
         from . import db
 
-        levels, voices = db.levels_in_use(config.DEFAULT_LEVELS)
+        in_use, voices = db.levels_in_use(config.DEFAULT_LEVELS)
+        levels = sorted(set(in_use) | set(config.BASE_LEVELS))
     log(f"levels {levels}")
 
     for cat, slot, status, pick in plan:
-        if pick:
+        prev = None
+        if not a.dry_run:
+            from . import db
+
+            prev = db.find_story(a.date, cat, slot)
+        if prev and prev.get("fact_sheet"):
+            # Re-runs on the same day add levels to the stories already chosen, never swap them.
+            fs = dict(prev["fact_sheet"])
+            links = fs.pop("sources", [])
+            sheet, outlets, status = llm.FactSheet.model_validate(fs), sorted({l["name"] for l in links}), prev["status"]
+        elif pick:
             srcs = [items[i] for i in pick.item_ids if 0 <= i < len(items)][:3]
             docs = [dict(outlet=s["outlet"], title=s["title"], text=ingest.source_text(s["url"]) or s["summary"]) for s in srcs]
             sheet = llm.fact_sheet(docs)
