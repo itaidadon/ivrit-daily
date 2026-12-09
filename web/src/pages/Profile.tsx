@@ -1,11 +1,15 @@
-import { useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
+import type { Profile as ProfileT } from '../lib/backend'
 import { MILESTONES, milestoneFor, milestoneProgress } from '../lib/level'
+import { streak } from '../lib/stats'
+import { isoDate } from '../lib/vault'
 import { useApp } from '../state'
 
 export default function Profile() {
-  const { t } = useTranslation()
-  const { profile, api, refresh } = useApp()
+  const { t, i18n } = useTranslation()
+  const { profile, api, refresh, setProfile } = useApp()
+  const [stats, setStats] = useState({ streak: 0, reads: 0, words: 0, known: 0 })
   const [confirm, setConfirm] = useState(0)
   const [typed, setTyped] = useState('')
   const [busy, setBusy] = useState(false)
@@ -13,6 +17,19 @@ export default function Profile() {
   const ms = milestoneFor(p.level)
   const next = MILESTONES[ms.n] // undefined at the top milestone
   const pct = Math.round(milestoneProgress(p.level) * 100)
+
+  useEffect(() => {
+    void (async () => {
+      const [dates, vault] = await Promise.all([api.readDates(), api.listVault()])
+      const reads = (await Promise.all(dates.map((d) => api.readsOn(d)))).reduce((n, r) => n + r.length, 0)
+      setStats({ streak: streak(dates, isoDate(new Date())), reads, words: vault.length, known: vault.filter((w) => w.status === 'known').length })
+    })()
+  }, [api])
+
+  function set<K extends keyof ProfileT>(k: K, v: ProfileT[K]) {
+    void setProfile({ ...p, [k]: v })
+    if (k === 'uiLang') void i18n.changeLanguage(v as string)
+  }
 
   async function exportData() {
     const data = await api.exportData()
@@ -44,6 +61,35 @@ export default function Profile() {
           <div className="h-full rounded-full bg-lemon" style={{ width: `${pct}%` }} />
         </div>
         {next && <p className="mt-2 text-sm text-white/90">{t('profile.toNext', { pct, next: t(`milestones.${next.id}`) })}</p>}
+      </section>
+
+      <section className="grid grid-cols-2 gap-3">
+        <Stat emoji="🔥" value={stats.streak} label={t('profile.streak', { count: stats.streak })} />
+        <Stat emoji="📖" value={stats.reads} label={t('profile.reads', { count: stats.reads })} />
+        <Stat emoji="💎" value={stats.words} label={t('profile.words', { count: stats.words })} />
+        <Stat emoji="✅" value={stats.known} label={t('profile.known', { count: stats.known })} />
+      </section>
+
+      <section className="card space-y-4">
+        <h2 className="text-lg font-extrabold">{t('profile.settings')}</h2>
+        <Setting label={t('profile.uiLang')}>
+          <Choice value={p.uiLang} options={[['en', 'English'], ['fr', 'Français'], ['es', 'Español']]} onChange={(v) => set('uiLang', v)} />
+        </Setting>
+        <Setting label={t('reader.nikud')}>
+          <Choice value={p.nikudPref} options={[['auto', t('profile.auto')], ['on', t('profile.on')], ['off', t('profile.off')]]} onChange={(v) => set('nikudPref', v)} />
+        </Setting>
+        <Setting label={t('profile.script')}>
+          <Choice value={p.scriptPref} options={[['print', t('profile.print')], ['cursive', t('profile.cursive')]]} onChange={(v) => set('scriptPref', v)} />
+        </Setting>
+        <Setting label={t('profile.voice')}>
+          <Choice value={p.voicePref} options={[['dalit', 'Dalit ♀'], ['itamar', 'Itamar ♂']]} onChange={(v) => set('voicePref', v)} />
+        </Setting>
+        <Setting label={t('reader.speed')}>
+          <Choice value={String(p.speed)} options={[['0.75', '0.75×'], ['1', '1×'], ['1.25', '1.25×']]} onChange={(v) => set('speed', Number(v))} />
+        </Setting>
+        <Setting label={t('profile.goal')}>
+          <Choice value={String(p.dailyGoal)} options={[['1', '1'], ['3', '3'], ['5', '5']]} onChange={(v) => set('dailyGoal', Number(v) as 1 | 3 | 5)} />
+        </Setting>
       </section>
 
       <section className="card space-y-1 text-sm">
@@ -81,6 +127,37 @@ export default function Profile() {
           </div>
         )}
       </section>
+    </div>
+  )
+}
+
+function Stat({ emoji, value, label }: { emoji: string; value: number; label: string }) {
+  return (
+    <div className="card text-center">
+      <div className="text-2xl">{emoji}</div>
+      <div className="text-2xl font-extrabold">{value}</div>
+      <div className="text-xs text-ink/60">{label}</div>
+    </div>
+  )
+}
+
+function Setting({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div>
+      <p className="mb-1 text-sm font-semibold text-ink/60">{label}</p>
+      {children}
+    </div>
+  )
+}
+
+function Choice<V extends string>({ value, options, onChange }: { value: string; options: [V, string][]; onChange: (v: V) => void }) {
+  return (
+    <div role="radiogroup" className="flex gap-1 rounded-2xl bg-ink/5 p-1">
+      {options.map(([v, l]) => (
+        <button key={v} role="radio" aria-checked={value === v} onClick={() => onChange(v)} className={`flex-1 rounded-xl px-2 py-2 text-sm font-semibold ${value === v ? 'bg-white shadow' : 'text-ink/60'}`}>
+          {l}
+        </button>
+      ))}
     </div>
   )
 }
