@@ -24,3 +24,13 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      - name: Record the deploy (readable from the database, since Actions logs need sign-in)
+        if: always()
+        working-directory: .
+        env:
+          KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          STATUS: ${{ job.status }}
+        run: |
+          curl -s -X POST "https://fxmyilnngszdhntlolpx.supabase.co/rest/v1/pipeline_runs" \
+            -H "apikey: $KEY" -H "Authorization: Bearer $KEY" -H "content-type: application/json" \
+            -d "{\"args\":\"web deploy ${GITHUB_SHA::7}\",\"status\":\"$STATUS\",\"finished_at\":\"$(date -u +%FT%TZ)\"}"
