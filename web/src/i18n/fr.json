@@ -149,7 +149,8 @@
     "words_one": "mot au coffre",
     "words_other": "mots au coffre",
     "known_one": "mot connu",
-    "known_other": "mots connus"
+    "known_other": "mots connus",
+    "version": "Version de l’app"
   },
   "reader": {
     "back": "Retour",
@@ -202,7 +203,8 @@
     "seen_other": "vu {{count}} fois",
     "progress": "Progression",
     "iKnow": "Je le connais",
-    "remove": "Retirer"
+    "remove": "Retirer",
+    "inCrossword": "À prouver dans les mots croisés de demain"
   },
   "crossword": {
     "empty": "Enregistrez quelques mots dans votre coffre (ou lisez les articles du jour) et votre mots croisés apparaîtra ici.",
@@ -230,6 +232,7 @@
     "replay": "Réécouter",
     "back": "Aujourd'hui",
     "next": "Suivant",
-    "finish": "Terminé"
+    "finish": "Terminé",
+    "autoAdded": "Mots clés ajoutés à votre coffre pour les mots croisés"
   }
 }

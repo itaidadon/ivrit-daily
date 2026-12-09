@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { addDays, applyEncounter, dueWords, markKnown, newWord, type VaultWord } from './vault'
+import { addDays, applyEncounter, dueWords, fastTrack, newWord, type VaultWord } from './vault'
 
 const base = { lemma: 'רְחוֹב', surface: 'רְחוֹב', translit: 're-CHOV', pos: 'noun', translation: 'street', sentence: '', articleId: 'a', tokenIdx: 0 }
 const D = '2026-12-09'
@@ -29,8 +29,18 @@ describe('vault spacing', () => {
   it('lists due words most overdue first and skips known ones', () => {
     const a = { ...newWord(base, D), lemma: 'a', dueOn: '2026-12-05' }
     const b = { ...newWord(base, D), lemma: 'b', dueOn: '2026-12-01' }
-    const c = markKnown({ ...newWord(base, D), lemma: 'c', dueOn: '2026-11-01' })
+    const c: VaultWord = { ...newWord(base, D), lemma: 'c', dueOn: '2026-11-01', status: 'known' }
     const later = { ...newWord(base, D), lemma: 'd', dueOn: '2026-12-20' }
     expect(dueWords([a, b, c, later], D).map((w) => w.lemma)).toEqual(['b', 'a'])
+  })
+  it('becomes known only through the crossword', () => {
+    let w: VaultWord = { ...newWord(base, D), successes: 6, intervalDays: 14, status: 'learning' }
+    expect(applyEncounter(w, 'seen', D).status).toBe('learning')
+    expect(applyEncounter(w, 'crossword_solved', D).status).toBe('known')
+    w = fastTrack(newWord(base, D), D)
+    expect(w).toMatchObject({ fastTrack: true, status: 'new', dueOn: '2026-12-10' })
+    expect(dueWords([w], '2026-12-10')).toHaveLength(1)
+    expect(applyEncounter(w, 'crossword_revealed', D)).toMatchObject({ status: 'new', fastTrack: false })
+    expect(applyEncounter(w, 'crossword_solved', D)).toMatchObject({ status: 'known', fastTrack: false })
   })
 })

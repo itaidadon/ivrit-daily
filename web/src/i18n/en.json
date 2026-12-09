@@ -149,7 +149,8 @@
     "words_one": "word in vault",
     "words_other": "words in vault",
     "known_one": "word known",
-    "known_other": "words known"
+    "known_other": "words known",
+    "version": "App version"
   },
   "reader": {
     "back": "Back",
@@ -202,7 +203,8 @@
     "seen_other": "seen {{count}} times",
     "progress": "Progress",
     "iKnow": "I know this",
-    "remove": "Remove"
+    "remove": "Remove",
+    "inCrossword": "Prove it in tomorrow’s crossword"
   },
   "crossword": {
     "empty": "Save a few words in your vault (or read today's articles) and your crossword appears here.",
@@ -230,6 +232,7 @@
     "replay": "Replay",
     "back": "Today",
     "next": "Next",
-    "finish": "Done"
+    "finish": "Done",
+    "autoAdded": "Key words added to your vault for the crossword"
   }
 }

@@ -21,6 +21,8 @@ export interface VaultWord {
   timesSeen: number
   savedAt: string
   manualKnown?: boolean
+  /** Learner tapped "I know this": goes into the next crossword, and solving it there makes it Known. */
+  fastTrack?: boolean
 }
 
 export function isoDate(d: Date): string {
@@ -32,9 +34,14 @@ export function addDays(date: string, days: number): string {
   return isoDate(d)
 }
 
-export function statusFor(successes: number, intervalDays: number): WordStatus {
-  if (successes >= 5 && intervalDays >= 14) return 'known'
+/** New until the first success, then Learning. Known is only reached by solving the word in a crossword. */
+export function statusFor(successes: number): WordStatus {
   return successes === 0 ? 'new' : 'learning'
+}
+
+/** Known needs a crossword solve, either after "I know this" (fast track) or once well spaced (5 successes, 14+ days). */
+export function readyForKnown(w: Pick<VaultWord, 'fastTrack' | 'successes' | 'intervalDays'>): boolean {
+  return !!w.fastTrack || (w.successes >= 5 && w.intervalDays >= 14)
 }
 
 export function newWord(w: Omit<VaultWord, 'status' | 'successes' | 'intervalDays' | 'dueOn' | 'timesSeen' | 'savedAt'>, today: string): VaultWord {
@@ -48,18 +55,15 @@ export function applyEncounter(w: VaultWord, kind: Encounter, today: string): Va
   const success = kind === 'seen' || kind === 'crossword_solved'
   const successes = success ? w.successes + 1 : w.successes
   const intervalDays = success ? nextInterval(w.intervalDays) : 1
-  return {
-    ...w,
-    successes,
-    intervalDays,
-    dueOn: addDays(today, intervalDays),
-    timesSeen: w.timesSeen + 1,
-    status: w.manualKnown ? 'known' : statusFor(successes, intervalDays),
-  }
+  const next = { ...w, successes, intervalDays, dueOn: addDays(today, intervalDays), timesSeen: w.timesSeen + 1 }
+  if (kind === 'crossword_solved' && readyForKnown({ ...next, fastTrack: w.fastTrack })) return { ...next, status: 'known', fastTrack: false }
+  if (w.status === 'known' && success) return next // stays known
+  return { ...next, status: statusFor(successes), fastTrack: success ? w.fastTrack : false }
 }
 
-export function markKnown(w: VaultWord): VaultWord {
-  return { ...w, status: 'known', manualKnown: true }
+/** "I know this": not Known yet. The word goes into tomorrow's crossword; solving it there makes it Known. */
+export function fastTrack(w: VaultWord, today: string): VaultWord {
+  return { ...w, fastTrack: true, dueOn: addDays(today, 1) }
 }
 
 /** Due words ranked by how overdue they are (most overdue first). */

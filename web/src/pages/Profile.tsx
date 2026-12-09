@@ -96,6 +96,8 @@ export default function Profile() {
       <section className="card space-y-1 text-sm">
         <p className="text-ink/60">{t('profile.learnerCode')}</p>
         <p className="font-mono text-xs break-all">{p.learnerCode}</p>
+        <p className="pt-2 text-ink/60">{t('profile.version')}</p>
+        <p className="font-mono text-xs">{__BUILD__}</p>
       </section>
 
       <section className="card space-y-3">

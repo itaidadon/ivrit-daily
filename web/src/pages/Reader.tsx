@@ -44,7 +44,7 @@ export default function Reader() {
   const [speed, setSpeed] = useState(p.speed)
   const [sheet, setSheet] = useState<number | null>(null)
   const [vault, setVault] = useState<VaultWord[]>([])
-  const [done, setDone] = useState<{ passiveToday: number; nextId: string | null } | null>(null)
+  const [done, setDone] = useState<{ passiveToday: number; nextId: string | null; autoAdded: boolean } | null>(null)
   const tapped = useRef(new Set<number>())
   const audio = useRef<HTMLAudioElement>(null)
   const stopAt = useRef<number | null>(null)
@@ -166,13 +166,32 @@ export default function Reader() {
       const lookedUp = idxs.some((i) => tapped.current.has(i))
       await api.putVaultWord(applyEncounter(w, lookedUp ? 'lookup' : 'seen', today))
     }
+    // No word saved from this article: its key words go into the vault as New, so the crossword has material.
+    let autoAdded = false
+    const savedHere = vault.some((w) => w.articleId === article!.id && w.savedAt === today)
+    if (!savedHere) {
+      const known = new Set(vault.map((w) => w.lemma))
+      const added: VaultWord[] = []
+      for (const k of keyWords([], article!.glossary, lang)) {
+        if (known.has(k.lemma) || k.idx === undefined) continue
+        const g = article!.glossary[k.idx]!
+        const w = newWord(
+          { lemma: k.lemma, surface: tokenize(allTokens[k.idx])[0]?.word ?? allTokens[k.idx], translit: g[1], pos: g[2], translation: k.translation, sentence: sentenceAround(allTokens, k.idx), articleId: article!.id, tokenIdx: k.idx },
+          today,
+        )
+        await api.putVaultWord(w)
+        added.push(w)
+      }
+      if (added.length) setVault([...added, ...vault])
+      autoAdded = added.length > 0
+    }
     await api.markRead(article!.id, today)
     audio.current?.pause()
     const events = await api.levelEvents()
     const passiveToday = events.filter((e) => e.date === today && e.source === 'passive' && e.delta > 0).reduce((s, e) => s + e.delta, 0)
     const read = new Set(await api.readsOn(today))
     const todays = await loadToday(api.client, today, p.level).catch(() => [])
-    setDone({ passiveToday, nextId: todays.find((a) => !read.has(a.id))?.id ?? null })
+    setDone({ passiveToday, nextId: todays.find((a) => !read.has(a.id))?.id ?? null, autoAdded })
   }
 
   async function onLevel(level: number, delta: number, source: 'passive' | 'feedback') {
@@ -241,7 +260,7 @@ export default function Reader() {
             article.glossary,
             lang,
           )}
-          newWords={vault.some((w) => w.articleId === article.id && w.savedAt === isoDate(new Date()))}
+          wordsLabel={done.autoAdded ? 'done.autoAdded' : vault.some((w) => w.articleId === article.id && w.savedAt === isoDate(new Date())) ? 'done.newWords' : 'done.keyWords'}
           hasNext={!!done.nextId}
           onLevel={(l, d, s) => void onLevel(l, d, s)}
           onNext={() => {

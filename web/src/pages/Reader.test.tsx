@@ -59,5 +59,6 @@ describe('reader', () => {
     const ev = await api.levelEvents()
     expect(ev).toMatchObject([{ source: 'feedback', delta: 0.25, articleId: 'seed-level2' }])
     expect(await api.readsOn(new Date().toISOString().slice(0, 10))).toContain('seed-level2')
+    expect((await api.listVault()).length).toBeGreaterThan(0) // key words auto-added
   })
 })

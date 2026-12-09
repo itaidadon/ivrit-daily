@@ -149,7 +149,8 @@
     "words_one": "palabra en el baúl",
     "words_other": "palabras en el baúl",
     "known_one": "palabra sabida",
-    "known_other": "palabras sabidas"
+    "known_other": "palabras sabidas",
+    "version": "Versión de la app"
   },
   "reader": {
     "back": "Atrás",
@@ -201,8 +202,9 @@
     "seen_one": "vista {{count}} vez",
     "seen_other": "vista {{count}} veces",
     "progress": "Progreso",
-    "iKnow": "Ya la sé",
-    "remove": "Quitar"
+    "iKnow": "Me la sé",
+    "remove": "Quitar",
+    "inCrossword": "Demuéstralo en el crucigrama de mañana"
   },
   "crossword": {
     "empty": "Guarda algunas palabras en tu baúl (o lee los artículos de hoy) y tu crucigrama aparecerá aquí.",
@@ -230,6 +232,7 @@
     "replay": "Repetir",
     "back": "Hoy",
     "next": "Siguiente",
-    "finish": "Listo"
+    "finish": "Listo",
+    "autoAdded": "Palabras clave añadidas a tu baúl para el crucigrama"
   }
 }

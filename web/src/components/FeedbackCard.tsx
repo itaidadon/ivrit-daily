@@ -8,22 +8,24 @@ import { levelAfterArticle, milestoneFor, versionLevel, type Feedback } from '..
 export interface KeyWord {
   lemma: string
   translation: string
+  /** Token index of one occurrence, for the vault's context sentence. */
+  idx?: number
 }
 
 /** Up to 5 key words: the learner's own saves first, otherwise the article's most frequent content words. */
 export function keyWords(saved: KeyWord[], glossary: (Gloss | null)[], lang: string): KeyWord[] {
   if (saved.length) return saved.slice(0, 5)
-  const count = new Map<string, { g: Gloss; n: number }>()
-  for (const g of glossary) {
+  const count = new Map<string, { g: Gloss; n: number; idx: number }>()
+  for (const [idx, g] of glossary.entries()) {
     if (!g || !/^(noun|verb|adjective)$/.test(g[2]) || g[0].length < 3) continue
-    const c = count.get(g[0]) ?? { g, n: 0 }
+    const c = count.get(g[0]) ?? { g, n: 0, idx }
     c.n++
     count.set(g[0], c)
   }
   return [...count.values()]
     .sort((a, b) => b.n - a.n)
     .slice(0, 4)
-    .map(({ g }) => ({ lemma: g[0], translation: glossFor(g, lang) }))
+    .map(({ g, idx }) => ({ lemma: g[0], translation: glossFor(g, lang), idx }))
 }
 
 interface Props {
@@ -31,7 +33,7 @@ interface Props {
   tapShare: number
   passiveToday: number
   words: KeyWord[]
-  newWords: boolean
+  wordsLabel: 'done.newWords' | 'done.keyWords' | 'done.autoAdded'
   hasNext: boolean
   onLevel: (next: number, delta: number, source: 'passive' | 'feedback') => void
   onNext: () => void
@@ -41,7 +43,7 @@ interface Props {
 
 const CHEERS = 3
 
-export default function FeedbackCard({ level, tapShare, passiveToday, words, newWords, hasNext, onLevel, onNext, onReplay, onBack }: Props) {
+export default function FeedbackCard({ level, tapShare, passiveToday, words, wordsLabel, hasNext, onLevel, onNext, onReplay, onBack }: Props) {
   const { t } = useTranslation()
   const [answer, setAnswer] = useState<Feedback | null>(null)
   const [after, setAfter] = useState(level)
@@ -67,7 +69,7 @@ export default function FeedbackCard({ level, tapShare, passiveToday, words, new
 
         {words.length > 0 && (
           <div className="mt-4">
-            <p className="text-sm font-semibold text-ink/60">{t(newWords ? 'done.newWords' : 'done.keyWords')}</p>
+            <p className="text-sm font-semibold text-ink/60">{t(wordsLabel)}</p>
             <ul className="mt-2 flex flex-wrap gap-2">
               {words.map((w) => (
                 <li key={w.lemma} className="rounded-2xl bg-white px-3 py-1.5 shadow-sm ring-1 ring-ink/10">

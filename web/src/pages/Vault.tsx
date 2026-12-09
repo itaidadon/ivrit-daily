@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { cachedArticle } from '../lib/content'
 import { stripNikud } from '../lib/hebrew'
-import { INTERVALS, markKnown, type VaultWord, type WordStatus } from '../lib/vault'
+import { fastTrack, INTERVALS, isoDate, type VaultWord, type WordStatus } from '../lib/vault'
 import { useApp } from '../state'
 
 const FILTERS: (WordStatus | 'all')[] = ['all', 'new', 'learning', 'known']
@@ -100,11 +100,12 @@ export default function Vault() {
                 </div>
               </div>
               <div className="mt-3 flex gap-2 text-sm">
-                {w.status !== 'known' && (
-                  <button className="rounded-full bg-sea/10 px-3 py-1 font-semibold text-sea" onClick={() => void update(markKnown(w), w.lemma)}>
+                {w.status !== 'known' && !w.fastTrack && (
+                  <button className="rounded-full bg-sea/10 px-3 py-1 font-semibold text-sea" onClick={() => void update(fastTrack(w, isoDate(new Date())), w.lemma)}>
                     ✓ {t('vault.iKnow')}
                   </button>
                 )}
+                {w.status !== 'known' && w.fastTrack && <span className="rounded-full bg-lemon/40 px-3 py-1 font-semibold">🧩 {t('vault.inCrossword')}</span>}
                 <button className="rounded-full bg-ink/5 px-3 py-1 text-ink/60" onClick={() => void update(null, w.lemma)}>
                   {t('vault.remove')}
                 </button>
