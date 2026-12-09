@@ -73,7 +73,7 @@ export default function Onboarding() {
                     onChange={(e) => setSelf({ ...self, [k]: Number(e.target.value) })}
                     className="mt-3 w-full accent-sunset"
                   />
-                  <p className="mt-1 text-sm text-ink/70">{t(`onboarding.scale.${self[k]}`)}</p>
+                  <p className="mt-1 text-sm text-ink/70">{t(`onboarding.scale${k === 'reading' ? '' : k === 'speaking' ? 'Speaking' : 'Writing'}.${self[k]}`)}</p>
                 </label>
               ))}
             </>

@@ -61,7 +61,27 @@
     "voiceDalit": "Dalit",
     "voiceItamar": "Itamar",
     "finish": "C’est parti !",
-    "startLevel": "Vous commencez au niveau {{level}} : {{milestone}}"
+    "startLevel": "Vous commencez au niveau {{level}} : {{milestone}}",
+    "scaleSpeaking": {
+      "1": "Je connais quelques mots comme shalom et toda",
+      "2": "Je dis des phrases simples, lentement",
+      "3": "Je sais me présenter et commander à manger",
+      "4": "Je discute de choses du quotidien",
+      "5": "Je tiens une conversation avec quelques pauses",
+      "6": "Je parle à l'aise sur la plupart des sujets",
+      "7": "Je discute de l'actualité et donne mon avis",
+      "8": "Je parle comme un Israélien"
+    },
+    "scaleWriting": {
+      "1": "J'apprends à écrire les lettres",
+      "2": "J'écris des mots simples",
+      "3": "J'écris des phrases courtes",
+      "4": "J'écris un message court",
+      "5": "J'écris quelques paragraphes, avec des fautes",
+      "6": "J'écris e-mails et messages avec peu de fautes",
+      "7": "J'écris sur des sujets complexes",
+      "8": "J'écris comme un natif"
+    }
   },
   "feedback": {
     "easy": "Trop facile",
