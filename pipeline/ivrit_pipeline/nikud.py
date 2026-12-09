@@ -73,10 +73,11 @@ def add_nikud(plain: str) -> str:
     """Vowelise plain Hebrew text. Output splits into exactly the same tokens as the input."""
     model, tok = _load()
     pieces = chunks(" ".join(tokens(plain)))
-    out = model.predict(pieces, tok)
+    # Keep matres lectionis letters (marked '*') so the output keeps our full spelling.
+    out = model.predict(pieces, tok, mark_matres_lectionis="*")
     if out and not isinstance(out[0], str):  # some model versions return nested lists
         out = [" ".join(map(str, o)) if isinstance(o, (list, tuple)) else str(o) for o in out]
-    raw = " ".join(out)
+    raw = " ".join(out).replace("*", "")
     merged = merge(plain, raw)
     if coverage(merged) < 0.6:
         raise RuntimeError(f"nikud coverage {coverage(merged):.0%}; model output sample: {raw[:200]!r}")
