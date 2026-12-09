@@ -2,12 +2,14 @@ import { motion } from 'framer-motion'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
-import { SEED_ARTICLES } from '../content/seed'
 import { CATEGORY_STYLE, type Article } from '../lib/articles'
 import { loadToday } from '../lib/content'
 import { milestoneFor } from '../lib/level'
 import { isoDate } from '../lib/vault'
 import { useApp } from '../state'
+
+// Last loaded list, so coming back to Today doesn't show a skeleton again.
+let lastLoaded: { key: string; articles: Article[] } | null = null
 
 export default function Today() {
   const { t, i18n } = useTranslation()
@@ -16,20 +18,25 @@ export default function Today() {
   const [savedLemmas, setSavedLemmas] = useState<Set<string>>(new Set())
   const ms = milestoneFor(profile!.level)
   const lang = (i18n.resolvedLanguage ?? 'en') as 'en' | 'fr' | 'es'
-  const [articles, setArticles] = useState<Article[]>(SEED_ARTICLES)
+  const key = `${isoDate(new Date())}:${profile!.level}`
+  const [loaded, setLoaded] = useState<Article[] | null>(lastLoaded?.key === key ? lastLoaded.articles : null)
+  const articles = loaded ?? []
   const total = articles.length
   const isSeed = articles[0]?.id.startsWith('seed-')
 
   useEffect(() => {
-    void loadToday(api.client, isoDate(new Date()), profile!.level).then(setArticles)
-  }, [api, profile])
+    void loadToday(api.client, isoDate(new Date()), profile!.level).then((a) => {
+      lastLoaded = { key, articles: a }
+      setLoaded(a)
+    })
+  }, [api, profile, key])
 
   useEffect(() => {
     void api.readsOn(isoDate(new Date())).then(setRead)
     void api.listVault().then((v) => setSavedLemmas(new Set(v.map((w) => w.lemma))))
   }, [api])
 
-  const pct = Math.round((read.length / total) * 100)
+  const pct = total ? Math.round((read.length / total) * 100) : 0
 
   return (
     <div className="px-5 pt-8">
@@ -48,6 +55,13 @@ export default function Today() {
         {ms.emoji} {t(`milestones.${ms.id}`)} · {t('today.progress', { read: read.length, total })}
       </p>
 
+      {!loaded && (
+        <ul className="mt-6 space-y-4" aria-busy="true" aria-label={t('today.loading')}>
+          {[0, 1, 2].map((i) => (
+            <li key={i} className="h-36 animate-pulse rounded-3xl bg-ink/10" />
+          ))}
+        </ul>
+      )}
       <ul className="mt-6 space-y-4">
         {articles.map((a, i) => {
           const st = CATEGORY_STYLE[a.category]

@@ -96,7 +96,8 @@
     "minutes_other": "{{count}} min",
     "read": "Leído",
     "hasSaved": "Contiene tus palabras guardadas",
-    "seedNote": "Artículos de muestra de nuestra prueba de voces. Los artículos diarios con noticias reales de Israel llegan con el sistema de contenidos."
+    "seedNote": "Artículos de muestra de nuestra prueba de voces. Los artículos diarios con noticias reales de Israel llegan con el sistema de contenidos.",
+    "loading": "Cargando los artículos de hoy"
   },
   "profile": {
     "level": "Nivel {{level}}",

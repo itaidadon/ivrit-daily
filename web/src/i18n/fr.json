@@ -96,7 +96,8 @@
     "minutes_other": "{{count}} min",
     "read": "Lu",
     "hasSaved": "Contient vos mots enregistrés",
-    "seedNote": "Articles d’aperçu issus de notre test de voix. Les articles quotidiens tirés de la vraie actualité israélienne arrivent avec le pipeline de contenu."
+    "seedNote": "Articles d’aperçu issus de notre test de voix. Les articles quotidiens tirés de la vraie actualité israélienne arrivent avec le pipeline de contenu.",
+    "loading": "Chargement des articles du jour"
   },
   "profile": {
     "level": "Niveau {{level}}",

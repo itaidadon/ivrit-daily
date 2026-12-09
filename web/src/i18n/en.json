@@ -96,7 +96,8 @@
     "minutes_other": "{{count}} min",
     "read": "Read",
     "hasSaved": "Contains your saved words",
-    "seedNote": "Preview articles from our voice test. Daily articles from real Israeli news arrive with the content pipeline."
+    "seedNote": "Preview articles from our voice test. Daily articles from real Israeli news arrive with the content pipeline.",
+    "loading": "Loading today’s articles"
   },
   "profile": {
     "level": "Level {{level}}",
