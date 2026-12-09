@@ -13,7 +13,8 @@ import TabBar from './components/TabBar'
 
 export default function App() {
   const { ready, session, profile } = useApp()
-  if (!ready) return <div className="grid h-full place-items-center bg-joy text-4xl text-white">א</div>
+  // Same colour as the app background, so opening the app doesn't flash a different screen.
+  if (!ready) return <div className="h-full bg-cream" aria-busy="true" />
 
   if (!session) {
     return (

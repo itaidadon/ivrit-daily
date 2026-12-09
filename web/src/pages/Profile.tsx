@@ -9,7 +9,7 @@ import { useApp } from '../state'
 export default function Profile() {
   const { t, i18n } = useTranslation()
   const { profile, api, refresh, setProfile } = useApp()
-  const [stats, setStats] = useState({ streak: 0, reads: 0, words: 0, known: 0 })
+  const [stats, setStats] = useState<{ streak: number; reads: number; words: number; known: number } | null>(null)
   const [confirm, setConfirm] = useState(0)
   const [typed, setTyped] = useState('')
   const [busy, setBusy] = useState(false)
@@ -64,10 +64,10 @@ export default function Profile() {
       </section>
 
       <section className="grid grid-cols-2 gap-3">
-        <Stat emoji="🔥" value={stats.streak} label={t('profile.streak', { count: stats.streak })} />
-        <Stat emoji="📖" value={stats.reads} label={t('profile.reads', { count: stats.reads })} />
-        <Stat emoji="💎" value={stats.words} label={t('profile.words', { count: stats.words })} />
-        <Stat emoji="✅" value={stats.known} label={t('profile.known', { count: stats.known })} />
+        <Stat emoji="🔥" value={stats?.streak} label={t('profile.streak', { count: stats?.streak ?? 0 })} />
+        <Stat emoji="📖" value={stats?.reads} label={t('profile.reads', { count: stats?.reads ?? 0 })} />
+        <Stat emoji="💎" value={stats?.words} label={t('profile.words', { count: stats?.words ?? 0 })} />
+        <Stat emoji="✅" value={stats?.known} label={t('profile.known', { count: stats?.known ?? 0 })} />
       </section>
 
       <section className="card space-y-4">
@@ -131,11 +131,11 @@ export default function Profile() {
   )
 }
 
-function Stat({ emoji, value, label }: { emoji: string; value: number; label: string }) {
+function Stat({ emoji, value, label }: { emoji: string; value: number | undefined; label: string }) {
   return (
     <div className="card text-center">
       <div className="text-2xl">{emoji}</div>
-      <div className="text-2xl font-extrabold">{value}</div>
+      <div className={`text-2xl font-extrabold ${value === undefined ? 'invisible' : ''}`}>{value ?? 0}</div>
       <div className="text-xs text-ink/60">{label}</div>
     </div>
   )

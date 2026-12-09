@@ -20,6 +20,7 @@ export default function Today() {
   const lang = (i18n.resolvedLanguage ?? 'en') as 'en' | 'fr' | 'es'
   const key = `${isoDate(new Date())}:${profile!.level}`
   const [loaded, setLoaded] = useState<Article[] | null>(lastLoaded?.key === key ? lastLoaded.articles : null)
+  const [animate] = useState(() => lastLoaded === null)
   const articles = loaded ?? []
   const total = articles.length
   const isSeed = articles[0]?.id.startsWith('seed-')
@@ -68,7 +69,7 @@ export default function Today() {
           const done = read.includes(a.id)
           const hasSaved = a.glossary.some((g) => g && savedLemmas.has(g[0]))
           return (
-            <motion.li key={a.id} initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.08 * i }}>
+            <motion.li key={a.id} initial={animate ? { opacity: 0, y: 16 } : false} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.08 * i }}>
               <Link to={`/read/${a.id}`} className={`block overflow-hidden rounded-3xl bg-gradient-to-br ${st.bg} p-5 text-white shadow-lg transition hover:-translate-y-0.5`}>
                 <div className="flex items-center justify-between text-xs font-semibold uppercase tracking-wide text-white/90">
                   <span>

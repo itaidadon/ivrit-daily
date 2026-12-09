@@ -12,12 +12,16 @@ export default function Vault() {
   const { t } = useTranslation()
   const { api, profile } = useApp()
   const [words, setWords] = useState<VaultWord[]>([])
+  const [loadedOnce, setLoadedOnce] = useState(false)
   const [filter, setFilter] = useState<(typeof FILTERS)[number]>('all')
   const [q, setQ] = useState('')
   const audio = useRef<HTMLAudioElement | null>(null)
 
   useEffect(() => {
-    void api.listVault().then(setWords)
+    void api.listVault().then((w) => {
+      setWords(w)
+      setLoadedOnce(true)
+    })
   }, [api])
 
   const shown = useMemo(() => {
@@ -55,7 +59,7 @@ export default function Vault() {
   return (
     <div className="px-5 pt-8">
       <h1 className="text-3xl font-extrabold">💎 {t('vault.title')}</h1>
-      <p className="text-ink/60">{t('vault.count', { count: words.length })}</p>
+      <p className={`text-ink/60 ${loadedOnce ? '' : 'invisible'}`}>{t('vault.count', { count: words.length })}</p>
       <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('vault.search')} className="mt-4 w-full rounded-2xl bg-white px-4 py-3 ring-1 ring-ink/10 outline-none focus:ring-2 focus:ring-sea" />
       <div className="mt-3 flex gap-2 overflow-x-auto">
         {FILTERS.map((f) => (
@@ -65,7 +69,7 @@ export default function Vault() {
         ))}
       </div>
 
-      {words.length === 0 && <p className="card mt-6 text-center text-ink/60">{t('vault.empty')}</p>}
+      {loadedOnce && words.length === 0 && <p className="card mt-6 text-center text-ink/60">{t('vault.empty')}</p>}
 
       <ul className="mt-4 space-y-3">
         {shown.map((w) => {
