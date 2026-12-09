@@ -148,7 +148,11 @@ def write_version(sheet: FactSheet, category: str, level: float, outlets: list[s
 
 class TokenGloss(BaseModel):
     i: int
-    lemma: str = Field(description="Dictionary form WITH nikud (verbs: infinitive; nouns: singular; drop prefixes ו ה ב כ ל מ ש)")
+    lemma: str = Field(
+        description="Dictionary headword WITH nikud, prefixes ו ה ב כ ל מ ש removed. Nouns/adjectives: masculine singular. "
+        "Verbs: 3rd person masculine singular past IN THIS TOKEN'S OWN BINYAN, never the bare root or another binyan "
+        "(סוֹתֵר -> סָתַר, מַסְתִּיר -> הִסְתִּיר, מְדַבֵּר -> דִּבֵּר, נִכְנַס -> נִכְנַס)"
+    )
     prefix: str = Field(description="Prefix letters on this token, e.g. 'וב', or empty")
     translit: str = Field(description="Transliteration of this token as read, syllables with hyphens, stressed syllable in CAPITALS, ch for ח/כ")
     pos: Literal["noun", "verb", "adjective", "adverb", "pronoun", "preposition", "conjunction", "particle", "interj", "determiner", "number", "name"]
@@ -163,7 +167,9 @@ class Glossary(BaseModel):
 
 
 GLOSS_SYSTEM = """You annotate every token of a vowelled Hebrew text for a learner dictionary. Return exactly one entry per numbered token, same order, same i.
-Translations are short and contextual. Punctuation attached to a token is ignored."""
+Translations are short and contextual. Punctuation attached to a token is ignored.
+Two tokens share a lemma only if they are forms of the same dictionary word with the same meaning. Words that merely share root letters
+(סוֹתֵר "contradicts" and מַסְתִּיר "hides"; כָּתַב and הִכְתִּיב) are different lemmas."""
 
 
 def gloss(nikud_tokens: list[str]) -> Glossary:

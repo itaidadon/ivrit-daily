@@ -89,6 +89,10 @@ def publish_version(story_id: int, level: float, b: dict, outlets_links: list[di
     from . import db
 
     v, g = b["v"], b["gloss"]
+    from .nikud import normalize_vav
+
+    for t in g.tokens:
+        t.lemma = normalize_vav(t.lemma)
     plain_toks = text.tokens(b["title_plain"]) + text.tokens(b["body_plain"])
     nikud_toks = text.tokens(b["title_nikud"]) + text.tokens(b["body_nikud"])
     entries = [dict(lemma_nikud=t.lemma, lemma_plain=text.strip_nikud(t.lemma), pos=t.pos, en=t.en, fr=t.fr, es=t.es) for t in g.tokens]
