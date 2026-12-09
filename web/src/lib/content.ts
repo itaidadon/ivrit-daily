@@ -2,6 +2,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { SEED_ARTICLES } from '../content/seed'
 import type { Article, Category, Gloss, Timing } from './articles'
+import { repairLemma } from './hebrew'
 import { versionLevel } from './level'
 
 const cache = new Map<string, Article>()
@@ -89,6 +90,7 @@ interface TokenRow {
   idx: number
   translit: string | null
   pos: string | null
+  surface_nikud?: string | null
   lemmas: { lemma_nikud: string } | null
 }
 interface GlossRow {
@@ -102,7 +104,7 @@ export function buildGlossary(tokens: TokenRow[], glosses: GlossRow[]): (Gloss |
   const g: (Gloss | null)[] = Array.from({ length: n }, () => null)
   const by = new Map<string, string>(glosses.map((x) => [`${x.idx}:${x.ui_lang}`, x.gloss]))
   for (const t of tokens) {
-    g[t.idx] = [t.lemmas?.lemma_nikud ?? '', t.translit ?? '', t.pos ?? '', by.get(`${t.idx}:en`) ?? '', by.get(`${t.idx}:fr`) ?? '', by.get(`${t.idx}:es`) ?? '']
+    g[t.idx] = [repairLemma(t.lemmas?.lemma_nikud ?? '', t.surface_nikud ?? ''), t.translit ?? '', t.pos ?? '', by.get(`${t.idx}:en`) ?? '', by.get(`${t.idx}:fr`) ?? '', by.get(`${t.idx}:es`) ?? '']
   }
   return g
 }
@@ -116,7 +118,7 @@ export async function loadArticle(sb: SupabaseClient | null, id: string, voice: 
   if (!art || !art.glossary.length) {
     const [{ data: v }, { data: toks }, { data: gl }] = await Promise.all([
       sb.from('article_versions').select('id, level, title, title_nikud, body_nikud, sources, audio, meta, stories(category)').eq('id', vid).maybeSingle(),
-      sb.from('tokens').select('idx, translit, pos, lemmas(lemma_nikud)').eq('version_id', vid).order('idx'),
+      sb.from('tokens').select('idx, translit, pos, surface_nikud, lemmas(lemma_nikud)').eq('version_id', vid).order('idx'),
       sb.from('token_glosses').select('idx, ui_lang, gloss').eq('version_id', vid),
     ])
     if (!v) return undefined

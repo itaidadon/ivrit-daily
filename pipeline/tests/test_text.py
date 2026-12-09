@@ -71,3 +71,12 @@ def test_normalize_vav():
     assert normalize_vav("חֹוק") == "חוֹק"
     assert normalize_vav("שָׁלוֹם") == "שָׁלוֹם"  # already standard
     assert normalize_vav("הֹוָה") == "הֹוָה"  # consonantal vav keeps its own vowel
+
+
+def test_repair_prefix_lemma():
+    from ivrit_pipeline.run import repair_prefix_lemma
+
+    assert repair_prefix_lemma("שֶׁ", "שֶׁהַמַּצָּב") == "מַצָּב"
+    assert repair_prefix_lemma("וְ", "וְהַבַּיִת,") == "בַּיִת"
+    assert repair_prefix_lemma("מַצָּב", "שֶׁהַמַּצָּב") == "מַצָּב"
+    assert repair_prefix_lemma("שֶׁ", "שֶׁ") == "שֶׁ"

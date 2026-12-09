@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { crosswordForm, hasNikud, stripNikud, tokenize } from './hebrew'
+import { crosswordForm, hasNikud, repairLemma, stripNikud, tokenize } from './hebrew'
 
 describe('hebrew helpers', () => {
   it('strips nikud but keeps letters', () => {
@@ -17,5 +17,13 @@ describe('hebrew helpers', () => {
   it('makes crossword answers plain with final letters kept', () => {
     expect(crosswordForm('לְבַשֵּׁל,')).toBe('לבשל')
     expect(crosswordForm('מָקוֹם')).toBe('מקום')
+  })
+})
+
+describe('repairLemma', () => {
+  it('replaces a bare prefix with the base word', () => {
+    expect(repairLemma('שֶׁ', 'שֶׁהַמַּצָּב')).toBe('מַצָּב')
+    expect(repairLemma('מַצָּב', 'שֶׁהַמַּצָּב')).toBe('מַצָּב')
+    expect(repairLemma('שֶׁ', 'שֶׁ')).toBe('שֶׁ')
   })
 })

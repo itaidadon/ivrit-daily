@@ -7,6 +7,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import re
 import sys
 import traceback
 from datetime import date as Date
@@ -85,14 +86,44 @@ def build_version(sheet: llm.FactSheet, cat: str, level: float, outlets: list[st
     return dict(v=v, title_plain=title_plain, body_plain=body_plain, title_nikud=title_nikud, body_nikud=body_nikud, gloss=g)
 
 
+PREFIX_LETTERS = set("והבכלמש")
+
+
+def repair_prefix_lemma(lemma: str, surface: str) -> str:
+    """If the model returned a bare prefix (שֶׁ, וְ, הַ) as the lemma of a longer word, fall back to the
+    word itself with its prefix letters removed, so the vault never shows a lone prefix."""
+    plain = text.strip_nikud(lemma)
+    word = text.strip_nikud(surface)
+    letters = [c for c in word if "\u05d0" <= c <= "\u05ea"]
+    if not (len(plain) <= 1 and plain in PREFIX_LETTERS and len(letters) > 2):
+        return lemma
+    # drop leading prefix letters (with their marks) while a 2+ letter word remains
+    out, i = surface, 0
+    while True:
+        m = re.match(r"([\u05d0-\u05ea])([\u0591-\u05c7]*)", out)
+        rest = [c for c in text.strip_nikud(out) if "\u05d0" <= c <= "\u05ea"]
+        if not m or m.group(1) not in PREFIX_LETTERS or len(rest) <= 3 or i >= 2:
+            break
+        out, i = out[m.end():], i + 1
+    out = re.sub(r"[^\u05d0-\u05ea\u0591-\u05c7]", "", out)
+    # the article's doubling dagesh goes with the prefix; keep it only where a word-initial dagesh is normal
+    m = re.match(r"([\u05d0-\u05ea])([\u0591-\u05c7]*)", out)
+    if m and m.group(1) not in "בגדכפת":
+        out = m.group(1) + m.group(2).replace("\u05bc", "") + out[m.end():]
+    return out
+
+
 def publish_version(story_id: int, level: float, b: dict, outlets_links: list[dict]) -> int:
     from . import db
 
     v, g = b["v"], b["gloss"]
     from .nikud import normalize_vav
 
+    nikud_all = text.tokens(b["title_nikud"]) + text.tokens(b["body_nikud"])
     for t in g.tokens:
         t.lemma = normalize_vav(t.lemma)
+        surface = nikud_all[t.i] if 0 <= t.i < len(nikud_all) else ""
+        t.lemma = repair_prefix_lemma(t.lemma, surface)
     plain_toks = text.tokens(b["title_plain"]) + text.tokens(b["body_plain"])
     nikud_toks = text.tokens(b["title_nikud"]) + text.tokens(b["body_nikud"])
     entries = [dict(lemma_nikud=t.lemma, lemma_plain=text.strip_nikud(t.lemma), pos=t.pos, en=t.en, fr=t.fr, es=t.es) for t in g.tokens]

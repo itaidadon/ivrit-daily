@@ -43,3 +43,24 @@ export function tokenize(text: string): Token[] {
 export function crosswordForm(s: string): string {
   return stripNikud(s).replace(/[^א-ת]/g, '')
 }
+
+const PREFIXES = 'והבכלמש'
+
+/**
+ * Guard against a lemma that is only a prefix (שֶׁ for שֶׁהַמַּצָּב): fall back to the word itself with up to two
+ * prefix letters removed (מַצָּב). Any other lemma is returned unchanged.
+ */
+export function repairLemma(lemma: string, surface: string): string {
+  const plain = stripNikud(lemma)
+  const letters = crosswordForm(surface)
+  if (!(plain.length <= 1 && PREFIXES.includes(plain) && letters.length > 2)) return lemma
+  let out = surface.replace(/[^א-ת֑-ׇ]/g, '')
+  for (let i = 0; i < 2; i++) {
+    const m = /^([א-ת])([֑-ׇ]*)/.exec(out)
+    if (!m || !PREFIXES.includes(m[1]) || crosswordForm(out).length <= 3) break
+    out = out.slice(m[0].length)
+  }
+  const m = /^([א-ת])([֑-ׇ]*)/.exec(out)
+  if (m && !'בגדכפת'.includes(m[1])) out = m[1] + m[2].replace('ּ', '') + out.slice(m[0].length)
+  return out
+}

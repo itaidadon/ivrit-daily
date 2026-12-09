@@ -3,6 +3,7 @@
 //  - LocalBackend: demo mode, everything in localStorage (also used when Supabase isn't configured).
 // Learning data is keyed by a random learner code, never by name or email.
 
+import { repairLemma } from './hebrew'
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import type { VaultWord } from './vault'
 
@@ -153,7 +154,8 @@ export class LocalBackend implements Backend {
     return raw ? (JSON.parse(raw) as T) : fallback
   }
   async listVault() {
-    return this.json<VaultWord[]>(LS_VAULT, [])
+    // Repair words saved while a lemma could be a bare prefix (שֶׁ for שֶׁהַמַּצָּב).
+    return this.json<VaultWord[]>(LS_VAULT, []).map((w) => ({ ...w, lemma: repairLemma(w.lemma, w.surface) }))
   }
   async putVaultWord(w: VaultWord) {
     const all = (await this.listVault()).filter((x) => x.lemma !== w.lemma)
