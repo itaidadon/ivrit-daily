@@ -3,12 +3,15 @@ import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { CATEGORY_STYLE, type Article } from '../lib/articles'
-import { loadToday } from '../lib/content'
+import { loadTodayResult } from '../lib/content'
 import { milestoneFor } from '../lib/level'
 import { isoDate } from '../lib/vault'
 import { useApp } from '../state'
 
 // Last loaded list, so coming back to Today doesn't show a skeleton again.
+// Each card gets its own colour, whatever the category (two news stories shouldn't both be blue).
+const CARD_GRADIENTS = ['from-sunset to-lemon', 'from-grape to-pomegranate', 'from-sky to-sea', 'from-pomegranate to-sunset', 'from-sea to-grape']
+
 let lastLoaded: { key: string; articles: Article[] } | null = null
 
 export default function Today() {
@@ -26,10 +29,24 @@ export default function Today() {
   const isSeed = articles[0]?.id.startsWith('seed-')
 
   useEffect(() => {
-    void loadToday(api.client, isoDate(new Date()), profile!.level).then((a) => {
-      lastLoaded = { key, articles: a }
-      setLoaded(a)
-    })
+    let live = true
+    void (async () => {
+      // A request can fail while sign-in is still settling (e.g. right after onboarding): retry before
+      // falling back to the samples, so they never flash ahead of the real articles.
+      for (let attempt = 0; attempt < 3 && live; attempt++) {
+        const r = await loadTodayResult(api.client, isoDate(new Date()), profile!.level)
+        if (!live) return
+        if (!r.failed || attempt === 2) {
+          lastLoaded = { key, articles: r.articles }
+          setLoaded(r.articles)
+          return
+        }
+        await new Promise((res) => setTimeout(res, 800 * (attempt + 1)))
+      }
+    })()
+    return () => {
+      live = false
+    }
   }, [api, profile, key])
 
   useEffect(() => {
@@ -66,11 +83,12 @@ export default function Today() {
       <ul className="mt-6 space-y-4">
         {articles.map((a, i) => {
           const st = CATEGORY_STYLE[a.category]
+          const bg = CARD_GRADIENTS[i % CARD_GRADIENTS.length]
           const done = read.includes(a.id)
           const hasSaved = a.glossary.some((g) => g && savedLemmas.has(g[0]))
           return (
             <motion.li key={a.id} initial={animate ? { opacity: 0, y: 16 } : false} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.08 * i }}>
-              <Link to={`/read/${a.id}`} className={`block overflow-hidden rounded-3xl bg-gradient-to-br ${st.bg} p-5 text-white shadow-lg transition hover:-translate-y-0.5`}>
+              <Link to={`/read/${a.id}`} className={`block overflow-hidden rounded-3xl bg-gradient-to-br ${bg} p-5 text-white shadow-lg transition hover:-translate-y-0.5`}>
                 <div className="flex items-center justify-between text-xs font-semibold uppercase tracking-wide text-white/90">
                   <span>
                     {st.emoji} {t(`today.cat.${a.category}`)}

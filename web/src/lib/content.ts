@@ -56,14 +56,23 @@ export function toArticle(story: Pick<StoryRow, 'category'>, v: VersionRow, glos
 }
 
 export async function loadToday(sb: SupabaseClient | null, date: string, level: number, extras = false): Promise<Article[]> {
-  if (!sb) return SEED_ARTICLES
+  return (await loadTodayResult(sb, date, level, extras)).articles
+}
+
+/**
+ * Today's articles. `failed` = the request errored (network, auth still starting): callers should retry
+ * rather than show the samples, which are only for days with no articles at all.
+ */
+export async function loadTodayResult(sb: SupabaseClient | null, date: string, level: number, extras = false): Promise<{ articles: Article[]; failed: boolean }> {
+  if (!sb) return { articles: SEED_ARTICLES, failed: false }
   const { data, error } = await sb
     .from('stories')
     .select('id, category, slot, status, article_versions(id, level, title, title_nikud, body_nikud, sources, audio, meta)')
     .eq('pack_id', 'he')
     .eq('date', date)
     .in('status', extras ? ['ready', 'extra'] : ['ready'])
-  if (error || !data?.length) return SEED_ARTICLES
+  if (error) return { articles: SEED_ARTICLES, failed: true }
+  if (!data?.length) return { articles: SEED_ARTICLES, failed: false }
   const stories = (data as unknown as StoryRow[]).sort((a, b) => ORDER.indexOf(a.category) - ORDER.indexOf(b.category) || a.slot - b.slot)
   const out: Article[] = []
   for (const s of stories) {
@@ -73,7 +82,7 @@ export async function loadToday(sb: SupabaseClient | null, date: string, level: 
     if (!cache.get(a.id)?.glossary.length) cache.set(a.id, a)
     out.push(cache.get(a.id)!)
   }
-  return out.length ? out : SEED_ARTICLES
+  return { articles: out.length ? out : SEED_ARTICLES, failed: false }
 }
 
 interface TokenRow {
