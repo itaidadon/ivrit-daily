@@ -217,7 +217,8 @@
     "reveal": "Reveal",
     "delete": "Delete",
     "done": "Crossword complete!",
-    "credit": "Solved words moved up in your vault."
+    "credit": "Solved words moved up in your vault.",
+    "another": "Another crossword"
   },
   "done": {
     "cheer0": "Kol hakavod! Nicely done.",

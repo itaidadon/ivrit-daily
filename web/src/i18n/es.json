@@ -217,7 +217,8 @@
     "reveal": "Revelar",
     "delete": "Borrar",
     "done": "¡Crucigrama completo!",
-    "credit": "Las palabras resueltas suben en tu baúl."
+    "credit": "Las palabras resueltas suben en tu baúl.",
+    "another": "Otro crucigrama"
   },
   "done": {
     "cheer0": "¡Kol hakavod! Muy bien.",

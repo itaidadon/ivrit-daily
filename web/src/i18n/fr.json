@@ -217,7 +217,8 @@
     "reveal": "Révéler",
     "delete": "Effacer",
     "done": "Mots croisés terminés !",
-    "credit": "Les mots trouvés progressent dans votre coffre."
+    "credit": "Les mots trouvés progressent dans votre coffre.",
+    "another": "Une autre grille"
   },
   "done": {
     "cheer0": "Kol hakavod ! Bien joué.",

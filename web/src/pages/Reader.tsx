@@ -150,6 +150,8 @@ export default function Reader() {
         sentence: sentenceAround(allTokens, idx),
         articleId: article!.id,
         tokenIdx: idx,
+        answer: article!.headwords?.[idx]?.plain,
+        clue: article!.headwords?.[idx]?.clue[lang],
       },
       isoDate(new Date()),
     )
@@ -176,7 +178,7 @@ export default function Reader() {
         if (known.has(k.lemma) || k.idx === undefined) continue
         const g = article!.glossary[k.idx]!
         const w = newWord(
-          { lemma: k.lemma, surface: tokenize(allTokens[k.idx])[0]?.word ?? allTokens[k.idx], translit: g[1], pos: g[2], translation: k.translation, sentence: sentenceAround(allTokens, k.idx), articleId: article!.id, tokenIdx: k.idx },
+          { lemma: k.lemma, surface: tokenize(allTokens[k.idx])[0]?.word ?? allTokens[k.idx], translit: g[1], pos: g[2], translation: k.translation, sentence: sentenceAround(allTokens, k.idx), articleId: article!.id, tokenIdx: k.idx, answer: article!.headwords?.[k.idx]?.plain, clue: article!.headwords?.[k.idx]?.clue[lang] },
           today,
         )
         await api.putVaultWord(w)

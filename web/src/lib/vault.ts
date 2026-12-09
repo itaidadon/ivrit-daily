@@ -23,6 +23,9 @@ export interface VaultWord {
   manualKnown?: boolean
   /** Learner tapped "I know this": goes into the next crossword, and solving it there makes it Known. */
   fastTrack?: boolean
+  /** Crossword answer (headword in full spelling) and precise headword clue in the UI language. */
+  answer?: string
+  clue?: string
 }
 
 export function isoDate(d: Date): string {

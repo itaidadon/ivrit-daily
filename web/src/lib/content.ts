@@ -1,7 +1,7 @@
 // Loads today's articles: from Postgres when the nightly pipeline has published, else the seed preview.
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { SEED_ARTICLES } from '../content/seed'
-import type { Article, Category, Gloss, Timing } from './articles'
+import type { Article, Category, Gloss, Headword, Timing } from './articles'
 import { repairLemma } from './hebrew'
 import { versionLevel } from './level'
 
@@ -91,7 +91,7 @@ interface TokenRow {
   translit: string | null
   pos: string | null
   surface_nikud?: string | null
-  lemmas: { lemma_nikud: string } | null
+  lemmas: { lemma_nikud: string; lemma_plain?: string; lemma_translations?: { ui_lang: 'en' | 'fr' | 'es'; gloss: string }[] } | null
 }
 interface GlossRow {
   idx: number
@@ -109,6 +109,28 @@ export function buildGlossary(tokens: TokenRow[], glosses: GlossRow[]): (Gloss |
   return g
 }
 
+export function buildHeadwords(tokens: TokenRow[]): (Headword | null)[] {
+  const n = Math.max(0, ...tokens.map((t) => t.idx + 1))
+  const h: (Headword | null)[] = Array.from({ length: n }, () => null)
+  for (const t of tokens) {
+    const l = t.lemmas
+    if (!l?.lemma_plain) continue
+    h[t.idx] = { plain: l.lemma_plain, clue: Object.fromEntries((l.lemma_translations ?? []).map((x) => [x.ui_lang, x.gloss])) }
+  }
+  return h
+}
+
+/** Headword clues for vault words saved before clues existed (looked up by lemma). */
+export async function headwordsFor(sb: SupabaseClient | null, lemmas: string[]): Promise<Map<string, Headword>> {
+  const out = new Map<string, Headword>()
+  if (!sb || !lemmas.length) return out
+  const { data } = await sb.from('lemmas').select('lemma_nikud, lemma_plain, lemma_translations(ui_lang, gloss)').in('lemma_nikud', lemmas)
+  for (const l of (data ?? []) as NonNullable<TokenRow['lemmas']>[]) {
+    if (!out.has(l.lemma_nikud)) out.set(l.lemma_nikud, { plain: l.lemma_plain ?? '', clue: Object.fromEntries((l.lemma_translations ?? []).map((x) => [x.ui_lang, x.gloss])) })
+  }
+  return out
+}
+
 /** Full article with glossary (and audio for the voice, generated on first use if missing). */
 export async function loadArticle(sb: SupabaseClient | null, id: string, voice: 'dalit' | 'itamar'): Promise<Article | undefined> {
   const a = cache.get(id)
@@ -118,12 +140,13 @@ export async function loadArticle(sb: SupabaseClient | null, id: string, voice: 
   if (!art || !art.glossary.length) {
     const [{ data: v }, { data: toks }, { data: gl }] = await Promise.all([
       sb.from('article_versions').select('id, level, title, title_nikud, body_nikud, sources, audio, meta, stories(category)').eq('id', vid).maybeSingle(),
-      sb.from('tokens').select('idx, translit, pos, surface_nikud, lemmas(lemma_nikud)').eq('version_id', vid).order('idx'),
+      sb.from('tokens').select('idx, translit, pos, surface_nikud, lemmas(lemma_nikud, lemma_plain, lemma_translations(ui_lang, gloss))').eq('version_id', vid).order('idx'),
       sb.from('token_glosses').select('idx, ui_lang, gloss').eq('version_id', vid),
     ])
     if (!v) return undefined
     const story = (v as unknown as { stories: { category: Category } }).stories
     art = toArticle(story, v as unknown as VersionRow, buildGlossary((toks ?? []) as unknown as TokenRow[], (gl ?? []) as GlossRow[]))
+    art.headwords = buildHeadwords((toks ?? []) as unknown as TokenRow[])
     cache.set(id, art)
   }
   if (!art.audio?.[voice]) {

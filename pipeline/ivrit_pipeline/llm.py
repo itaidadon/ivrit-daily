@@ -185,4 +185,32 @@ def gloss(nikud_tokens: list[str]) -> Glossary:
     return _parse(FAST_MODEL, GLOSS_SYSTEM, numbered, Glossary, effort="low")
 
 
-__all__ = ["Selection", "FactSheet", "Version", "Glossary", "select_stories", "fact_sheet", "evergreen_sheet", "write_version", "gloss", "Refused", "PROMPT_VERSION", "json"]
+# ---------- 5. headwords (vault + crossword clues) ----------
+
+class Headword(BaseModel):
+    i: int
+    plain: str = Field(description="The headword without nikud in standard full spelling (ktiv male), exactly as an Israeli newspaper writes it")
+    chaser: bool = Field(description="true only if the standard spelling has no optional yod/vav that the vowels would suggest (so learners know the answer is short-spelled)")
+    en: str = Field(description="Precise dictionary translation of THIS headword form, unambiguous part of speech, tense and person matching the form: "
+                    "verb headwords are 3rd person masculine singular past -> 'voted (he)'; nouns 'situation (noun)' only if the English word could be read as a verb; "
+                    "adjectives in masculine singular. Max 5 words.")
+    fr: str = Field(description="Same, in French, e.g. 'a voté (il)'")
+    es: str = Field(description="Same, in Spanish, e.g. 'votó (él)'")
+
+
+class Headwords(BaseModel):
+    items: list[Headword]
+
+
+HEADWORD_SYSTEM = """You write crossword clues and dictionary glosses for Hebrew headwords for adult learners.
+Each clue must translate the headword itself (not the sentence it came from) and must not be ambiguous:
+match part of speech, tense, person, gender and number to the Hebrew form. Return one item per numbered line, same i."""
+
+
+def headwords(items: list[tuple[str, str, str]]) -> Headwords:
+    """items: (lemma with nikud, pos, contextual English gloss as a hint)."""
+    lines = "\n".join(f"{i}\t{l}\t{pos}\t(seen as: {hint})" for i, (l, pos, hint) in enumerate(items))
+    return _parse(FAST_MODEL, HEADWORD_SYSTEM, lines, Headwords, effort="low")
+
+
+__all__ = ["Selection", "FactSheet", "Version", "Glossary", "select_stories", "fact_sheet", "evergreen_sheet", "write_version", "gloss", "headwords", "Headwords", "Refused", "PROMPT_VERSION", "json"]

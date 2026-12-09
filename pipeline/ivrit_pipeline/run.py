@@ -113,6 +113,34 @@ def repair_prefix_lemma(lemma: str, surface: str) -> str:
     return out
 
 
+def lemma_entries(rows: list[tuple[str, str, str]]) -> list[dict]:
+    """Unique (lemma, pos) -> entry with full-spelling plain form and precise headword glosses for clues."""
+    uniq: dict[tuple[str, str], str] = {}
+    for lemma, pos, hint in rows:
+        uniq.setdefault((lemma, pos), hint)
+    keys = list(uniq)
+    info: dict[int, llm.Headword] = {}
+    try:
+        for start in range(0, len(keys), 120):
+            chunk = keys[start:start + 120]
+            for h in llm.headwords([(l, p, uniq[(l, p)]) for l, p in chunk]).items:
+                if 0 <= h.i < len(chunk):
+                    info[start + h.i] = h
+    except Exception as e:  # clues are nice to have; never lose the article over them
+        log(f"    headwords failed: {type(e).__name__}: {e}")
+    out = []
+    for n, (lemma, pos) in enumerate(keys):
+        h = info.get(n)
+        fallback = uniq[(lemma, pos)]
+        note = " · ktiv chaser" if h and h.chaser else ""
+        out.append(dict(
+            lemma_nikud=lemma, pos=pos,
+            lemma_plain=(h.plain.strip() if h and h.plain.strip() else text.strip_nikud(lemma)),
+            en=(h.en + note) if h else fallback, fr=(h.fr + note) if h else fallback, es=(h.es + note) if h else fallback,
+        ))
+    return out
+
+
 def publish_version(story_id: int, level: float, b: dict, outlets_links: list[dict]) -> int:
     from . import db
 
@@ -126,7 +154,7 @@ def publish_version(story_id: int, level: float, b: dict, outlets_links: list[di
         t.lemma = repair_prefix_lemma(t.lemma, surface)
     plain_toks = text.tokens(b["title_plain"]) + text.tokens(b["body_plain"])
     nikud_toks = text.tokens(b["title_nikud"]) + text.tokens(b["body_nikud"])
-    entries = [dict(lemma_nikud=t.lemma, lemma_plain=text.strip_nikud(t.lemma), pos=t.pos, en=t.en, fr=t.fr, es=t.es) for t in g.tokens]
+    entries = lemma_entries([(t.lemma, t.pos, t.en) for t in g.tokens])
     ids = db.upsert_lemmas(entries)
     vid = db.insert_version(dict(
         story_id=story_id, level=level, title=b["title_plain"], title_nikud=b["title_nikud"],
@@ -186,8 +214,18 @@ def _main(argv):
     ap.add_argument("--max-stories", type=int, default=99)
     ap.add_argument("--no-audio", action="store_true")
     ap.add_argument("--dry-run", action="store_true", help="no database writes; print one sample")
+    ap.add_argument("--refresh-lemmas", action="store_true", help="redo plain spelling + headword clues for the date's lemmas, then stop")
     ap.add_argument("--voice-samples", action="store_true", help="only (re)make the voice-picker clips, then stop")
     a = ap.parse_args(argv)
+
+    if a.refresh_lemmas:
+        from . import db
+
+        rows = db.lemmas_for_date(a.date)
+        log(f"refreshing {len(rows)} lemmas for {a.date}")
+        db.update_lemmas(lemma_entries([(r["lemma_nikud"], r["pos"], r["hint"]) for r in rows]), {(r["lemma_nikud"], r["pos"]): r["id"] for r in rows})
+        log("done")
+        return
 
     if a.voice_samples:
         from . import db, tts

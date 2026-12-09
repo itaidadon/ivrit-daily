@@ -6,6 +6,11 @@ export type Gloss = [string, string, string, string, string, string]
 /** [start seconds, end seconds] for each whitespace token, title first then body. */
 export type Timing = [number, number]
 
+export interface Headword {
+  plain: string
+  clue: Partial<Record<'en' | 'fr' | 'es', string>>
+}
+
 export interface Article {
   id: string
   category: Category
@@ -17,6 +22,8 @@ export interface Article {
   /** True for sample text that is not a real report. */
   sample?: boolean
   glossary: (Gloss | null)[]
+  /** Per token: the headword's full spelling and a precise headword clue (vault + crossword). */
+  headwords?: (Headword | null)[]
   audio: Record<'dalit' | 'itamar', { url: string; timings: Timing[] }>
   sources: { name: string; url: string }[]
 }
