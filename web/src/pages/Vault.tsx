@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { SEED_ARTICLES } from '../content/seed'
+import { cachedArticle } from '../lib/content'
 import { stripNikud } from '../lib/hebrew'
 import { INTERVALS, markKnown, type VaultWord, type WordStatus } from '../lib/vault'
 import { useApp } from '../state'
@@ -30,8 +30,8 @@ export default function Vault() {
   }, [words, filter, q])
 
   function play(w: VaultWord) {
-    const a = SEED_ARTICLES.find((x) => x.id === w.articleId)
-    const v = a?.audio[profile!.voicePref]
+    const a = cachedArticle(w.articleId)
+    const v = a?.audio?.[profile!.voicePref] ?? a?.audio?.dalit
     if (!v) return
     const [s, e] = v.timings[w.tokenIdx]
     audio.current?.pause()

@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import HebrewText from '../components/HebrewText'
 import WordSheet from '../components/WordSheet'
-import { SEED_ARTICLES } from '../content/seed'
+import { cachedArticle, loadArticle } from '../lib/content'
 import { activeTokenAt, CATEGORY_STYLE, glossFor, sentenceAround } from '../lib/articles'
 import { tokenize } from '../lib/hebrew'
 import { nikudDefaultFor } from '../lib/level'
@@ -18,8 +18,20 @@ export default function Reader() {
   const nav = useNavigate()
   const { t, i18n } = useTranslation()
   const { profile, setProfile, api } = useApp()
-  const article = SEED_ARTICLES.find((a) => a.id === id)
   const p = profile!
+  const [article, setArticle] = useState(() => cachedArticle(id ?? ''))
+  const [loading, setLoading] = useState(!article?.glossary.length || !article?.audio?.[p.voicePref])
+  useEffect(() => {
+    let live = true
+    void loadArticle(api.client, id ?? '', p.voicePref).then((a) => {
+      if (!live) return
+      if (a) setArticle(a)
+      setLoading(false)
+    })
+    return () => {
+      live = false
+    }
+  }, [api, id, p.voicePref])
   const lang = (i18n.resolvedLanguage ?? 'en') as 'en' | 'fr' | 'es'
 
   const [nikud, setNikud] = useState(p.nikudPref === 'auto' ? nikudDefaultFor(p.level) : p.nikudPref === 'on')
@@ -35,9 +47,17 @@ export default function Reader() {
   const audio = useRef<HTMLAudioElement>(null)
   const stopAt = useRef<number | null>(null)
 
-  const voice = article?.audio[p.voicePref] ?? article?.audio.dalit
+  const voice = article?.audio?.[p.voicePref] ?? article?.audio?.dalit ?? article?.audio?.itamar
   const titleTokens = useMemo(() => (article ? tokenize(article.title) : []), [article])
   const allTokens = useMemo(() => (article ? [...tokenize(article.title), ...tokenize(article.body)].map((t) => t.display) : []), [article])
+  const paragraphs = useMemo(() => {
+    let off = titleTokens.length
+    return (article?.body ?? '').split(/\n\s*\n/).filter((x) => x.trim()).map((text) => {
+      const o = off
+      off += tokenize(text).length
+      return { text, offset: o }
+    })
+  }, [article, titleTokens])
   const active = playing || time > 0 ? activeTokenAt(voice?.timings ?? [], time) : -1
 
   useEffect(() => {
@@ -90,7 +110,7 @@ export default function Reader() {
     else el.pause()
   }, [])
 
-  if (!article || !voice) return <Navigate404 />
+  if (!article) return loading ? <div className="grid min-h-full place-items-center text-4xl">⏳</div> : <Navigate404 />
 
   function seekTo(idx: number) {
     const el = audio.current
@@ -179,7 +199,9 @@ export default function Reader() {
         <button className="mt-1 text-sm text-ink/60 underline" onClick={() => setShowTr(!showTr)}>
           {showTr ? article.titleTranslation[lang] : t('reader.translateTitle')}
         </button>
-        <HebrewText text={article.body} offset={titleTokens.length} nikud={nikud} script={p.scriptPref} className={`mt-4 ${SIZES[size]}`} active={active} marked={marked} onTap={onTap} />
+        {paragraphs.map((par) => (
+          <HebrewText key={par.offset} text={par.text} offset={par.offset} nikud={nikud} script={p.scriptPref} className={`mt-4 ${SIZES[size]}`} active={active} marked={marked} onTap={onTap} />
+        ))}
         {article.sample && <p className="mt-4 rounded-2xl bg-lemon/30 p-3 text-sm">{t('reader.sampleNote')}</p>}
         {article.sources.length > 0 && (
           <p className="mt-4 text-sm text-ink/60">
@@ -225,12 +247,13 @@ export default function Reader() {
             <span className="w-16 text-right text-sm tabular-nums text-white/70">
               {fmt(time)} / {fmt(duration)}
             </span>
-            <span className="text-sm text-white/70">{p.voicePref === 'itamar' ? '👨 Itamar' : '👩 Dalit'}</span>
+            <span className="text-sm text-white/70">{voice === article.audio?.itamar ? '👨 Itamar' : '👩 Dalit'}</span>
           </div>
         </div>
+        {loading && !voice && <p className="mt-2 text-center text-xs text-white/70">{t('reader.preparingAudio')}</p>}
         <audio
           ref={audio}
-          src={voice.url}
+          src={voice?.url}
           preload="auto"
           onPlay={() => setPlaying(true)}
           onPause={() => setPlaying(false)}

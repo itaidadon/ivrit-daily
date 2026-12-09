@@ -130,7 +130,8 @@
     "wordSheet": "Word details",
     "addToVault": "Add to my vault",
     "inVault": "In your vault",
-    "notFound": "Article not found."
+    "notFound": "Article not found.",
+    "preparingAudio": "Preparing audio…"
   },
   "pos": {
     "noun": "noun",

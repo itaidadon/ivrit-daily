@@ -3,7 +3,8 @@ import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { SEED_ARTICLES } from '../content/seed'
-import { CATEGORY_STYLE } from '../lib/articles'
+import { CATEGORY_STYLE, type Article } from '../lib/articles'
+import { loadToday } from '../lib/content'
 import { milestoneFor } from '../lib/level'
 import { isoDate } from '../lib/vault'
 import { useApp } from '../state'
@@ -15,8 +16,13 @@ export default function Today() {
   const [savedLemmas, setSavedLemmas] = useState<Set<string>>(new Set())
   const ms = milestoneFor(profile!.level)
   const lang = (i18n.resolvedLanguage ?? 'en') as 'en' | 'fr' | 'es'
-  const articles = SEED_ARTICLES
+  const [articles, setArticles] = useState<Article[]>(SEED_ARTICLES)
   const total = articles.length
+  const isSeed = articles[0]?.id.startsWith('seed-')
+
+  useEffect(() => {
+    void loadToday(api.client, isoDate(new Date()), profile!.level).then(setArticles)
+  }, [api, profile])
 
   useEffect(() => {
     void api.readsOn(isoDate(new Date())).then(setRead)
@@ -66,7 +72,7 @@ export default function Today() {
           )
         })}
       </ul>
-      <p className="mt-6 text-center text-sm text-ink/50">{t('today.seedNote')}</p>
+      {isSeed && <p className="mt-6 text-center text-sm text-ink/50">{t('today.seedNote')}</p>}
     </div>
   )
 }

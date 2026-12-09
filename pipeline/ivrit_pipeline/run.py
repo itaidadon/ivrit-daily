@@ -1,0 +1,175 @@
+"""Nightly run: ingest -> select -> fact sheets -> leveled versions -> nikud -> glosses -> audio -> publish.
+
+python -m ivrit_pipeline.run [--date YYYY-MM-DD] [--levels 2,4.5] [--max-stories N] [--no-audio] [--dry-run]
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import sys
+from datetime import date as Date
+
+from . import config, ingest, llm, text
+
+
+def log(*a):
+    print(*a, file=sys.stderr, flush=True)
+
+
+def plan_slots(sel: llm.Selection) -> list[tuple[str, int, str, llm.Pick | None]]:
+    """(category, slot, status, pick) for every story to produce; evergreen when a category has no pick."""
+    out = []
+    news = [p for p in sel.picks if p.category == "news"]
+    heavy_used = False
+    kept = []
+    for p in news:
+        if p.heavy and heavy_used:
+            continue
+        heavy_used |= p.heavy
+        kept.append(p)
+    for i, p in enumerate(kept[: config.SLOTS["news"] + config.EXTRA_NEWS]):
+        out.append(("news", i, "ready" if i < config.SLOTS["news"] else "extra", p))
+    for cat in ("culture", "cuisine"):
+        picks = [p for p in sel.picks if p.category == cat][:2]
+        if not picks:
+            out.append((cat, 0, "ready", None))
+        for i, p in enumerate(picks):
+            out.append((cat, i, "ready" if i == 0 else "extra", p))
+    return out
+
+
+def evergreen_topic(cat: str, day: str) -> str:
+    opts = config.EVERGREEN[cat]
+    return opts[int(hashlib.sha1(f"{cat}{day}".encode()).hexdigest(), 16) % len(opts)]
+
+
+def build_version(sheet: llm.FactSheet, cat: str, level: float, outlets: list[str]) -> dict:
+    p = config.params_for(level)
+    feedback = None
+    for attempt in range(3):
+        v = llm.write_version(sheet, cat, level, outlets, feedback=feedback)
+        problems = text.validate_version(v.body, p["words"])
+        if not problems:
+            break
+        feedback = "; ".join(problems)
+        log(f"    retry {attempt + 1} at {level}: {feedback}")
+    from . import nikud  # lazy: loads the model
+
+    title_plain = " ".join(text.tokens(v.title.rstrip(".")))
+    body_plain = "\n\n".join(" ".join(text.tokens(par)) for par in v.body.split("\n\n") if par.strip())
+    title_nikud = nikud.add_nikud(title_plain)
+    body_nikud = "\n\n".join(nikud.add_nikud(par) for par in body_plain.split("\n\n"))
+    assert text.aligned(title_plain + " " + body_plain, title_nikud + " " + body_nikud), "nikud misaligned"
+    all_nikud = text.tokens(title_nikud) + text.tokens(body_nikud)
+    g = llm.gloss(all_nikud)
+    if [t.i for t in g.tokens] != list(range(len(all_nikud))):
+        g = llm.gloss(all_nikud)  # one retry for a malformed list
+    return dict(v=v, title_plain=title_plain, body_plain=body_plain, title_nikud=title_nikud, body_nikud=body_nikud, gloss=g)
+
+
+def publish_version(story_id: int, level: float, b: dict, outlets_links: list[dict]) -> int:
+    from . import db
+
+    v, g = b["v"], b["gloss"]
+    plain_toks = text.tokens(b["title_plain"]) + text.tokens(b["body_plain"])
+    nikud_toks = text.tokens(b["title_nikud"]) + text.tokens(b["body_nikud"])
+    entries = [dict(lemma_nikud=t.lemma, lemma_plain=text.strip_nikud(t.lemma), pos=t.pos, en=t.en, fr=t.fr, es=t.es) for t in g.tokens]
+    ids = db.upsert_lemmas(entries)
+    vid = db.insert_version(dict(
+        story_id=story_id, level=level, title=b["title_plain"], title_nikud=b["title_nikud"],
+        body_plain=b["body_plain"], body_nikud=b["body_nikud"], sources=outlets_links, prompt_version=config.PROMPT_VERSION,
+        key_lemmas=[], meta={"translations": {"en": v.title_en, "fr": v.title_fr, "es": v.title_es},
+                             "ambiguous": [t.i for t in g.tokens if t.ambiguous]},
+    ))
+    tok_rows = [dict(version_id=vid, idx=t.i, surface_plain=text.word_of(plain_toks[t.i]), surface_nikud=text.word_of(nikud_toks[t.i]),
+                     prefix=t.prefix or None, lemma_id=ids[(t.lemma, t.pos)], pos=t.pos, translit=t.translit) for t in g.tokens]
+    gl_rows = [dict(version_id=vid, idx=t.i, ui_lang=lang, gloss=getattr(t, lang)) for t in g.tokens for lang in ("en", "fr", "es")]
+    db.insert_tokens(tok_rows, gl_rows)
+    return vid
+
+
+def voice_version(vid: int, b: dict, voices: set[str], day: str):
+    from . import db, tts
+
+    plain_toks = text.tokens(b["title_plain"]) + text.tokens(b["body_plain"])
+    nikud_toks = text.tokens(b["title_nikud"]) + text.tokens(b["body_nikud"])
+    amb = {t.i for t in b["gloss"].tokens if t.ambiguous}
+    n_title = len(text.tokens(b["title_plain"]))
+    plain_toks[n_title - 1] += "."  # pause after the title
+    say = text.tts_input(plain_toks, nikud_toks, amb)
+    audio = db.sb().table("article_versions").select("audio").eq("id", vid).execute().data[0]["audio"]
+    for name in sorted(voices):
+        mp3, timings = tts.speak(config.VOICES[name], say)
+        assert len(timings) == len(plain_toks)
+        url = db.upload_audio(f"{day}/{vid}-{name}.mp3", mp3)
+        audio[name] = {"url": url, "timings": timings}
+        log(f"    voiced {vid} with {name}")
+    db.set_audio(vid, audio)
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--date", default=Date.today().isoformat())
+    ap.add_argument("--levels", help="comma list, overrides levels in use")
+    ap.add_argument("--max-stories", type=int, default=99)
+    ap.add_argument("--no-audio", action="store_true")
+    ap.add_argument("--dry-run", action="store_true", help="no database writes; print one sample")
+    a = ap.parse_args(argv)
+
+    items = ingest.fetch_feeds()
+    log(f"{len(items)} headlines")
+    if not items:
+        sys.exit("no headlines: all feeds failed")
+    sel = llm.select_stories(items, config.SLOTS["news"] + config.EXTRA_NEWS)
+    plan = plan_slots(sel)[: a.max_stories]
+
+    if a.levels:
+        levels = [float(x) for x in a.levels.split(",")]
+        voices = {lv: {"dalit"} for lv in levels}
+    elif a.dry_run:
+        levels, voices = config.DEFAULT_LEVELS[:1], {}
+    else:
+        from . import db
+
+        levels, voices = db.levels_in_use(config.DEFAULT_LEVELS)
+        db.ensure_bucket()
+    log(f"levels {levels}")
+
+    for cat, slot, status, pick in plan:
+        if pick:
+            srcs = [items[i] for i in pick.item_ids if 0 <= i < len(items)][:3]
+            docs = [dict(outlet=s["outlet"], title=s["title"], text=ingest.source_text(s["url"]) or s["summary"]) for s in srcs]
+            sheet = llm.fact_sheet(docs)
+            outlets = sorted({s["outlet"] for s in srcs})
+            links = [{"name": s["outlet"], "url": s["url"]} for s in srcs]
+        else:
+            topic = evergreen_topic(cat, a.date)
+            sheet, outlets, links = llm.evergreen_sheet(cat, topic, a.date), [], []
+        log(f"{cat}#{slot} [{status}] {sheet.title_en}")
+        story_row = dict(pack_id="he", date=a.date, category=cat, slot=slot, status=status, fact_sheet=json.loads(sheet.model_dump_json()) | {"sources": links})
+
+        if a.dry_run:
+            b = build_version(sheet, cat, levels[0], outlets)
+            print(json.dumps(dict(title=b["title_nikud"], body=b["body_nikud"], gloss=[t.model_dump() for t in b["gloss"].tokens[:8]]), ensure_ascii=False, indent=1))
+            return
+
+        from . import db
+
+        story_id = db.upsert_story(story_row)
+        for lv in levels:
+            if db.existing_version(story_id, lv):
+                log(f"  {lv}: exists")
+                continue
+            try:
+                b = build_version(sheet, cat, lv, outlets)
+                vid = publish_version(story_id, lv, b, links)
+                log(f"  {lv}: version {vid}")
+                if not a.no_audio and status == "ready" and voices.get(lv):
+                    voice_version(vid, b, voices[lv], a.date)
+            except Exception as e:  # one bad version must not stop the night
+                log(f"  {lv}: FAILED {type(e).__name__}: {e}")
+
+
+if __name__ == "__main__":
+    main()

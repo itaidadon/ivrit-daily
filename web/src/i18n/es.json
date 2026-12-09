@@ -130,7 +130,8 @@
     "wordSheet": "Detalles de la palabra",
     "addToVault": "Añadir a mi baúl",
     "inVault": "En tu baúl",
-    "notFound": "Artículo no encontrado."
+    "notFound": "Artículo no encontrado.",
+    "preparingAudio": "Preparando el audio…"
   },
   "pos": {
     "noun": "sustantivo",

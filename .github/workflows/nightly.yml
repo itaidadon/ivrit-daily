@@ -1,0 +1,40 @@
+name: Nightly content pipeline
+on:
+  schedule:
+    - cron: "0 1 * * *"   # 03:00 Israel (winter); articles ready by ~05:00
+  workflow_dispatch:
+    inputs:
+      date: { description: "Date (YYYY-MM-DD), default today", required: false }
+      levels: { description: "Comma list of levels, default levels in use", required: false }
+      max_stories: { description: "Limit stories (testing)", required: false, default: "99" }
+      no_audio: { description: "Skip audio", type: boolean, default: false }
+      dry_run: { description: "No database writes; print one sample article", type: boolean, default: false }
+
+concurrency: { group: nightly, cancel-in-progress: false }
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    defaults: { run: { working-directory: pipeline } }
+    env:
+      SUPABASE_URL: https://fxmyilnngszdhntlolpx.supabase.co
+      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
+      HF_HOME: ~/.cache/huggingface
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12", cache: pip }
+      - uses: actions/cache@v4
+        with: { path: ~/.cache/huggingface, key: hf-dictabert-menaked-v1 }
+      - run: pip install -r requirements.txt -r requirements-nikud.txt
+      - name: Run pipeline
+        run: |
+          ARGS="--max-stories ${{ inputs.max_stories || '99' }}"
+          [ -n "${{ inputs.date }}" ] && ARGS="$ARGS --date ${{ inputs.date }}"
+          [ -n "${{ inputs.levels }}" ] && ARGS="$ARGS --levels ${{ inputs.levels }}"
+          [ "${{ inputs.no_audio }}" = "true" ] && ARGS="$ARGS --no-audio"
+          [ "${{ inputs.dry_run }}" = "true" ] && ARGS="$ARGS --dry-run"
+          python -m ivrit_pipeline.run $ARGS

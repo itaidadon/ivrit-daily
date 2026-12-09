@@ -1,0 +1,126 @@
+// Loads today's articles: from Postgres when the nightly pipeline has published, else the seed preview.
+import type { SupabaseClient } from '@supabase/supabase-js'
+import { SEED_ARTICLES } from '../content/seed'
+import type { Article, Category, Gloss, Timing } from './articles'
+import { versionLevel } from './level'
+
+const cache = new Map<string, Article>()
+SEED_ARTICLES.forEach((a) => cache.set(a.id, a))
+
+export function cachedArticle(id: string) {
+  return cache.get(id)
+}
+
+interface VersionRow {
+  id: number
+  level: number
+  title_nikud: string | null
+  title: string
+  body_nikud: string
+  sources: { name: string; url: string }[]
+  audio: Record<string, { url: string; timings: Timing[] }>
+  meta: { translations?: Record<'en' | 'fr' | 'es', string> }
+}
+interface StoryRow {
+  id: number
+  category: Category
+  slot: number
+  status: 'ready' | 'extra'
+  article_versions: VersionRow[]
+}
+
+/** Pick the shared version for a learner: their half level, else the closest below, else the closest above. */
+export function pickVersion<T extends { level: number }>(versions: T[], level: number): T | undefined {
+  const target = versionLevel(level)
+  const sorted = [...versions].sort((a, b) => Number(a.level) - Number(b.level))
+  const below = sorted.filter((v) => Number(v.level) <= target)
+  return below[below.length - 1] ?? sorted[0]
+}
+
+const ORDER: Category[] = ['news', 'culture', 'cuisine']
+
+export function toArticle(story: Pick<StoryRow, 'category'>, v: VersionRow, glossary: (Gloss | null)[] = []): Article {
+  const words = (v.body_nikud.match(/\S+/g) ?? []).length
+  return {
+    id: `v-${v.id}`,
+    category: story.category,
+    level: Number(v.level),
+    minutes: Math.max(1, Math.round(words / 60)),
+    title: v.title_nikud ?? v.title,
+    body: v.body_nikud,
+    titleTranslation: v.meta?.translations ?? { en: '', fr: '', es: '' },
+    glossary,
+    audio: v.audio as Article['audio'],
+    sources: v.sources ?? [],
+  }
+}
+
+export async function loadToday(sb: SupabaseClient | null, date: string, level: number, extras = false): Promise<Article[]> {
+  if (!sb) return SEED_ARTICLES
+  const { data, error } = await sb
+    .from('stories')
+    .select('id, category, slot, status, article_versions(id, level, title, title_nikud, body_nikud, sources, audio, meta)')
+    .eq('pack_id', 'he')
+    .eq('date', date)
+    .in('status', extras ? ['ready', 'extra'] : ['ready'])
+  if (error || !data?.length) return SEED_ARTICLES
+  const stories = (data as unknown as StoryRow[]).sort((a, b) => ORDER.indexOf(a.category) - ORDER.indexOf(b.category) || a.slot - b.slot)
+  const out: Article[] = []
+  for (const s of stories) {
+    const v = pickVersion(s.article_versions, level)
+    if (!v) continue
+    const a = toArticle(s, v)
+    if (!cache.get(a.id)?.glossary.length) cache.set(a.id, a)
+    out.push(cache.get(a.id)!)
+  }
+  return out.length ? out : SEED_ARTICLES
+}
+
+interface TokenRow {
+  idx: number
+  translit: string | null
+  pos: string | null
+  lemmas: { lemma_nikud: string } | null
+}
+interface GlossRow {
+  idx: number
+  ui_lang: 'en' | 'fr' | 'es'
+  gloss: string
+}
+
+export function buildGlossary(tokens: TokenRow[], glosses: GlossRow[]): (Gloss | null)[] {
+  const n = Math.max(0, ...tokens.map((t) => t.idx + 1))
+  const g: (Gloss | null)[] = Array.from({ length: n }, () => null)
+  const by = new Map<string, string>(glosses.map((x) => [`${x.idx}:${x.ui_lang}`, x.gloss]))
+  for (const t of tokens) {
+    g[t.idx] = [t.lemmas?.lemma_nikud ?? '', t.translit ?? '', t.pos ?? '', by.get(`${t.idx}:en`) ?? '', by.get(`${t.idx}:fr`) ?? '', by.get(`${t.idx}:es`) ?? '']
+  }
+  return g
+}
+
+/** Full article with glossary (and audio for the voice, generated on first use if missing). */
+export async function loadArticle(sb: SupabaseClient | null, id: string, voice: 'dalit' | 'itamar'): Promise<Article | undefined> {
+  const a = cache.get(id)
+  if (!sb || !id.startsWith('v-')) return a
+  const vid = Number(id.slice(2))
+  let art = a
+  if (!art || !art.glossary.length) {
+    const [{ data: v }, { data: toks }, { data: gl }] = await Promise.all([
+      sb.from('article_versions').select('id, level, title, title_nikud, body_nikud, sources, audio, meta, stories(category)').eq('id', vid).maybeSingle(),
+      sb.from('tokens').select('idx, translit, pos, lemmas(lemma_nikud)').eq('version_id', vid).order('idx'),
+      sb.from('token_glosses').select('idx, ui_lang, gloss').eq('version_id', vid),
+    ])
+    if (!v) return undefined
+    const story = (v as unknown as { stories: { category: Category } }).stories
+    art = toArticle(story, v as unknown as VersionRow, buildGlossary((toks ?? []) as unknown as TokenRow[], (gl ?? []) as GlossRow[]))
+    cache.set(id, art)
+  }
+  if (!art.audio?.[voice]) {
+    const { data } = await sb.functions.invoke('voice', { body: { version_id: vid, voice } })
+    if (data?.url) {
+      art = { ...art, audio: { ...art.audio, [voice]: data } }
+      cache.set(id, art)
+    }
+  }
+  return art
+}

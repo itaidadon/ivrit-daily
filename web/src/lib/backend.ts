@@ -35,6 +35,8 @@ export interface Session {
 
 export interface Backend {
   readonly kind: 'supabase' | 'local'
+  /** Supabase client for shared content (null in a local-only build). */
+  readonly client: SupabaseClient | null
   getSession(): Promise<Session | null>
   onSessionChange(cb: (s: Session | null) => void): () => void
   signInWithGoogle(): Promise<void>
@@ -83,6 +85,7 @@ const LS_READS = 'ivrit.reads'
 
 export class LocalBackend implements Backend {
   readonly kind = 'local' as const
+  readonly client = null
   private listeners = new Set<(s: Session | null) => void>()
   private store: Storage
   constructor(store: Storage = localStorage) {
@@ -222,8 +225,10 @@ export class SupabaseBackend implements Backend {
   readonly kind = 'supabase' as const
   private local = new LocalBackend()
   private sb: SupabaseClient
+  readonly client: SupabaseClient
   constructor(sb: SupabaseClient) {
     this.sb = sb
+    this.client = sb
   }
 
   private async learnerCode(): Promise<string | null> {

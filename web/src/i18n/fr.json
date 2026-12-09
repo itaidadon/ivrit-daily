@@ -130,7 +130,8 @@
     "wordSheet": "Détails du mot",
     "addToVault": "Ajouter à mon coffre",
     "inVault": "Dans votre coffre",
-    "notFound": "Article introuvable."
+    "notFound": "Article introuvable.",
+    "preparingAudio": "Préparation de l’audio…"
   },
   "pos": {
     "noun": "nom",

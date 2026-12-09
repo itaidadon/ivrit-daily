@@ -30,3 +30,14 @@ Each build runs only short, focused unit tests (10 minutes at most). Full-app QA
 2. Reader: Today cards, nikud/script toggles, karaoke player, tap-to-translate, vault
 3. Daily content pipeline: news ingest, leveled articles, nikud, ElevenLabs audio with word timings
 4. Learning loop: feedback card and level model, crossword, profile progress, settings
+
+## Nightly pipeline (`pipeline/`)
+
+Python job run by `.github/workflows/nightly.yml` (03:00 Israel time, or manually with options): RSS headlines → Claude Sonnet 5.5 story pick and neutral fact sheets → leveled versions (only the levels learners use, ±0.5) → Dicta nikud (`dicta-il/dictabert-large-char-menaked`, CC BY 4.0) → Claude Haiku 5.5 glosses (EN/FR/ES, ambiguous-word flags) → ElevenLabs v3 audio with word timings (plain text, nikud only on ambiguous words) → Supabase.
+Missing voices are generated on first open by the `voice` Edge Function and cached.
+
+Repo secrets needed: `ANTHROPIC_API_KEY`, `ELEVENLABS_API_KEY`, `SUPABASE_SERVICE_ROLE_KEY`.
+
+```bash
+cd pipeline && pip install -r requirements.txt pytest && python -m pytest -q tests
+```
