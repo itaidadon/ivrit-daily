@@ -8,13 +8,30 @@ import argparse
 import hashlib
 import json
 import sys
+import traceback
 from datetime import date as Date
 
 from . import config, ingest, llm, text
 
 
+LOG: list[str] = []
+
+
 def log(*a):
-    print(*a, file=sys.stderr, flush=True)
+    line = " ".join(str(x) for x in a)
+    LOG.append(line)
+    print(line, file=sys.stderr, flush=True)
+
+
+def save_run(run_id, status):
+    """Keep the run log in Postgres so it can be read without GitHub log access."""
+    if run_id is None:
+        return
+    from datetime import datetime, timezone
+
+    from . import db
+
+    db.sb().table("pipeline_runs").update({"status": status, "log": "\n".join(LOG)[-200000:], "finished_at": datetime.now(timezone.utc).isoformat()}).eq("id", run_id).execute()
 
 
 def plan_slots(sel: llm.Selection) -> list[tuple[str, int, str, llm.Pick | None]]:
@@ -109,6 +126,25 @@ def voice_version(vid: int, b: dict, voices: set[str], day: str):
 
 
 def main(argv=None):
+    argv = sys.argv[1:] if argv is None else argv
+    run_id = None
+    if "--dry-run" not in argv:
+        try:
+            from . import db
+
+            run_id = db.sb().table("pipeline_runs").insert({"args": " ".join(argv)}).execute().data[0]["id"]
+        except Exception as e:
+            log(f"could not open run log: {e}")
+    try:
+        _main(argv)
+        save_run(run_id, "ok")
+    except BaseException:
+        log(traceback.format_exc())
+        save_run(run_id, "failed")
+        raise
+
+
+def _main(argv):
     ap = argparse.ArgumentParser()
     ap.add_argument("--date", default=Date.today().isoformat())
     ap.add_argument("--levels", help="comma list, overrides levels in use")
@@ -168,7 +204,7 @@ def main(argv=None):
                 if not a.no_audio and status == "ready" and voices.get(lv):
                     voice_version(vid, b, voices[lv], a.date)
             except Exception as e:  # one bad version must not stop the night
-                log(f"  {lv}: FAILED {type(e).__name__}: {e}")
+                log(f"  {lv}: FAILED {type(e).__name__}: {e}\n{traceback.format_exc()}")
 
 
 if __name__ == "__main__":
