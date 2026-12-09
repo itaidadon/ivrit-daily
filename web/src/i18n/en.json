@@ -1,0 +1,87 @@
+{
+  "app": { "name": "Ivrit Daily", "tagline": "Today’s Israel, at your level." },
+  "welcome": {
+    "cta": "Start learning Hebrew",
+    "haveAccount": "I already have an account",
+    "points": ["5 fresh articles a day from real Israeli news, culture and food", "Listen while every word lights up", "Tap any word, save it, and meet it again"]
+  },
+  "lang": { "title": "Which language should we explain things in?" },
+  "auth": {
+    "title": "Create your account",
+    "subtitle": "Your progress is saved under a private learner code, never your name.",
+    "google": "Continue with Google",
+    "or": "or",
+    "email": "Email",
+    "password": "Password (optional)",
+    "magic": "Email me a sign-in link",
+    "withPassword": "Sign in with password",
+    "sent": "Check your inbox: we sent you a sign-in link.",
+    "demo": "Try it without an account",
+    "demoNote": "Demo mode: progress stays on this device.",
+    "error": "Something went wrong. Please try again."
+  },
+  "onboarding": {
+    "step": "Step {{n}} of {{total}}",
+    "next": "Next",
+    "back": "Back",
+    "assessTitle": "How is your Hebrew today?",
+    "assessHint": "Be honest: you can fine-tune it any time.",
+    "reading": "Reading",
+    "speaking": "Speaking",
+    "writing": "Writing",
+    "scale": {
+      "1": "I'm learning the letters",
+      "2": "I can read simple words slowly",
+      "3": "I read short sentences",
+      "4": "I follow simple stories",
+      "5": "I read everyday texts with some help",
+      "6": "I read most things, sometimes with a dictionary",
+      "7": "I read the news with a few gaps",
+      "8": "I read the news"
+    },
+    "calTitle": "A quick sample at your level",
+    "calHint": "Tap any word you don't know, then tell us how it felt.",
+    "tapped": "{{count}} words tapped",
+    "howWas": "How was that?",
+    "goalTitle": "Your daily goal",
+    "goalArticles": "{{count}} article a day",
+    "goalArticles_other": "{{count}} articles a day",
+    "reminder": "Remind me at",
+    "noReminder": "No reminder",
+    "voiceTitle": "Pick your reading voice",
+    "voiceDalit": "Dalit",
+    "voiceItamar": "Itamar",
+    "finish": "Let's go!",
+    "startLevel": "You're starting at level {{level}}: {{milestone}}"
+  },
+  "feedback": { "easy": "Too easy", "right": "Just right", "hard": "Too hard" },
+  "milestones": {
+    "nevet": "Nevet (Sprout)",
+    "shuk": "Shuk Wanderer",
+    "falafel": "Falafel Talker",
+    "matkot": "Matkot Pro",
+    "headline": "Headline Hunter",
+    "kibbutz": "Kibbutz Debater",
+    "sabraTraining": "Sabra in Training",
+    "sabra": "Sabra"
+  },
+  "nav": { "today": "Today", "vault": "Vault", "crossword": "Crossword", "profile": "Profile" },
+  "today": {
+    "greeting": "Good to see you",
+    "progress": "{{read}} of {{total}} read today",
+    "comingSoon": "Today's articles arrive in the next build."
+  },
+  "profile": {
+    "level": "Level {{level}}",
+    "toNext": "{{pct}}% to {{next}}",
+    "learnerCode": "Learner code",
+    "signOut": "Sign out",
+    "deleteAll": "Delete all my data",
+    "deleteConfirm1": "This erases your level, vault, reading history and account. It cannot be undone.",
+    "deleteConfirm2": "Type DELETE to confirm",
+    "deleteButton": "Delete everything",
+    "cancel": "Cancel",
+    "deleted": "All your data has been deleted.",
+    "export": "Export my data"
+  }
+}

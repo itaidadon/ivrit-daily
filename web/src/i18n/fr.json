@@ -1,0 +1,87 @@
+{
+  "app": { "name": "Ivrit Daily", "tagline": "L’Israël d’aujourd’hui, à votre niveau." },
+  "welcome": {
+    "cta": "Commencer l’hébreu",
+    "haveAccount": "J’ai déjà un compte",
+    "points": ["5 articles frais chaque jour : actualité, culture et cuisine d’Israël", "Écoutez pendant que chaque mot s’illumine", "Touchez un mot, enregistrez-le, et retrouvez-le plus tard"]
+  },
+  "lang": { "title": "Dans quelle langue voulez-vous les explications ?" },
+  "auth": {
+    "title": "Créez votre compte",
+    "subtitle": "Votre progression est liée à un code d’apprenant privé, jamais à votre nom.",
+    "google": "Continuer avec Google",
+    "or": "ou",
+    "email": "E-mail",
+    "password": "Mot de passe (facultatif)",
+    "magic": "Recevoir un lien de connexion",
+    "withPassword": "Se connecter avec le mot de passe",
+    "sent": "Consultez votre boîte mail : un lien de connexion vous attend.",
+    "demo": "Essayer sans compte",
+    "demoNote": "Mode démo : la progression reste sur cet appareil.",
+    "error": "Un problème est survenu. Veuillez réessayer."
+  },
+  "onboarding": {
+    "step": "Étape {{n}} sur {{total}}",
+    "next": "Suivant",
+    "back": "Retour",
+    "assessTitle": "Où en est votre hébreu ?",
+    "assessHint": "Soyez honnête : vous pourrez ajuster à tout moment.",
+    "reading": "Lecture",
+    "speaking": "Expression orale",
+    "writing": "Écriture",
+    "scale": {
+      "1": "J’apprends les lettres",
+      "2": "Je lis des mots simples, lentement",
+      "3": "Je lis des phrases courtes",
+      "4": "Je suis des histoires simples",
+      "5": "Je lis des textes du quotidien avec un peu d’aide",
+      "6": "Je lis presque tout, parfois avec un dictionnaire",
+      "7": "Je lis l’actualité avec quelques trous",
+      "8": "Je lis l’actualité"
+    },
+    "calTitle": "Un petit texte à votre niveau",
+    "calHint": "Touchez les mots inconnus, puis dites-nous comment c’était.",
+    "tapped": "{{count}} mots touchés",
+    "howWas": "Alors, c’était comment ?",
+    "goalTitle": "Votre objectif quotidien",
+    "goalArticles": "{{count}} article par jour",
+    "goalArticles_other": "{{count}} articles par jour",
+    "reminder": "Me le rappeler à",
+    "noReminder": "Pas de rappel",
+    "voiceTitle": "Choisissez votre voix de lecture",
+    "voiceDalit": "Dalit",
+    "voiceItamar": "Itamar",
+    "finish": "C’est parti !",
+    "startLevel": "Vous commencez au niveau {{level}} : {{milestone}}"
+  },
+  "feedback": { "easy": "Trop facile", "right": "Parfait", "hard": "Trop difficile" },
+  "milestones": {
+    "nevet": "Nevet (Pousse)",
+    "shuk": "Flâneur du Shouk",
+    "falafel": "Bavard du Falafel",
+    "matkot": "Pro du Matkot",
+    "headline": "Chasseur de Gros Titres",
+    "kibbutz": "Orateur du Kibboutz",
+    "sabraTraining": "Sabra en Herbe",
+    "sabra": "Sabra"
+  },
+  "nav": { "today": "Aujourd’hui", "vault": "Coffre", "crossword": "Mots croisés", "profile": "Profil" },
+  "today": {
+    "greeting": "Content de vous revoir",
+    "progress": "{{read}} sur {{total}} lus aujourd’hui",
+    "comingSoon": "Les articles du jour arrivent dans la prochaine version."
+  },
+  "profile": {
+    "level": "Niveau {{level}}",
+    "toNext": "{{pct}} % avant {{next}}",
+    "learnerCode": "Code d’apprenant",
+    "signOut": "Se déconnecter",
+    "deleteAll": "Supprimer toutes mes données",
+    "deleteConfirm1": "Cela efface votre niveau, votre coffre, votre historique et votre compte. C’est irréversible.",
+    "deleteConfirm2": "Tapez DELETE pour confirmer",
+    "deleteButton": "Tout supprimer",
+    "cancel": "Annuler",
+    "deleted": "Toutes vos données ont été supprimées.",
+    "export": "Exporter mes données"
+  }
+}

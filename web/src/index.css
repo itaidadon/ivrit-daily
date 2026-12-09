@@ -1,0 +1,48 @@
+@import "tailwindcss";
+
+@theme {
+  --color-sunset: #ff7a45;
+  --color-pomegranate: #ff4f81;
+  --color-sea: #16b5c1;
+  --color-sky: #3d8bff;
+  --color-grape: #8b5cf6;
+  --color-lemon: #ffd23f;
+  --color-cream: #fff8f0;
+  --color-ink: #2a1e3b;
+  --font-ui: "Rubik", system-ui, sans-serif;
+  --font-print: "Frank Ruhl Libre", "Noto Serif Hebrew", serif;
+  --font-cursive: "Playpen Sans Hebrew", "Rubik", cursive;
+}
+
+html, body, #root { height: 100%; }
+body {
+  margin: 0;
+  font-family: var(--font-ui);
+  color: var(--color-ink);
+  background: var(--color-cream);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.he { direction: rtl; unicode-bidi: isolate; }
+.he-print { font-family: var(--font-print); line-height: 2.1; }
+.he-cursive { font-family: var(--font-cursive); line-height: 2.2; }
+
+.bg-joy {
+  background: linear-gradient(135deg, var(--color-sunset) 0%, var(--color-pomegranate) 50%, var(--color-sea) 100%);
+}
+@utility btn {
+  @apply inline-flex items-center justify-center gap-2 rounded-2xl px-5 py-3 font-semibold transition active:scale-95 disabled:opacity-50;
+}
+@utility btn-primary {
+  @apply inline-flex items-center justify-center gap-2 rounded-2xl px-5 py-3 font-semibold transition active:scale-95 disabled:opacity-50 bg-ink text-white shadow-lg shadow-ink/20;
+}
+@utility btn-ghost {
+  @apply inline-flex items-center justify-center gap-2 rounded-2xl px-5 py-3 font-semibold transition active:scale-95 disabled:opacity-50 bg-white/80 text-ink ring-1 ring-ink/10;
+}
+@utility card {
+  @apply rounded-3xl bg-white p-5 shadow-sm ring-1 ring-ink/5;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}
