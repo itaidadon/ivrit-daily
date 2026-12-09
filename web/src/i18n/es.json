@@ -165,6 +165,15 @@
     "remove": "Quitar"
   },
   "crossword": {
-    "soon": "Tu crucigrama diario llega en la etapa 4."
+    "empty": "Guarda algunas palabras en tu baúl (o lee los artículos de hoy) y tu crucigrama aparecerá aquí.",
+    "progress": "{{done}} de {{total}} palabras",
+    "across": "Horizontal",
+    "down": "Vertical",
+    "letters_one": "{{count}} letra",
+    "letters_other": "{{count}} letras",
+    "reveal": "Revelar",
+    "delete": "Borrar",
+    "done": "¡Crucigrama completo!",
+    "credit": "Las palabras resueltas suben en tu baúl."
   }
 }

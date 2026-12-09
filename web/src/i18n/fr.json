@@ -165,6 +165,15 @@
     "remove": "Retirer"
   },
   "crossword": {
-    "soon": "Vos mots croisés du jour arrivent à l’étape 4."
+    "empty": "Enregistrez quelques mots dans votre coffre (ou lisez les articles du jour) et votre mots croisés apparaîtra ici.",
+    "progress": "{{done}} mots sur {{total}}",
+    "across": "Horizontal",
+    "down": "Vertical",
+    "letters_one": "{{count}} lettre",
+    "letters_other": "{{count}} lettres",
+    "reveal": "Révéler",
+    "delete": "Effacer",
+    "done": "Mots croisés terminés !",
+    "credit": "Les mots trouvés progressent dans votre coffre."
   }
 }

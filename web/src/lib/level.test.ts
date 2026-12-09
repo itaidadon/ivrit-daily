@@ -33,3 +33,24 @@ describe('level model', () => {
     expect(versionLevel(8.99)).toBe(8.5)
   })
 })
+
+import { levelAfterArticle } from './level'
+
+describe('level movement', () => {
+  it('moves at once on too easy / too hard', () => {
+    expect(levelAfterArticle(3.4, 'easy', 0, 0)).toMatchObject({ level: 3.65, source: 'feedback' })
+    expect(levelAfterArticle(3.4, 'hard', 0.2, 0)).toMatchObject({ level: 3.1, source: 'feedback' })
+    expect(levelAfterArticle(3.1, 'hard', 0.2, 0).level).toBe(2.8) // explicit feedback may cross a milestone
+  })
+  it('nudges on just right by share of taps', () => {
+    expect(levelAfterArticle(3.4, 'right', 0, 0).level).toBe(3.44)
+    expect(levelAfterArticle(3.4, 'right', 0.025, 0).level).toBe(3.42)
+    expect(levelAfterArticle(3.4, 'right', 0.05, 0).level).toBe(3.4)
+    expect(levelAfterArticle(3.4, 'right', 0.2, 0).level).toBe(3.37)
+  })
+  it('caps passive gains at +0.10 a day and never drops a milestone passively', () => {
+    expect(levelAfterArticle(3.4, 'right', 0, 0.08).level).toBe(3.42)
+    expect(levelAfterArticle(3.4, 'right', 0, 0.1).level).toBe(3.4)
+    expect(levelAfterArticle(3.01, 'right', 0.5, 0).level).toBe(3)
+  })
+})

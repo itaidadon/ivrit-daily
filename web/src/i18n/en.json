@@ -165,6 +165,15 @@
     "remove": "Remove"
   },
   "crossword": {
-    "soon": "Your daily crossword arrives in milestone 4."
+    "empty": "Save a few words in your vault (or read today's articles) and your crossword appears here.",
+    "progress": "{{done}} of {{total}} words",
+    "across": "Across",
+    "down": "Down",
+    "letters_one": "{{count}} letter",
+    "letters_other": "{{count}} letters",
+    "reveal": "Reveal",
+    "delete": "Delete",
+    "done": "Crossword complete!",
+    "credit": "Solved words moved up in your vault."
   }
 }

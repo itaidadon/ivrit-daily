@@ -83,3 +83,34 @@ export function versionLevel(level: number): number {
 export function nikudDefaultFor(level: number): boolean {
   return milestoneFor(level).nikudDefault
 }
+
+// ---------- level movement (spec: "How the level moves") ----------
+
+export const PASSIVE_DAILY_CAP = 0.1
+
+export interface LevelChange {
+  level: number
+  delta: number
+  source: 'passive' | 'feedback'
+}
+
+/**
+ * New level after one article.
+ * - "too easy" +0.25 / "too hard" -0.30 at once (explicit, not capped).
+ * - "just right": few taps (<3% of words) +0.02..+0.04; many taps (>10%) -0.03.
+ * - Passive gains are capped at +0.10 a day (passiveToday = passive gain already earned today).
+ * - Passive signals never drop the level below the start of the current milestone.
+ */
+export function levelAfterArticle(level: number, feedback: Feedback, tapShare: number, passiveToday: number): LevelChange {
+  if (feedback === 'easy') return { level: clampLevel(level + 0.25), delta: round2(clampLevel(level + 0.25) - level), source: 'feedback' }
+  if (feedback === 'hard') return { level: clampLevel(level - 0.3), delta: round2(clampLevel(level - 0.3) - level), source: 'feedback' }
+  let delta = 0
+  if (tapShare < 0.01) delta = 0.04
+  else if (tapShare < 0.02) delta = 0.03
+  else if (tapShare < 0.03) delta = 0.02
+  else if (tapShare > 0.1) delta = -0.03
+  if (delta > 0) delta = Math.max(0, Math.min(delta, round2(PASSIVE_DAILY_CAP - passiveToday)))
+  let next = clampLevel(level + delta)
+  if (delta < 0) next = Math.max(next, Math.floor(level))
+  return { level: next, delta: round2(next - level), source: 'passive' }
+}
