@@ -175,5 +175,21 @@
     "delete": "Effacer",
     "done": "Mots croisés terminés !",
     "credit": "Les mots trouvés progressent dans votre coffre."
+  },
+  "done": {
+    "cheer0": "Kol hakavod ! Bien joué.",
+    "cheer1": "Yofi ! Encore un de lu.",
+    "cheer2": "Sababa, c'est fait !",
+    "newWords": "Mots enregistrés",
+    "keyWords": "Mots clés de l'article",
+    "howWasIt": "C'était comment ?",
+    "levelNow": "Votre niveau : {{level}}",
+    "switchUp": "Bravo ! Vos prochains articles passent au niveau {{level}}.",
+    "switchDown": "Compris. Vos prochains articles passent au niveau {{level}}.",
+    "milestone": "{{emoji}} Nouvelle étape : {{name}} !",
+    "replay": "Réécouter",
+    "back": "Aujourd'hui",
+    "next": "Suivant",
+    "finish": "Terminé"
   }
 }

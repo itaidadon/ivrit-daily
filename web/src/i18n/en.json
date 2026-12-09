@@ -175,5 +175,21 @@
     "delete": "Delete",
     "done": "Crossword complete!",
     "credit": "Solved words moved up in your vault."
+  },
+  "done": {
+    "cheer0": "Kol hakavod! Nicely done.",
+    "cheer1": "Yofi! Another one read.",
+    "cheer2": "Sababa, you did it!",
+    "newWords": "Words you saved",
+    "keyWords": "Key words from this article",
+    "howWasIt": "How did that feel?",
+    "levelNow": "Your level: {{level}}",
+    "switchUp": "Nice! Your next articles move up to level {{level}}.",
+    "switchDown": "Got it. Your next articles switch to level {{level}}.",
+    "milestone": "{{emoji}} New milestone: {{name}}!",
+    "replay": "Replay",
+    "back": "Today",
+    "next": "Next",
+    "finish": "Done"
   }
 }

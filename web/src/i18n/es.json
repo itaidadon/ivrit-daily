@@ -175,5 +175,21 @@
     "delete": "Borrar",
     "done": "¡Crucigrama completo!",
     "credit": "Las palabras resueltas suben en tu baúl."
+  },
+  "done": {
+    "cheer0": "¡Kol hakavod! Muy bien.",
+    "cheer1": "¡Yofi! Uno más leído.",
+    "cheer2": "¡Sababa, lo lograste!",
+    "newWords": "Palabras que guardaste",
+    "keyWords": "Palabras clave del artículo",
+    "howWasIt": "¿Qué tal te pareció?",
+    "levelNow": "Tu nivel: {{level}}",
+    "switchUp": "¡Genial! Tus próximos artículos suben al nivel {{level}}.",
+    "switchDown": "Entendido. Tus próximos artículos cambian al nivel {{level}}.",
+    "milestone": "{{emoji}} ¡Nueva etapa: {{name}}!",
+    "replay": "Repetir",
+    "back": "Hoy",
+    "next": "Siguiente",
+    "finish": "Listo"
   }
 }

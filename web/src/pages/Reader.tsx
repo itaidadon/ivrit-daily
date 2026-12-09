@@ -4,7 +4,8 @@ import { useTranslation } from 'react-i18next'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import HebrewText from '../components/HebrewText'
 import WordSheet from '../components/WordSheet'
-import { cachedArticle, loadArticle } from '../lib/content'
+import FeedbackCard, { keyWords } from '../components/FeedbackCard'
+import { cachedArticle, loadArticle, loadToday } from '../lib/content'
 import { activeTokenAt, CATEGORY_STYLE, glossFor, sentenceAround } from '../lib/articles'
 import { tokenize } from '../lib/hebrew'
 import { nikudDefaultFor } from '../lib/level'
@@ -43,6 +44,7 @@ export default function Reader() {
   const [speed, setSpeed] = useState(p.speed)
   const [sheet, setSheet] = useState<number | null>(null)
   const [vault, setVault] = useState<VaultWord[]>([])
+  const [done, setDone] = useState<{ passiveToday: number; nextId: string | null } | null>(null)
   const tapped = useRef(new Set<number>())
   const audio = useRef<HTMLAudioElement>(null)
   const stopAt = useRef<number | null>(null)
@@ -164,7 +166,17 @@ export default function Reader() {
       await api.putVaultWord(applyEncounter(w, lookedUp ? 'lookup' : 'seen', today))
     }
     await api.markRead(article!.id, today)
-    nav('/today')
+    audio.current?.pause()
+    const events = await api.levelEvents()
+    const passiveToday = events.filter((e) => e.date === today && e.source === 'passive' && e.delta > 0).reduce((s, e) => s + e.delta, 0)
+    const read = new Set(await api.readsOn(today))
+    const todays = await loadToday(api.client, today, p.level).catch(() => [])
+    setDone({ passiveToday, nextId: todays.find((a) => !read.has(a.id))?.id ?? null })
+  }
+
+  async function onLevel(level: number, delta: number, source: 'passive' | 'feedback') {
+    await api.addLevelEvent({ date: isoDate(new Date()), articleId: article!.id, source, delta, level })
+    if (delta !== 0) await setProfile({ ...p, level })
   }
 
   const st = CATEGORY_STYLE[article.category]
@@ -217,6 +229,33 @@ export default function Reader() {
           {t('reader.finish')}
         </button>
       </article>
+
+      {done && (
+        <FeedbackCard
+          level={p.level}
+          tapShare={allTokens.length ? tapped.current.size / allTokens.length : 0}
+          passiveToday={done.passiveToday}
+          words={keyWords(
+            vault.filter((w) => w.articleId === article.id && w.savedAt === isoDate(new Date())).map((w) => ({ lemma: w.lemma, translation: w.translation })),
+            article.glossary,
+            lang,
+          )}
+          newWords={vault.some((w) => w.articleId === article.id && w.savedAt === isoDate(new Date()))}
+          hasNext={!!done.nextId}
+          onLevel={(l, d, s) => void onLevel(l, d, s)}
+          onNext={() => {
+            setDone(null)
+            nav(`/read/${done.nextId}`)
+          }}
+          onReplay={() => {
+            setDone(null)
+            tapped.current.clear()
+            if (audio.current) audio.current.currentTime = 0
+            window.scrollTo({ top: 0 })
+          }}
+          onBack={() => nav('/today')}
+        />
+      )}
 
       {/* Player */}
       <div className="fixed inset-x-0 bottom-0 z-20 mx-auto max-w-xl px-3 pb-[calc(env(safe-area-inset-bottom)+0.75rem)]">

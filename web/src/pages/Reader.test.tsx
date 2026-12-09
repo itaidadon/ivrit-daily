@@ -48,4 +48,16 @@ describe('reader', () => {
     expect(vault[0]).toMatchObject({ lemma: 'רְחוֹב', translation: 'street', status: 'new' })
     expect(vault[0].sentence).toContain('רְחוֹב.')
   })
+
+  it('finishes with a feedback card that moves the level and logs the event', async () => {
+    const api = await setup()
+    fireEvent.click((await screen.findAllByRole('button', { name: 'I finished reading' }))[0])
+    expect(await screen.findByText('How did that feel?')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Too easy' }))
+    expect(await screen.findByRole('status')).toHaveTextContent('Your level: 2.8')
+    expect((await api.loadProfile())?.level).toBe(2.75)
+    const ev = await api.levelEvents()
+    expect(ev).toMatchObject([{ source: 'feedback', delta: 0.25, articleId: 'seed-level2' }])
+    expect(await api.readsOn(new Date().toISOString().slice(0, 10))).toContain('seed-level2')
+  })
 })

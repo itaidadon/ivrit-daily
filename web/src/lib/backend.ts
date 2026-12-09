@@ -54,6 +54,18 @@ export interface Backend {
   /** Article ids marked read on a given date (YYYY-MM-DD). */
   readsOn(date: string): Promise<string[]>
   markRead(articleId: string, date: string): Promise<void>
+  /** Dates (YYYY-MM-DD) with at least one finished article, for the streak. */
+  readDates(): Promise<string[]>
+  levelEvents(): Promise<LevelEvent[]>
+  addLevelEvent(e: LevelEvent): Promise<void>
+}
+
+export interface LevelEvent {
+  date: string
+  articleId: string
+  source: 'passive' | 'feedback'
+  delta: number
+  level: number
 }
 
 export function defaultProfile(learnerCode: string, uiLang: string): Profile {
@@ -82,6 +94,7 @@ const LS_SESSION = 'ivrit.session'
 const LS_PROFILE = 'ivrit.profile'
 const LS_VAULT = 'ivrit.vault'
 const LS_READS = 'ivrit.reads'
+const LS_LEVEL = 'ivrit.levelEvents'
 
 export class LocalBackend implements Backend {
   readonly kind = 'local' as const
@@ -133,7 +146,7 @@ export class LocalBackend implements Backend {
     this.store.setItem(LS_PROFILE, JSON.stringify(p))
   }
   async exportData() {
-    return { profile: await this.loadProfile(), vault: await this.listVault(), reads: this.json<Record<string, string[]>>(LS_READS, {}) }
+    return { profile: await this.loadProfile(), vault: await this.listVault(), reads: this.json<Record<string, string[]>>(LS_READS, {}), levelEvents: await this.levelEvents() }
   }
   private json<T>(k: string, fallback: T): T {
     const raw = this.store.getItem(k)
@@ -156,6 +169,16 @@ export class LocalBackend implements Backend {
     const all = this.json<Record<string, string[]>>(LS_READS, {})
     all[date] = [...new Set([...(all[date] ?? []), articleId])]
     this.store.setItem(LS_READS, JSON.stringify(all))
+  }
+  async readDates() {
+    const all = this.json<Record<string, string[]>>(LS_READS, {})
+    return Object.keys(all).filter((d) => all[d].length).sort()
+  }
+  async levelEvents() {
+    return this.json<LevelEvent[]>(LS_LEVEL, [])
+  }
+  async addLevelEvent(e: LevelEvent) {
+    this.store.setItem(LS_LEVEL, JSON.stringify([...(await this.levelEvents()), e].slice(-500)))
   }
   async deleteAllData() {
     Object.keys(this.store)
@@ -303,7 +326,8 @@ export class SupabaseBackend implements Backend {
     if (!(await this.isAccount())) return this.local.exportData()
     const { data, error } = await this.sb.rpc('export_my_data')
     if (error) throw error
-    return data
+    const device = (await this.local.exportData()) as Record<string, unknown>
+    return { ...(data as object), device: { vault: device.vault, reads: device.reads, levelEvents: device.levelEvents } }
   }
   // Until the pipeline writes articles and lemmas to Postgres (milestone 3), the vault and
   // read marks for seed articles live on the device, also for signed-in learners.
@@ -321,6 +345,15 @@ export class SupabaseBackend implements Backend {
   }
   markRead(articleId: string, date: string) {
     return this.local.markRead(articleId, date)
+  }
+  readDates() {
+    return this.local.readDates()
+  }
+  levelEvents() {
+    return this.local.levelEvents()
+  }
+  addLevelEvent(e: LevelEvent) {
+    return this.local.addLevelEvent(e)
   }
   async deleteAllData() {
     if (!(await this.isAccount())) return this.local.deleteAllData()
