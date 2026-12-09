@@ -67,4 +67,4 @@ EVERGREEN = {
 }
 
 # Same phrase in both voices for the voice picker (plain full spelling, as all TTS input).
-VOICE_SAMPLE_TEXT = "שלום! אני אקריא לך את החדשות של היום, מילה אחרי מילה."
+VOICE_SAMPLE_TEXT = "שלום! אני אקריא לך את החדשות של היום, מִילָּה אחרי מִילָּה."  # hint: Itamar read the first as "melila"

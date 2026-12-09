@@ -5,7 +5,7 @@ import type { VoicePref } from '../lib/backend'
 const BASE = import.meta.env.VITE_SUPABASE_URL as string | undefined
 /** Same Hebrew phrase in both voices, made once by the pipeline (run --voice-samples). */
 export const sampleUrl = (v: VoicePref) =>
-  BASE ? `${BASE}/storage/v1/object/public/audio/voice-samples/${v}.mp3` : `/seed-audio/eleven-${v === 'dalit' ? 'MEuFCMd6dNJqQaLoEa8r' : 'l7Q9rbdCC6j3J5dNlOOg'}__level2__hint.mp3`
+  BASE ? `${BASE}/storage/v1/object/public/audio/voice-samples/${v}.mp3?v=2` : `/seed-audio/eleven-${v === 'dalit' ? 'MEuFCMd6dNJqQaLoEa8r' : 'l7Q9rbdCC6j3J5dNlOOg'}__level2__hint.mp3`
 
 /** Tapping a voice selects it and plays the sample, so the learner can compare the two. */
 export default function VoicePicker({ value, onChange }: { value: VoicePref; onChange: (v: VoicePref) => void }) {
