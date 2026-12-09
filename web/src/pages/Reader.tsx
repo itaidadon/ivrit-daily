@@ -100,7 +100,7 @@ export default function Reader() {
 
   const savedLemmas = useMemo(() => new Set(vault.map((w) => w.lemma)), [vault])
   const marked = useMemo(
-    () => new Set(article?.glossary.flatMap((g, i) => (g && savedLemmas.has(g[0]) ? [i] : [])) ?? []),
+    () => new Set(article?.glossary.flatMap((g, i) => (g?.[0] && savedLemmas.has(g[0]) ? [i] : [])) ?? []),
     [article, savedLemmas],
   )
 
@@ -139,9 +139,10 @@ export default function Reader() {
   async function saveWord(idx: number) {
     const g = article!.glossary[idx]
     if (!g) return
+    const surface = tokenize(allTokens[idx])[0]?.word ?? allTokens[idx]
     const w = newWord(
       {
-        lemma: g[0],
+        lemma: g[0] || surface,
         surface: tokenize(allTokens[idx])[0]?.word ?? allTokens[idx],
         translit: g[1],
         pos: g[2],
