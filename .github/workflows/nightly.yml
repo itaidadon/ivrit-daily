@@ -2,6 +2,9 @@ name: Nightly content pipeline
 on:
   schedule:
     - cron: "0 1 * * *"   # 03:00 Israel (winter); articles ready by ~05:00
+  push:
+    branches: [main]
+    paths: [pipeline/run-request.json]   # commit a change here to start a run (args below)
   workflow_dispatch:
     inputs:
       date: { description: "Date (YYYY-MM-DD), default today", required: false }
@@ -32,6 +35,10 @@ jobs:
       - run: pip install -r requirements.txt -r requirements-nikud.txt
       - name: Run pipeline
         run: |
+          if [ "${{ github.event_name }}" = "push" ]; then
+            python -m ivrit_pipeline.run $(python -c "import json;print(json.load(open('run-request.json'))['args'])")
+            exit 0
+          fi
           ARGS="--max-stories ${{ inputs.max_stories || '99' }}"
           [ -n "${{ inputs.date }}" ] && ARGS="$ARGS --date ${{ inputs.date }}"
           [ -n "${{ inputs.levels }}" ] && ARGS="$ARGS --levels ${{ inputs.levels }}"
