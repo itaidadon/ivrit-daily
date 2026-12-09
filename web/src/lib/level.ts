@@ -55,9 +55,14 @@ export interface SelfAssessment {
   writing: number
 }
 
-/** Weighted toward reading: 60% reading, 25% speaking, 15% writing. */
+/**
+ * Reading-led (Itai, 2026-12-09): start half a level below the reading slider, since the articles test reading
+ * and starting a little easy feels good. Speaking and writing nudge it by at most ±0.5.
+ */
 export function startLevel(a: SelfAssessment): number {
-  return clampLevel(a.reading * 0.6 + a.speaking * 0.25 + a.writing * 0.15)
+  const other = (a.speaking + a.writing) / 2
+  const nudge = Math.max(-0.5, Math.min(0.5, (other - a.reading) * 0.25))
+  return clampLevel(a.reading - 0.5 + nudge)
 }
 
 export type Feedback = 'easy' | 'right' | 'hard'

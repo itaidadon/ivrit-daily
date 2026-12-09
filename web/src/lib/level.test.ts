@@ -2,10 +2,13 @@ import { describe, expect, it } from 'vitest'
 import { calibrate, clampLevel, milestoneFor, milestoneProgress, nikudDefaultFor, startLevel, versionLevel } from './level'
 
 describe('level model', () => {
-  it('weights self-assessment 60/25/15 toward reading', () => {
-    expect(startLevel({ reading: 4, speaking: 2, writing: 2 })).toBe(3.2)
+  it('starts half a level below reading, nudged at most ±0.5 by speaking and writing', () => {
+    expect(startLevel({ reading: 4, speaking: 4, writing: 4 })).toBe(3.5)
+    expect(startLevel({ reading: 3, speaking: 5, writing: 2 })).toBe(2.63)
+    expect(startLevel({ reading: 2, speaking: 8, writing: 8 })).toBe(2)
+    expect(startLevel({ reading: 6, speaking: 1, writing: 1 })).toBe(5)
     expect(startLevel({ reading: 1, speaking: 1, writing: 1 })).toBe(1)
-    expect(startLevel({ reading: 8, speaking: 8, writing: 8 })).toBe(8)
+    expect(startLevel({ reading: 8, speaking: 8, writing: 8 })).toBe(7.5)
   })
   it('clamps to 1.00–8.99', () => {
     expect(clampLevel(0.2)).toBe(1)
