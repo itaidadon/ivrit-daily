@@ -256,6 +256,7 @@ returns jsonb language sql stable security invoker set search_path = '' as $$
     'crosswords', coalesce((select jsonb_agg(c) from public.crosswords c), '[]')
   )
 $$;
+revoke all on function public.export_my_data() from public, anon;
 grant execute on function public.export_my_data() to authenticated;
 
 -- Deletes every per-learner row for one learner code. Called by the delete-account
