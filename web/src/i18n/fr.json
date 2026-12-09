@@ -81,7 +81,8 @@
       "6": "J'écris e-mails et messages avec peu de fautes",
       "7": "J'écris sur des sujets complexes",
       "8": "J'écris comme un natif"
-    }
+    },
+    "voiceHint": "Touchez une voix pour l’écouter."
   },
   "feedback": {
     "easy": "Trop facile",

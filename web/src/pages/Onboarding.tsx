@@ -2,6 +2,7 @@ import { AnimatePresence, motion } from 'framer-motion'
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import HebrewText from '../components/HebrewText'
+import VoicePicker from '../components/VoicePicker'
 import { sampleForLevel } from '../content/calibration'
 import { defaultProfile, type VoicePref } from '../lib/backend'
 import { tokenize } from '../lib/hebrew'
@@ -120,14 +121,8 @@ export default function Onboarding() {
                 </p>
               </div>
               <h2 className="text-xl font-extrabold">{t('onboarding.voiceTitle')}</h2>
-              <div className="grid grid-cols-2 gap-2">
-                {(['dalit', 'itamar'] as const).map((v) => (
-                  <button key={v} onClick={() => setVoice(v)} className={`btn-ghost ${voice === v ? 'ring-2 ring-sea' : ''}`}>
-                    {v === 'dalit' ? '👩 ' : '👨 '}
-                    {t(v === 'dalit' ? 'onboarding.voiceDalit' : 'onboarding.voiceItamar')}
-                  </button>
-                ))}
-              </div>
+              <p className="-mt-3 text-sm text-ink/60">{t('onboarding.voiceHint')}</p>
+              <VoicePicker value={voice} onChange={setVoice} />
               <h2 className="text-xl font-extrabold">{t('onboarding.goalTitle')}</h2>
               <div className="grid grid-cols-3 gap-2">
                 {([1, 3, 5] as const).map((g) => (

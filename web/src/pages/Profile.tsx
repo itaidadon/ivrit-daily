@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { Profile as ProfileT } from '../lib/backend'
+import VoicePicker from '../components/VoicePicker'
 import { MILESTONES, milestoneFor, milestoneProgress } from '../lib/level'
 import { streak } from '../lib/stats'
 import { isoDate } from '../lib/vault'
@@ -82,7 +83,7 @@ export default function Profile() {
           <Choice value={p.scriptPref} options={[['print', t('profile.print')], ['cursive', t('profile.cursive')]]} onChange={(v) => set('scriptPref', v)} />
         </Setting>
         <Setting label={t('profile.voice')}>
-          <Choice value={p.voicePref} options={[['dalit', 'Dalit ♀'], ['itamar', 'Itamar ♂']]} onChange={(v) => set('voicePref', v)} />
+          <VoicePicker value={p.voicePref} onChange={(v) => set('voicePref', v)} />
         </Setting>
         <Setting label={t('reader.speed')}>
           <Choice value={String(p.speed)} options={[['0.75', '0.75×'], ['1', '1×'], ['1.25', '1.25×']]} onChange={(v) => set('speed', Number(v))} />

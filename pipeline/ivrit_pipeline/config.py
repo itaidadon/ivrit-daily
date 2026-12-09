@@ -65,3 +65,6 @@ EVERGREEN = {
     "culture": ["Israeli folk dancing", "the Israel Museum", "Shabbat in Tel Aviv", "the song 'Yerushalayim shel Zahav'", "matkot on the beach",
                 "the Hebrew writer S.Y. Agnon", "Bauhaus buildings in Tel Aviv", "Israeli comedy 'Eretz Nehederet'", "the Kinneret in winter", "Israeli children's author Leah Goldberg"],
 }
+
+# Same phrase in both voices for the voice picker (plain full spelling, as all TTS input).
+VOICE_SAMPLE_TEXT = "שלום! אני אקריא לך את החדשות של היום, מילה אחרי מילה."

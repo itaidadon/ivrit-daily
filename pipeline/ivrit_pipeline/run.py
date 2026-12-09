@@ -155,7 +155,17 @@ def _main(argv):
     ap.add_argument("--max-stories", type=int, default=99)
     ap.add_argument("--no-audio", action="store_true")
     ap.add_argument("--dry-run", action="store_true", help="no database writes; print one sample")
+    ap.add_argument("--voice-samples", action="store_true", help="only (re)make the voice-picker clips, then stop")
     a = ap.parse_args(argv)
+
+    if a.voice_samples:
+        from . import db, tts
+
+        db.ensure_bucket()
+        for name, voice_id in config.VOICES.items():
+            audio, _ = tts.speak(voice_id, config.VOICE_SAMPLE_TEXT)
+            log(f"voice sample {name}: " + db.upload_audio(f"voice-samples/{name}.mp3", audio))
+        return
 
     items = ingest.fetch_feeds()
     log(f"{len(items)} headlines")

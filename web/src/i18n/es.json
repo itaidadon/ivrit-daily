@@ -81,7 +81,8 @@
       "6": "Escribo correos y mensajes con pocos errores",
       "7": "Escribo sobre temas complejos",
       "8": "Escribo como un nativo"
-    }
+    },
+    "voiceHint": "Toca una voz para escucharla."
   },
   "feedback": {
     "easy": "Demasiado fácil",
