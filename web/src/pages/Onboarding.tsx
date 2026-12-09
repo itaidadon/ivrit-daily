@@ -13,7 +13,7 @@ const TOTAL = 3
 
 export default function Onboarding() {
   const { t, i18n } = useTranslation()
-  const { session, profile, setProfile } = useApp()
+  const { session, profile, setProfile, api } = useApp()
   const [step, setStep] = useState(1)
   const [self, setSelf] = useState({ reading: 2, speaking: 2, writing: 1 })
   const [taps, setTaps] = useState<Set<number>>(new Set())
@@ -158,6 +158,12 @@ export default function Onboarding() {
             {t('onboarding.finish')}
           </button>
         )}
+      </div>
+      <div className="mt-6 flex items-center justify-between text-xs text-ink/40">
+        <button className="underline" onClick={() => void api.signOut()}>
+          {session?.kind === 'demo' ? t('onboarding.startOver') : t('profile.signOut')}
+        </button>
+        <span className="font-mono">{__BUILD__}</span>
       </div>
     </div>
   )

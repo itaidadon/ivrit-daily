@@ -82,7 +82,8 @@
       "7": "I can write about complex topics",
       "8": "I write like a native speaker"
     },
-    "voiceHint": "Tap a voice to hear it."
+    "voiceHint": "Tap a voice to hear it.",
+    "startOver": "Start over"
   },
   "feedback": {
     "easy": "Too easy",

@@ -82,7 +82,8 @@
       "7": "J'écris sur des sujets complexes",
       "8": "J'écris comme un natif"
     },
-    "voiceHint": "Touchez une voix pour l’écouter."
+    "voiceHint": "Touchez une voix pour l’écouter.",
+    "startOver": "Recommencer"
   },
   "feedback": {
     "easy": "Trop facile",
