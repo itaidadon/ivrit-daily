@@ -5,7 +5,7 @@ from ivrit_pipeline.nikud import chunks, merge
 
 def test_tokens_and_alignment():
     plain = "שלום! היום אנחנו אוכלים פלאפל."
-    nik = "שָׁלוֹם! הַיּוֹם אֲנַחְנוּ אוֹכְלִים פָּלָאפֶל."
+    nik = "שָׁלוֹם! הַיּוֹם אֲנַחְנוּ אוֹכְלִים פָלָאפֶל."
     assert text.tokens(plain) == ["שלום!", "היום", "אנחנו", "אוכלים", "פלאפל."]
     assert text.aligned(plain, nik)
     assert not text.aligned(plain, "שָׁלוֹם! הַיּוֹם אֲנַחְנוּ")

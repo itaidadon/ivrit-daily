@@ -101,16 +101,18 @@ export default function FeedbackCard({ level, tapShare, passiveToday, words, wor
           </motion.p>
         )}
 
-        <div className="mt-5 grid grid-cols-3 gap-2">
-          <button className="btn bg-white ring-1 ring-ink/10" onClick={onReplay}>
+        <button className="btn mt-5 w-full bg-joy text-white" onClick={onBack} disabled={!answer}>
+          {t('done.finish')} ✓
+        </button>
+        <div className="mt-2 grid grid-cols-2 gap-2">
+          <button className="btn bg-white text-sm ring-1 ring-ink/10" onClick={onReplay}>
             🔁 {t('done.replay')}
           </button>
-          <button className="btn bg-white ring-1 ring-ink/10" onClick={onBack}>
-            {t('done.back')}
-          </button>
-          <button className="btn bg-joy text-white" onClick={hasNext ? onNext : onBack} disabled={!answer}>
-            {hasNext ? t('done.next') : t('done.finish')} →
-          </button>
+          {hasNext && (
+            <button className="btn bg-white text-sm ring-1 ring-ink/10" onClick={onNext} disabled={!answer}>
+              {t('done.next')} →
+            </button>
+          )}
         </div>
       </motion.div>
     </motion.div>

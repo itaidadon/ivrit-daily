@@ -29,9 +29,9 @@ describe('reader', () => {
 
   it('shows nikud by default below level 7 and strips it on toggle', async () => {
     await setup()
-    expect(await screen.findAllByText('פָּלָאפֶל')).not.toHaveLength(0)
+    expect(await screen.findAllByText('פָלָאפֶל')).not.toHaveLength(0)
     fireEvent.click(screen.getByRole('button', { name: 'Nikud' }))
-    expect(screen.queryAllByText('פָּלָאפֶל')).toHaveLength(0)
+    expect(screen.queryAllByText('פָלָאפֶל')).toHaveLength(0)
     expect(screen.getAllByText('פלאפל').length).toBeGreaterThan(0)
   })
 
