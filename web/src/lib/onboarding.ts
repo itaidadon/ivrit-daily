@@ -16,11 +16,11 @@ export function helpFor(pains: Pain[]): Pain[] {
   return (picked.length ? picked : (['boring', 'forget', 'news'] as Pain[])).slice(0, 3)
 }
 
-export type Step = 'why' | 'pains' | 'help' | 'self' | 'processing' | 'try' | 'result' | 'save'
+export type Step = 'name' | 'why' | 'pains' | 'help' | 'self' | 'processing' | 'try' | 'result' | 'save'
 
 /** The save step only shows to someone trying the app without an account, in a build that has accounts. */
 export function stepsFor(canSaveToAccount: boolean): Step[] {
-  const s: Step[] = ['why', 'pains', 'help', 'self', 'processing', 'try', 'result']
+  const s: Step[] = ['name', 'why', 'pains', 'help', 'self', 'processing', 'try', 'result']
   return canSaveToAccount ? [...s, 'save'] : s
 }
 

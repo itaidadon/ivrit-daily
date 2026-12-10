@@ -33,7 +33,7 @@
     "step": "Step {{n}} of {{total}}",
     "next": "Next",
     "back": "Back",
-    "assessTitle": "How is your Hebrew today?",
+    "assessTitle": "How is your Hebrew today, {{name}}?",
     "assessHint": "Be honest: you can fine-tune it any time.",
     "reading": "Reading",
     "speaking": "Speaking",
@@ -82,7 +82,7 @@
     },
     "voiceHint": "Tap a voice to hear it.",
     "startOver": "Start over",
-    "whyTitle": "Why are you learning Hebrew?",
+    "whyTitle": "{{name}}, why are you learning Hebrew?",
     "goal": {
       "live": "I live in Israel or I'm moving there",
       "family": "To talk with family or a partner",
@@ -92,7 +92,7 @@
       "class": "For my ulpan or classes",
       "fun": "Just because I love it"
     },
-    "painsTitle": "What's been hard so far?",
+    "painsTitle": "What's been hard so far, {{name}}?",
     "painsHint": "Pick any that fit, or none.",
     "pain": {
       "boring": "Textbooks are boring",
@@ -103,7 +103,7 @@
       "time": "I don't have much time",
       "tourist": "Apps teach tourist phrases, not real Hebrew"
     },
-    "helpTitle": "Here's how Ivrit Daily helps",
+    "helpTitle": "Here's how Ivrit Daily helps you, {{name}}",
     "help": {
       "boring": "Five fresh stories a day from real Israeli news, culture and food.",
       "nikud": "Full nikud and karaoke audio until you're ready to drop them.",
@@ -114,8 +114,8 @@
       "tourist": "The Hebrew Israelis actually read today."
     },
     "findLevel": "Let's find your level",
-    "processing": "Picking your first story at level {{level}}…",
-    "tryTitle": "Try it: listen, tap, save",
+    "processing": "{{name}}, we're picking your first story at level {{level}}…",
+    "tryTitle": "Try it, {{name}}: listen, tap, save",
     "tryHint": "Press play and follow the words. Tap any word to see what it means.",
     "listen": "Listen",
     "saveLeft_one": "Save {{count}} more word you'd like to learn",
@@ -125,9 +125,13 @@
     "share": "Share my starting level",
     "shareText": "I'm starting Hebrew at level {{level}} ({{milestone}}) on Ivrit Daily!",
     "saveCta": "Save my progress",
-    "saveTitle": "Save your progress",
+    "saveTitle": "Save your progress, {{name}}",
     "saveHint": "Create a free account so your level and words follow you to any device.",
-    "keepOnDevice": "Keep going on this device"
+    "keepOnDevice": "Keep going on this device",
+    "nameTitle": "How should we call you?",
+    "nameHint": "A first name or nickname is perfect.",
+    "namePlaceholder": "Your nickname",
+    "startLevelName": "{{name}}, you're starting at level {{level}}: {{milestone}}"
   },
   "feedback": {
     "easy": "Too easy",
@@ -163,7 +167,8 @@
     "read": "Read",
     "hasSaved": "Contains your saved words",
     "seedNote": "Preview articles from our voice test. Daily articles from real Israeli news arrive with the content pipeline.",
-    "loading": "Loading today’s articles"
+    "loading": "Loading today’s articles",
+    "greetingName": "Good to see you, {{name}}"
   },
   "profile": {
     "level": "Level {{level}}",
@@ -195,7 +200,8 @@
     "words_other": "words in vault",
     "known_one": "word known",
     "known_other": "words known",
-    "version": "App version"
+    "version": "App version",
+    "nickname": "What we call you"
   },
   "reader": {
     "back": "Back",

@@ -27,6 +27,10 @@ describe('first run', () => {
     renderApp()
     fireEvent.click(await screen.findByText('Start learning Hebrew'))
     fireEvent.click(await screen.findByText('English'))
+    // nickname, then every screen uses it
+    fireEvent.change(await screen.findByLabelText('How should we call you?'), { target: { value: '  Noa  ' } })
+    fireEvent.click(screen.getByText('Next'))
+    expect(await screen.findByText('Noa, why are you learning Hebrew?')).toBeInTheDocument()
     // why, what's hard, how we help
     fireEvent.click(await screen.findByText('For trips to Israel'))
     fireEvent.click(screen.getByText('Next'))
@@ -38,8 +42,8 @@ describe('first run', () => {
     fireEvent.change(await screen.findByLabelText('Reading'), { target: { value: '4' } })
     fireEvent.click(screen.getByText('Next'))
     // processing moment, then the mini reader: tap a word and save it
-    expect(await screen.findByText(/Picking your first story/)).toBeInTheDocument()
-    expect(await screen.findByText('Try it: listen, tap, save', {}, { timeout: 3000 })).toBeInTheDocument()
+    expect(await screen.findByText(/picking your first story/)).toBeInTheDocument()
+    expect(await screen.findByText('Try it, Noa: listen, tap, save', {}, { timeout: 3000 })).toBeInTheDocument()
     fireEvent.click(document.querySelector('[data-idx="0"]')!)
     fireEvent.click(await screen.findByText(/Add to my vault/))
     expect(await screen.findByText('Save 2 words you\'d like to learn')).toBeInTheDocument()
@@ -49,12 +53,16 @@ describe('first run', () => {
     expect(await screen.findByText(/Your first words/)).toBeInTheDocument()
     fireEvent.click(screen.getByText("Let's go!"))
     expect(await screen.findByText(/of 3 read today/)).toBeInTheDocument()
+    expect(screen.getByText(/Good to see you, Noa/)).toBeInTheDocument()
+    expect(localStorage.getItem('ivrit.nickname')).toBe('Noa')
     const saved = JSON.parse(localStorage.getItem('ivrit.profile')!)
     expect(saved.level).toBeGreaterThan(2)
     expect(saved.onboarded).toBe(true)
     expect(saved.learningGoal).toBe('travel')
     expect(saved.pains).toEqual(['forget'])
     expect(saved.reminderTime).toBeNull()
+    // privacy: the name never goes into the learning profile
+    expect(JSON.stringify(saved)).not.toContain('Noa')
     expect(JSON.parse(localStorage.getItem('ivrit.vault')!)).toHaveLength(1)
 
     fireEvent.click(screen.getByText('Profile'))
@@ -63,5 +71,6 @@ describe('first run', () => {
     fireEvent.click(screen.getByText('Delete everything'))
     await waitFor(() => expect(screen.getByText('Start learning Hebrew')).toBeInTheDocument())
     expect(localStorage.getItem('ivrit.profile')).toBeNull()
+    expect(localStorage.getItem('ivrit.nickname')).toBeNull()
   })
 })

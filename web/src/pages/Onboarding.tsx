@@ -7,6 +7,7 @@ import { SEED_ARTICLES } from '../content/seed'
 import { defaultProfile, type Profile, type VoicePref } from '../lib/backend'
 import { tokenize } from '../lib/hebrew'
 import { calibrate, milestoneFor, startLevel, type Feedback } from '../lib/level'
+import { cleanNickname, NICKNAME_MAX } from '../lib/nickname'
 import { GOAL_EMOJI, GOALS, helpFor, PAIN_EMOJI, PAINS, stepsFor, storePending, type Goal, type Pain } from '../lib/onboarding'
 import type { VaultWord } from '../lib/vault'
 import { useApp } from '../state'
@@ -15,11 +16,12 @@ const PROCESSING_MS = 1500
 
 export default function Onboarding() {
   const { t, i18n } = useTranslation()
-  const { session, profile, setProfile, api } = useApp()
+  const { session, profile, setProfile, api, nickname, setNickname } = useApp()
   const reduce = useReducedMotion()
   const steps = useMemo(() => stepsFor(api.kind === 'supabase' && session?.kind === 'demo'), [api.kind, session?.kind])
   const [at, setAt] = useState(0)
   const step = steps[at]
+  const [name, setName] = useState(nickname)
   const [goal, setGoal] = useState<Goal | null>(null)
   const [pains, setPains] = useState<Pain[]>([])
   const [self, setSelf] = useState({ reading: 2, speaking: 2, writing: 1 })
@@ -82,7 +84,13 @@ export default function Onboarding() {
   }
   const canShare = typeof navigator !== 'undefined' && typeof navigator.share === 'function'
 
-  const canNext = step === 'why' ? !!goal : step === 'try' ? !!answer : true
+  const canNext = step === 'name' ? !!cleanNickname(name) : step === 'why' ? !!goal : step === 'try' ? !!answer : true
+  // Screens after the name address the learner by it.
+  const who = { name: nickname }
+  function onNext() {
+    if (step === 'name') setNickname(name)
+    next()
+  }
   const helped = helpFor(pains)
 
   return (
@@ -96,9 +104,33 @@ export default function Onboarding() {
 
       <AnimatePresence mode="wait">
         <motion.div key={step} initial={{ opacity: 0, x: 30 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -30 }} className="flex flex-1 flex-col gap-4">
+          {step === 'name' && (
+            <form
+              className="flex flex-col gap-4"
+              onSubmit={(e) => {
+                e.preventDefault()
+                if (canNext) onNext()
+              }}
+            >
+              <div className="text-5xl">👋</div>
+              <h1 className="text-3xl font-extrabold">{t('onboarding.nameTitle')}</h1>
+              <p className="-mt-2 text-ink/70">{t('onboarding.nameHint')}</p>
+              <input
+                aria-label={t('onboarding.nameTitle')}
+                autoFocus
+                autoComplete="nickname"
+                maxLength={NICKNAME_MAX}
+                placeholder={t('onboarding.namePlaceholder')}
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                className="w-full rounded-2xl bg-white px-4 py-3 text-xl ring-1 ring-ink/10 outline-none focus:ring-2 focus:ring-sea"
+              />
+            </form>
+          )}
+
           {step === 'why' && (
             <>
-              <h1 className="text-3xl font-extrabold">{t('onboarding.whyTitle')}</h1>
+              <h1 className="text-3xl font-extrabold">{t('onboarding.whyTitle', who)}</h1>
               <div role="radiogroup" className="space-y-2">
                 {GOALS.map((g) => (
                   <button key={g} role="radio" aria-checked={goal === g} onClick={() => setGoal(g)} className={`card flex w-full items-center gap-3 py-3 text-left font-semibold transition ${goal === g ? 'ring-2 ring-sunset' : ''}`}>
@@ -112,7 +144,7 @@ export default function Onboarding() {
 
           {step === 'pains' && (
             <>
-              <h1 className="text-3xl font-extrabold">{t('onboarding.painsTitle')}</h1>
+              <h1 className="text-3xl font-extrabold">{t('onboarding.painsTitle', who)}</h1>
               <p className="-mt-2 text-ink/70">{t('onboarding.painsHint')}</p>
               <div className="space-y-2">
                 {PAINS.map((p) => {
@@ -131,7 +163,7 @@ export default function Onboarding() {
 
           {step === 'help' && (
             <>
-              <h1 className="text-3xl font-extrabold">{t('onboarding.helpTitle')}</h1>
+              <h1 className="text-3xl font-extrabold">{t('onboarding.helpTitle', who)}</h1>
               <ul className="space-y-3">
                 {helped.map((p, i) => (
                   <motion.li key={p} initial={reduce ? false : { opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.15 * i }} className="card flex items-start gap-3">
@@ -148,7 +180,7 @@ export default function Onboarding() {
 
           {step === 'self' && (
             <>
-              <h1 className="text-3xl font-extrabold">{t('onboarding.assessTitle')}</h1>
+              <h1 className="text-3xl font-extrabold">{t('onboarding.assessTitle', who)}</h1>
               <p className="text-ink/70">{t('onboarding.assessHint')}</p>
               {(['reading', 'speaking', 'writing'] as const).map((k, i) => (
                 <label key={k} className="card block">
@@ -181,13 +213,13 @@ export default function Onboarding() {
               >
                 א
               </motion.div>
-              <p className="text-xl font-bold">{t('onboarding.processing', { level: est.toFixed(1) })}</p>
+              <p className="text-xl font-bold">{t('onboarding.processing', { ...who, level: est.toFixed(1) })}</p>
             </div>
           )}
 
           {step === 'try' && (
             <>
-              <h1 className="text-3xl font-extrabold">{t('onboarding.tryTitle')}</h1>
+              <h1 className="text-3xl font-extrabold">{t('onboarding.tryTitle', who)}</h1>
               <p className="-mt-2 text-ink/70">{t('onboarding.tryHint')}</p>
               <OnboardingDemo article={sample} voice={voice} onVoice={setVoice} tapped={taps} onTapped={setTaps} saved={saved} onSave={(w) => void saveWord(w)} />
               <p className="font-bold">{t('onboarding.howWas')}</p>
@@ -205,7 +237,7 @@ export default function Onboarding() {
             <>
               <motion.div initial={reduce ? false : { scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} className="rounded-3xl bg-joy p-5 text-white">
                 <div className="text-5xl">{ms.emoji}</div>
-                <p className="mt-2 text-lg font-bold">{t('onboarding.startLevel', { level: level.toFixed(1), milestone: t(`milestones.${ms.id}`) })}</p>
+                <p className="mt-2 text-lg font-bold">{t('onboarding.startLevelName', { ...who, level: level.toFixed(1), milestone: t(`milestones.${ms.id}`) })}</p>
               </motion.div>
               {saved.length > 0 && (
                 <div>
@@ -237,7 +269,7 @@ export default function Onboarding() {
 
           {step === 'save' && (
             <>
-              <h1 className="text-3xl font-extrabold">{t('onboarding.saveTitle')}</h1>
+              <h1 className="text-3xl font-extrabold">{t('onboarding.saveTitle', who)}</h1>
               <p className="-mt-2 text-ink/70">{t('onboarding.saveHint')}</p>
               <p className="text-sm text-ink/60">{t('auth.subtitle')}</p>
               <AuthForm onBeforeSignIn={() => storePending(result())} />
@@ -261,7 +293,7 @@ export default function Onboarding() {
               {t('onboarding.finish')}
             </button>
           ) : (
-            <button className="btn-primary flex-1" disabled={!canNext} onClick={next}>
+            <button className="btn-primary flex-1" disabled={!canNext} onClick={onNext}>
               {step === 'help' ? t('onboarding.findLevel') : step === 'result' ? t('onboarding.saveCta') : t('onboarding.next')}
             </button>
           )}

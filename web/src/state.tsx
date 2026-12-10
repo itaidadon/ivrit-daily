@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { clearPending, readPending } from './lib/onboarding'
+import { cleanNickname, getNickname, setNicknameLocal } from './lib/nickname'
 import { backend, SYNCED_EVENT, type Backend, type Profile, type Session } from './lib/backend'
 
 interface AppState {
@@ -8,6 +9,9 @@ interface AppState {
   profile: Profile | null
   api: Backend
   setProfile: (p: Profile) => Promise<void>
+  /** What the learner asked to be called ('' if not given). */
+  nickname: string
+  setNickname: (n: string) => void
   refresh: () => Promise<void>
 }
 
@@ -45,6 +49,7 @@ export function AppStateProvider({ children, api = backend() }: { children: Reac
   const [ready, setReady] = useState(false)
   const [session, setSession] = useState<Session | null>(null)
   const [profile, setProfileState] = useState<Profile | null>(null)
+  const [nickname, setNicknameState] = useState(() => getNickname())
 
   const seq = useRef(0)
   const refresh = useCallback(async () => {
@@ -71,7 +76,16 @@ export function AppStateProvider({ children, api = backend() }: { children: Reac
         } else if (pending) clearPending()
       }
     }
+    // Nickname: the account's copy wins; a name given before signing up moves to the new account.
+    let nick = getNickname()
+    if (s?.kind === 'account' && api.loadNickname) {
+      const remote = await api.loadNickname().catch(() => null)
+      if (remote) nick = remote
+      else if (nick) void api.saveNickname?.(nick).catch(() => {})
+      setNicknameLocal(nick)
+    }
     if (mine !== seq.current) return
+    setNicknameState(nick)
     setSession(s)
     setProfileState(p)
     if (p) cacheProfile(p)
@@ -93,7 +107,20 @@ export function AppStateProvider({ children, api = backend() }: { children: Reac
     [api],
   )
 
-  const value = useMemo(() => ({ ready, session, profile, api, setProfile, refresh }), [ready, session, profile, api, setProfile, refresh])
+  const setNickname = useCallback(
+    (n: string) => {
+      const c = cleanNickname(n)
+      setNicknameLocal(c)
+      setNicknameState(c)
+      if (session?.kind === 'account' && c) void api.saveNickname?.(c).catch(() => {})
+    },
+    [api, session?.kind],
+  )
+
+  const value = useMemo(
+    () => ({ ready, session, profile, api, setProfile, nickname, setNickname, refresh }),
+    [ready, session, profile, api, setProfile, nickname, setNickname, refresh],
+  )
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>
 }
 

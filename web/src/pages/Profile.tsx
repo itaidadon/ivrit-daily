@@ -9,7 +9,7 @@ import { useApp, useSyncTick } from '../state'
 
 export default function Profile() {
   const { t, i18n } = useTranslation()
-  const { profile, api, refresh, setProfile } = useApp()
+  const { profile, api, refresh, setProfile, nickname, setNickname } = useApp()
   const synced = useSyncTick()
   const [stats, setStats] = useState<{ streak: number; reads: number; words: number; known: number } | null>(null)
   const [confirm, setConfirm] = useState(0)
@@ -74,6 +74,15 @@ export default function Profile() {
 
       <section className="card space-y-4">
         <h2 className="text-lg font-extrabold">{t('profile.settings')}</h2>
+        <Setting label={t('profile.nickname')}>
+          <input
+            aria-label={t('profile.nickname')}
+            maxLength={30}
+            defaultValue={nickname}
+            onBlur={(e) => e.target.value.trim() && setNickname(e.target.value)}
+            className="w-full rounded-2xl bg-white px-4 py-2 ring-1 ring-ink/10 outline-none focus:ring-2 focus:ring-sea"
+          />
+        </Setting>
         <Setting label={t('profile.uiLang')}>
           <Choice value={p.uiLang} options={[['en', 'English'], ['fr', 'Français'], ['es', 'Español']]} onChange={(v) => set('uiLang', v)} />
         </Setting>

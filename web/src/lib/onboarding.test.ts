@@ -24,3 +24,14 @@ describe('onboarding flow', () => {
     expect(readPending('account-code')).toBeNull()
   })
 })
+
+describe('nickname', () => {
+  it('is tidied and capped', async () => {
+    const { cleanNickname } = await import('./nickname')
+    expect(cleanNickname('  Noa   Levi ')).toBe('Noa Levi')
+    expect(cleanNickname('x'.repeat(50))).toHaveLength(30)
+  })
+  it('is the first onboarding step', () => {
+    expect(stepsFor(false)[0]).toBe('name')
+  })
+})
