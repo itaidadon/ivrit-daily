@@ -100,6 +100,26 @@ def lemmas_for_date(date: str) -> list[dict]:
     return list(out.values())
 
 
+def glosses_for_date(date: str) -> list[dict]:
+    """Content-word tokens of the date's versions with their current glosses: {version_id, idx, surface_nikud, pos, en, fr, es}."""
+    stories = sb().table("stories").select("id").eq("date", date).execute().data or []
+    vids = [v["id"] for v in (sb().table("article_versions").select("id").in_("story_id", [s["id"] for s in stories]).execute().data or [])] if stories else []
+    out = []
+    for vid in vids:
+        toks = sb().table("tokens").select("idx, surface_nikud, pos").eq("version_id", vid).in_("pos", ["noun", "verb", "adjective"]).execute().data or []
+        gl = sb().table("token_glosses").select("idx, ui_lang, gloss").eq("version_id", vid).execute().data or []
+        g = {(r["idx"], r["ui_lang"]): r["gloss"] for r in gl}
+        out += [dict(version_id=vid, idx=t["idx"], surface_nikud=t["surface_nikud"], pos=t["pos"],
+                     en=g.get((t["idx"], "en"), ""), fr=g.get((t["idx"], "fr"), ""), es=g.get((t["idx"], "es"), "")) for t in toks]
+    return out
+
+
+def update_glosses(rows: list[dict]):
+    """rows: {version_id, idx, ui_lang, gloss}"""
+    for r in rows:
+        sb().table("token_glosses").update({"gloss": r["gloss"]}).eq("version_id", r["version_id"]).eq("idx", r["idx"]).eq("ui_lang", r["ui_lang"]).execute()
+
+
 def update_lemmas(entries: list[dict], ids: dict[tuple[str, str], int]):
     for e in entries:
         lid = ids[(e["lemma_nikud"], e["pos"])]

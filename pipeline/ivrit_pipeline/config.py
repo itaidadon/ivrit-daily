@@ -3,7 +3,7 @@ from __future__ import annotations
 
 WRITER_MODEL = "claude-sonnet-5-5"   # fact sheets + leveled writing (spec: Sonnet 5.5 class)
 FAST_MODEL = "claude-haiku-5-5"      # glosses (spec: Haiku 5.5 class)
-PROMPT_VERSION = "he-2026-12-09b"
+PROMPT_VERSION = "he-2026-12-10"
 
 VOICES = {"dalit": "MEuFCMd6dNJqQaLoEa8r", "itamar": "l7Q9rbdCC6j3J5dNlOOg"}
 TTS_MODEL = "eleven_v3"

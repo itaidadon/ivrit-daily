@@ -163,7 +163,8 @@ class TokenGloss(BaseModel):
     prefix: str = Field(description="Prefix letters on this token, e.g. 'וב', or empty")
     translit: str = Field(description="Transliteration of this token as read, syllables with hyphens, stressed syllable in CAPITALS, ch for ח/כ")
     pos: Literal["noun", "verb", "adjective", "adverb", "pronoun", "preposition", "conjunction", "particle", "interj", "determiner", "number", "name"]
-    en: str = Field(description="Contextual translation of this token including its prefixes, e.g. 'and in the house'")
+    en: str = Field(description="Contextual translation of this token including its prefixes, e.g. 'and in the house'; "
+                    "plus a gender/number marker when the English doesn't show it, e.g. 'secret (plural)'")
     fr: str
     es: str
     ambiguous: bool = Field(description="true if this word without vowels has two or more common readings (e.g. שם sham/shem, ספר sefer/sapar/siper)")
@@ -173,11 +174,19 @@ class Glossary(BaseModel):
     tokens: list[TokenGloss]
 
 
+FORM_RULE = """When the translation alone does not show the Hebrew word's gender or number, add a marker after it:
+'(plural)', '(feminine)' or '(fem. plural)' in English; '(pluriel)', '(féminin)', '(fém. pluriel)' in French; '(plural)', '(femenino)',
+'(fem. plural)' in Spanish. This applies to adjectives (סוֹדִיִּים -> 'secret (plural)', סוֹדִית -> 'secret (feminine)'), present-tense
+verbs and participles (כּוֹתְבוֹת -> 'write (fem. plural)', כּוֹתֶבֶת -> 'writes (feminine)'), and nouns whose translation looks the same
+in singular and plural ('sheep (plural)'). No marker for masculine singular, or when the translation already shows it ('secrets', 'secrètes')."""
+
+
 GLOSS_SYSTEM = """You annotate every token of a vowelled Hebrew text for a learner dictionary. Return exactly one entry per numbered token, same order, same i.
 Translations are short and contextual. Punctuation attached to a token is ignored.
 lemma and pos always describe the content word, not its prefixes (שֶׁהַמַּצָּב: lemma מַצָּב, pos noun). Numbers: lemma = the digits.
 Two tokens share a lemma only if they are forms of the same dictionary word with the same meaning. Words that merely share root letters
-(סוֹתֵר "contradicts" and מַסְתִּיר "hides"; כָּתַב and הִכְתִּיב) are different lemmas."""
+(סוֹתֵר "contradicts" and מַסְתִּיר "hides"; כָּתַב and הִכְתִּיב) are different lemmas.
+""" + FORM_RULE
 
 
 def gloss(nikud_tokens: list[str]) -> Glossary:
@@ -186,6 +195,29 @@ def gloss(nikud_tokens: list[str]) -> Glossary:
 
 
 # ---------- 5. headwords (vault + crossword clues) ----------
+
+class FormMark(BaseModel):
+    i: int
+    en: str
+    fr: str
+    es: str
+
+
+class FormMarks(BaseModel):
+    items: list[FormMark] = Field(description="Only the lines whose translations change")
+
+
+FORM_SYSTEM = """You fix existing Hebrew->English/French/Spanish word translations for a learner dictionary.
+Each line: i, the vowelled Hebrew word, part of speech, then the current en | fr | es translations.
+""" + FORM_RULE + """
+Keep everything else in the translation as it is. Return only the lines you changed, same i."""
+
+
+def form_marks(items: list[tuple[str, str, str, str, str]]) -> FormMarks:
+    """items: (vowelled surface, pos, en, fr, es)."""
+    lines = "\n".join(f"{i}\t{w}\t{pos}\t{en} | {fr} | {es}" for i, (w, pos, en, fr, es) in enumerate(items))
+    return _parse(FAST_MODEL, FORM_SYSTEM, lines, FormMarks, effort="low")
+
 
 class Headword(BaseModel):
     i: int
@@ -217,4 +249,4 @@ def headwords(items: list[tuple[str, str, str]]) -> Headwords:
     return _parse(FAST_MODEL, HEADWORD_SYSTEM, lines, Headwords, effort="low")
 
 
-__all__ = ["Selection", "FactSheet", "Version", "Glossary", "select_stories", "fact_sheet", "evergreen_sheet", "write_version", "gloss", "headwords", "Headwords", "Refused", "PROMPT_VERSION", "json"]
+__all__ = ["Selection", "FactSheet", "Version", "Glossary", "select_stories", "fact_sheet", "evergreen_sheet", "write_version", "gloss", "form_marks", "headwords", "Headwords", "Refused", "PROMPT_VERSION", "json"]

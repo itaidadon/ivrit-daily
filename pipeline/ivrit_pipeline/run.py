@@ -215,6 +215,7 @@ def _main(argv):
     ap.add_argument("--no-audio", action="store_true")
     ap.add_argument("--dry-run", action="store_true", help="no database writes; print one sample")
     ap.add_argument("--refresh-lemmas", action="store_true", help="redo plain spelling + headword clues for the date's lemmas, then stop")
+    ap.add_argument("--refresh-forms", action="store_true", help="add plural/feminine markers to the date's word translations, then stop")
     ap.add_argument("--voice-samples", action="store_true", help="only (re)make the voice-picker clips, then stop")
     a = ap.parse_args(argv)
 
@@ -225,6 +226,31 @@ def _main(argv):
         log(f"refreshing {len(rows)} lemmas for {a.date}")
         db.update_lemmas(lemma_entries([(r["lemma_nikud"], r["pos"], r["hint"]) for r in rows]), {(r["lemma_nikud"], r["pos"]): r["id"] for r in rows})
         log("done")
+        return
+
+    if a.refresh_forms:
+        from . import db
+
+        rows = db.glosses_for_date(a.date)
+        log(f"checking {len(rows)} word translations for {a.date}")
+        # one entry per distinct (word, translations): the same form repeats across levels
+        uniq: dict[tuple, list[dict]] = {}
+        for r in rows:
+            uniq.setdefault((r["surface_nikud"], r["pos"], r["en"], r["fr"], r["es"]), []).append(r)
+        keys = list(uniq)
+        changes = []
+        for start in range(0, len(keys), 150):
+            chunk = keys[start:start + 150]
+            for m in llm.form_marks(list(chunk)).items:
+                if not 0 <= m.i < len(chunk):
+                    continue
+                k = chunk[m.i]
+                for r in uniq[k]:
+                    for lang, new in (("en", m.en), ("fr", m.fr), ("es", m.es)):
+                        if new.strip() and new.strip() != r[lang]:
+                            changes.append(dict(version_id=r["version_id"], idx=r["idx"], ui_lang=lang, gloss=new.strip()))
+        db.update_glosses(changes)
+        log(f"updated {len(changes)} translations")
         return
 
     if a.voice_samples:
