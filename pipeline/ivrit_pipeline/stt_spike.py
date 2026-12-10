@@ -66,7 +66,7 @@ def scribe(mp3: bytes) -> str:
 
 
 def run(log) -> dict:
-    subprocess.run([sys.executable, "-m", "pip", "install", "-q", "faster-whisper"], check=True)
+    subprocess.run([sys.executable, "-m", "pip", "install", "-q", "-U", "faster-whisper", "av>=14"], check=True)
     from faster_whisper import WhisperModel
 
     model = WhisperModel(WHISPER, device="cpu", compute_type="int8")
