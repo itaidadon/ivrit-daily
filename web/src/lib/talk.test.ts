@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { firstSeen, markUsed, talkAllowance, usedDays } from './talk'
+import { firstSeen, markUsed, talkAllowance, talkUnlocked, usedDays } from './talk'
 
 function mem(): Storage {
   const m = new Map<string, string>()
@@ -21,5 +21,13 @@ describe('talk allowance', () => {
     markUsed('2026-12-10', s)
     markUsed('2026-12-10', s)
     expect(usedDays(s)).toEqual(['2026-12-10'])
+  })
+})
+
+describe('talk unlock', () => {
+  it('opens only when every article of the day is read', () => {
+    expect(talkUnlocked(['a', 'b', 'c'], ['a', 'b'])).toBe(false)
+    expect(talkUnlocked(['a', 'b', 'c'], ['c', 'a', 'b', 'x'])).toBe(true)
+    expect(talkUnlocked([], [])).toBe(false)
   })
 })

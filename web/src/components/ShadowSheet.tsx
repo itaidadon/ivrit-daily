@@ -14,6 +14,12 @@ interface Props {
   /** Speech to text; the recording is not kept anywhere. */
   transcribe: ((audio: Blob) => Promise<string>) | null
   onClose: (scores: number[]) => void
+  /** Only these sentences (token ranges); default: the whole article. */
+  ranges?: [number, number][]
+  /** Line under the title, e.g. why this step is here. */
+  intro?: string
+  /** Label of the close button at the top (e.g. "Skip" for the end-of-article step). */
+  closeLabel?: string
 }
 
 type Phase = 'idle' | 'recording' | 'checking' | 'done' | 'error'
@@ -25,9 +31,9 @@ function pickMime() {
 }
 
 /** "Say it back": listen to one sentence, say it, see which words came through. */
-export default function ShadowSheet({ tokens, titleCount, nikud, script, playRange, transcribe, onClose }: Props) {
+export default function ShadowSheet({ tokens, titleCount, nikud, script, playRange, transcribe, onClose, ranges, intro, closeLabel }: Props) {
   const { t } = useTranslation()
-  const list = sentences(tokens, titleCount)
+  const list = ranges ?? sentences(tokens, titleCount)
   const [n, setN] = useState(0)
   const [phase, setPhase] = useState<Phase>('idle')
   const [err, setErr] = useState('')
@@ -106,11 +112,18 @@ export default function ShadowSheet({ tokens, titleCount, nikud, script, playRan
       >
         <div className="flex items-center justify-between">
           <p className="text-lg font-extrabold">🎤 {t('shadow.title')}</p>
-          <button className="px-2 text-2xl text-ink/40" onClick={() => onClose(scores.current)} aria-label={t('shadow.close')}>
-            ×
-          </button>
+          {closeLabel ? (
+            <button className="btn-ghost px-3 py-1 text-sm" onClick={() => onClose(scores.current)}>
+              {closeLabel}
+            </button>
+          ) : (
+            <button className="px-2 text-2xl text-ink/40" onClick={() => onClose(scores.current)} aria-label={t('shadow.close')}>
+              ×
+            </button>
+          )}
         </div>
 
+        {intro && !finished && <p className="mt-1 text-sm text-ink/60">{intro}</p>}
         {finished ? (
           <div className="py-6 text-center">
             <div className="text-5xl">{avg >= 80 ? '🌟' : avg >= 50 ? '👏' : '💪'}</div>

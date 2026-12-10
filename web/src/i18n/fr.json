@@ -179,7 +179,7 @@
     "tourNikud": "Nikoud affiche ou masque les voyelles. Touchez-le pour voir la différence.",
     "tourScript": "Passez des lettres imprimées aux lettres manuscrites. Touchez pour essayer.",
     "tourSize": "Agrandissez ou réduisez le texte. Chaque toucher change la taille.",
-    "tourTap": "Touchez un mot que vous ne connaissez pas ou dont vous doutez : voyez son sens, écoutez-le et ajoutez-le à votre coffre. Essayez celui-ci !",
+    "tourTap": "Touchez un mot que vous ne connaissez pas ou dont vous n'êtes pas sûr : voyez son sens, écoutez-le et ajoutez-le à votre coffre. Maintenez un mot appuyé pour vous entraîner à dire sa phrase. Essayez avec celui-ci !",
     "tourNext": "Suivant",
     "tourBack": "Retour",
     "tourDone": "Terminé",
@@ -189,7 +189,10 @@
     "noAudio": "L’audio n’est pas encore prêt pour cet article.",
     "translit": "Translittération",
     "translitShort": "abc",
-    "tourTranslit": "Affichez la prononciation de chaque mot en lettres latines, juste sous l'hébreu. Pratique tant que l'alphabet est encore nouveau. Touchez à nouveau pour la masquer."
+    "tourTranslit": "Affichez la prononciation de chaque mot en lettres latines, juste sous l'hébreu. Pratique tant que l'alphabet est encore nouveau. Touchez à nouveau pour la masquer.",
+    "listen": "Écoutez et lisez en même temps",
+    "listenHint": "Les mots s'allument pendant la lecture. Touchez un mot pour son sens ; maintenez une phrase appuyée pour vous entraîner à la dire.",
+    "showPlayer": "Afficher le lecteur"
   },
   "pos": {
     "noun": "nom",
@@ -272,7 +275,8 @@
     "offline": "Répétez nécessite une connexion internet.",
     "failed": "Impossible de vérifier cet enregistrement. Réessayez.",
     "noMic": "Autorisez le micro pour vous entraîner à parler.",
-    "open": "Répétez"
+    "open": "Répétez",
+    "endIntro": "Avant de finir : dites à voix haute {{count}} phrases clés de l'article. Vous pouvez passer cette étape."
   },
   "review": {
     "title": "Révision",
@@ -314,7 +318,13 @@
       "plusOnly": "« En parler » fait partie de Plus",
       "plusOnlyBody": "Votre première semaine gratuite de conversations est terminée. Plus arrive bientôt.",
       "offline": "« En parler » nécessite une connexion internet",
-      "offlineBody": "Connectez-vous à internet et à votre compte pour parler avec votre tuteur."
-    }
+      "offlineBody": "Connectez-vous à internet et à votre compte pour parler avec votre tuteur.",
+      "finishFirst": "Terminez d'abord les articles du jour",
+      "finishFirstBody": "« En parler » s'ouvre une fois tous les articles du jour lus. Choisissez ensuite celui dont vous voulez parler."
+    },
+    "locked": "En parler",
+    "lockedSub": "Terminez les articles du jour pour débloquer une conversation avec votre tuteur ({{read}} sur {{total}} lus).",
+    "cta": "Parlez d'un des articles du jour",
+    "ctaSub": "Une courte conversation orale avec votre tuteur. Choisissez un article :"
   }
 }

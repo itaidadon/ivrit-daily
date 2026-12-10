@@ -7,6 +7,7 @@ import WordSheet from '../components/WordSheet'
 import FeedbackCard, { keyWords } from '../components/FeedbackCard'
 import ReaderTour from '../components/ReaderTour'
 import ShadowSheet from '../components/ShadowSheet'
+import { keySentences, SAY_IT_BACK, sentenceOf } from '../lib/shadow'
 import { transcriber } from '../lib/stt'
 import { cachedArticle, loadArticle, loadToday } from '../lib/content'
 import { activeTokenAt, CATEGORY_STYLE, glossFor, sentenceAround } from '../lib/articles'
@@ -70,7 +71,17 @@ export default function Reader() {
     setGuide(false)
   }
   const [voiceMenu, setVoiceMenu] = useState(false)
-  const [shadow, setShadow] = useState(false)
+  /** Say it back: which sentences, and whether it is the end-of-article step (then the feedback card follows). */
+  const [shadow, setShadow] = useState<{ ranges: [number, number][]; end: boolean } | null>(null)
+  const heroRef = useRef<HTMLElement>(null)
+  const [heroVisible, setHeroVisible] = useState(true)
+  useEffect(() => {
+    const el = heroRef.current
+    if (!el || typeof IntersectionObserver === 'undefined') return
+    const io = new IntersectionObserver(([e]) => setHeroVisible(e.isIntersecting), { threshold: 0 })
+    io.observe(el)
+    return () => io.disconnect()
+  }, [article])
   // When the voice changes mid-article, carry on from the same word.
   const resume = useRef<{ idx: number; play: boolean } | null>(null)
   function switchVoice(v: 'dalit' | 'itamar') {
@@ -206,6 +217,26 @@ export default function Reader() {
     setVault([w, ...vault.filter((x) => x.lemma !== w.lemma)])
   }
 
+  /** "I finished": a short Say it back step with the key sentences first (skippable), then the feedback card. */
+  function endArticle() {
+    const online = typeof navigator === 'undefined' || navigator.onLine !== false
+    const keys = keySentences(allTokens, titleTokens.length, tapped.current)
+    if (SAY_IT_BACK.afterArticle && voice && transcribe && online && keys.length) {
+      audio.current?.pause()
+      setShadow({ ranges: keys, end: true })
+    } else void finish()
+  }
+
+  /** Press and hold a sentence to practise saying it. */
+  function practiseSentence(idx: number) {
+    const r = sentenceOf(allTokens, titleTokens.length, idx)
+    if (!r || !voice) return
+    audio.current?.pause()
+    setSheet(null)
+    setShadow({ ranges: [r], end: false })
+  }
+  const onLongPress = SAY_IT_BACK.longPress ? practiseSentence : undefined
+
   async function finish() {
     const today = isoDate(new Date())
     // Every saved word met in this article counts: read without a lookup = success, looked up again = lapse.
@@ -255,7 +286,7 @@ export default function Reader() {
     <div className="min-h-full pb-44">
       {guide && article && (
         <ReaderTour
-          hidden={sheet != null || shadow}
+          hidden={sheet != null || !!shadow}
           onDone={closeGuide}
           steps={[
             { target: '[data-tour="nikud"]', text: t('reader.tourNikud') },
@@ -294,12 +325,71 @@ export default function Reader() {
         <p className="mt-2 text-xs font-semibold uppercase tracking-wide text-ink/50">
           {st.emoji} {t(`today.cat.${article.category}`)} · {t('reader.level', { level: article.level.toFixed(1) })}
         </p>
-        <HebrewText as="h1" text={article.title} nikud={nikud} script={p.scriptPref} className={`mt-2 font-bold ${SIZES[size + 1] ?? 'text-5xl'}`} active={active} marked={marked} onTap={onTap} translit={romanize} />
+        <HebrewText as="h1" text={article.title} nikud={nikud} script={p.scriptPref} className={`mt-2 font-bold ${SIZES[size + 1] ?? 'text-5xl'}`} active={active} marked={marked} onTap={onTap} translit={romanize} onLongPress={onLongPress} />
         <button className="mt-1 text-sm text-ink/60 underline" onClick={() => setShowTr(!showTr)}>
           {showTr ? article.titleTranslation[lang] : t('reader.translateTitle')}
         </button>
+        {/* Main player: listening is the heart of this page */}
+        <section ref={heroRef} aria-label={t('reader.listen')} className="mt-4 rounded-3xl bg-ink p-5 text-white shadow-xl">
+          <div className="flex items-center justify-between">
+            <p className="font-extrabold">🎧 {t('reader.listen')}</p>
+            <div className="relative">
+              <button className="rounded-full bg-white/10 px-3 py-2 text-sm text-white/90" onClick={() => setVoiceMenu(!voiceMenu)} aria-label={t('reader.voiceSwitch')} aria-expanded={voiceMenu}>
+                {voiceName(p.voicePref)} ▾
+              </button>
+              {voiceMenu && (
+                <div role="menu" className="absolute right-0 top-12 z-30 w-40 overflow-hidden rounded-2xl bg-white text-ink shadow-2xl">
+                  {(['dalit', 'itamar'] as const).map((v) => (
+                    <button key={v} role="menuitemradio" aria-checked={v === p.voicePref} className={`block w-full px-4 py-3 text-left ${v === p.voicePref ? 'bg-lemon/50 font-bold' : ''}`} onClick={() => switchVoice(v)}>
+                      {voiceName(v)} {v === p.voicePref ? '✓' : ''}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+          <div className="mt-4 flex items-center gap-4">
+            <button className="grid h-20 w-20 shrink-0 place-items-center rounded-full bg-lemon text-3xl text-ink shadow-lg disabled:opacity-50" onClick={toggle} disabled={!voice} aria-label={playing ? t('reader.pause') : t('reader.play')}>
+              {playing ? '❚❚' : ended ? '↻' : '▶'}
+            </button>
+            <div className="flex-1">
+              <input
+                aria-label={t('reader.progress')}
+                type="range"
+                min={0}
+                max={duration || 1}
+                step={0.05}
+                value={time}
+                onChange={(e) => {
+                  if (audio.current) audio.current.currentTime = Number(e.target.value)
+                  setTime(Number(e.target.value))
+                }}
+                className="w-full accent-lemon"
+              />
+              <div className="mt-1 flex items-center justify-between text-sm">
+                <span className="tabular-nums text-white/70">
+                  {fmt(time)} / {fmt(duration)}
+                </span>
+                <span className="flex gap-1">
+                  <button className="rounded-full px-2 py-1 text-white/80" onClick={() => audio.current && (audio.current.currentTime = Math.max(0, audio.current.currentTime - 10))} aria-label={t('reader.back10')}>
+                    ↺ 10
+                  </button>
+                  <button className="rounded-full bg-white/10 px-2 py-1 text-white/80" onClick={() => setSpeed(speed === 1 ? 0.75 : 1)} aria-label={t('reader.speed')}>
+                    {speed}x
+                  </button>
+                </span>
+              </div>
+            </div>
+          </div>
+          {!article.audio?.[p.voicePref] && (
+            <p className="mt-3 rounded-2xl bg-white/10 px-3 py-2 text-center text-xs text-white/80">
+              {loading ? t('reader.preparingAudio', { voice: voiceName(p.voicePref) }) : voice ? t('reader.voiceFallback', { voice: voiceName(p.voicePref), other: voiceName(voice === article.audio?.itamar ? 'itamar' : 'dalit') }) : t('reader.noAudio')}
+            </p>
+          )}
+          <p className="mt-3 text-xs text-white/60">{t('reader.listenHint')}</p>
+        </section>
         {paragraphs.map((par) => (
-          <HebrewText key={par.offset} text={par.text} offset={par.offset} nikud={nikud} script={p.scriptPref} className={`mt-4 ${SIZES[size]}`} active={active} marked={marked} onTap={onTap} translit={romanize} />
+          <HebrewText key={par.offset} text={par.text} offset={par.offset} nikud={nikud} script={p.scriptPref} className={`mt-4 ${SIZES[size]}`} active={active} marked={marked} onTap={onTap} translit={romanize} onLongPress={onLongPress} />
         ))}
         {article.sample && <p className="mt-4 rounded-2xl bg-lemon/30 p-3 text-sm">{t('reader.sampleNote')}</p>}
         {article.sources.length > 0 && (
@@ -312,13 +402,7 @@ export default function Reader() {
             ))}
           </p>
         )}
-        <button className="btn mt-8 w-full bg-white text-ink shadow ring-2 ring-grape disabled:opacity-50" onClick={() => setShadow(true)} disabled={!voice}>
-          🎤 {t('shadow.open')}
-        </button>
-        <Link to={`/talk/${article.id}`} className="btn mt-3 block w-full bg-white text-center text-ink shadow ring-2 ring-sea">
-          💬 {t('talk.open')}
-        </Link>
-        <button className="btn mt-3 w-full bg-joy text-white shadow-lg" onClick={() => void finish()}>
+        <button className="btn mt-8 w-full bg-joy text-white shadow-lg" onClick={endArticle}>
           {t('reader.finish')}
         </button>
       </article>
@@ -350,78 +434,44 @@ export default function Reader() {
         />
       )}
 
-      {/* Player */}
-      <div className="fixed inset-x-0 bottom-0 z-20 mx-auto max-w-xl px-3 pb-[calc(env(safe-area-inset-bottom)+0.75rem)]">
-        <div className="rounded-3xl bg-ink p-4 text-white shadow-2xl">
-          <input
-            aria-label={t('reader.progress')}
-            type="range"
-            min={0}
-            max={duration || 1}
-            step={0.05}
-            value={time}
-            onChange={(e) => {
-              if (audio.current) audio.current.currentTime = Number(e.target.value)
-              setTime(Number(e.target.value))
-            }}
-            className="w-full accent-lemon"
-          />
-          <div className="mt-2 flex items-center justify-between">
-            <button className="rounded-full px-3 py-2 text-sm text-white/80" onClick={() => setSpeed(speed === 1 ? 0.75 : 1)} aria-label={t('reader.speed')}>
-              {speed}x
-            </button>
-            <button className="rounded-full px-3 py-2 text-sm" onClick={() => audio.current && (audio.current.currentTime = Math.max(0, audio.current.currentTime - 10))} aria-label={t('reader.back10')}>
-              ↺ 10
-            </button>
-            <button className="grid h-14 w-14 place-items-center rounded-full bg-lemon text-2xl text-ink" onClick={toggle} aria-label={playing ? t('reader.pause') : t('reader.play')}>
+      {/* Mini player: only while the main player is scrolled out of view */}
+      {!heroVisible && voice && (
+        <div className="fixed inset-x-0 bottom-0 z-20 mx-auto max-w-xl px-3 pb-[calc(env(safe-area-inset-bottom)+0.75rem)]">
+          <div className="flex items-center gap-3 rounded-3xl bg-ink px-3 py-2 text-white shadow-2xl">
+            <button className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-lemon text-xl text-ink" onClick={toggle} aria-label={playing ? t('reader.pause') : t('reader.play')}>
               {playing ? '❚❚' : ended ? '↻' : '▶'}
             </button>
-            <span className="w-16 text-right text-sm tabular-nums text-white/70">
-              {fmt(time)} / {fmt(duration)}
-            </span>
-            <div className="relative">
-              <button className="rounded-full bg-white/10 px-3 py-2 text-sm text-white/90" onClick={() => setVoiceMenu(!voiceMenu)} aria-label={t('reader.voiceSwitch')} aria-expanded={voiceMenu}>
-                {voiceName(p.voicePref)} ▾
-              </button>
-              {voiceMenu && (
-                <div role="menu" className="absolute right-0 bottom-12 w-40 overflow-hidden rounded-2xl bg-white text-ink shadow-2xl">
-                  {(['dalit', 'itamar'] as const).map((v) => (
-                    <button key={v} role="menuitemradio" aria-checked={v === p.voicePref} className={`block w-full px-4 py-3 text-left ${v === p.voicePref ? 'bg-lemon/50 font-bold' : ''}`} onClick={() => switchVoice(v)}>
-                      {voiceName(v)} {v === p.voicePref ? '✓' : ''}
-                    </button>
-                  ))}
-                </div>
-              )}
+            <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-white/15">
+              <div className="h-full rounded-full bg-lemon" style={{ width: `${duration ? (time / duration) * 100 : 0}%` }} />
             </div>
+            <span className="text-xs tabular-nums text-white/70">{fmt(time)}</span>
+            <button className="rounded-full px-2 py-2 text-sm" onClick={() => heroRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })} aria-label={t('reader.showPlayer')}>
+              ⌃
+            </button>
           </div>
         </div>
-        {!article.audio?.[p.voicePref] && (
-          <p className="mx-auto mt-2 w-fit rounded-full bg-cream/95 px-3 py-1 text-center text-xs text-ink/70 shadow">
-            {loading ? t('reader.preparingAudio', { voice: voiceName(p.voicePref) }) : voice ? t('reader.voiceFallback', { voice: voiceName(p.voicePref), other: voiceName(voice === article.audio?.itamar ? 'itamar' : 'dalit') }) : t('reader.noAudio')}
-          </p>
-        )}
-        <audio
-          ref={audio}
-          src={voice?.url}
-          preload="auto"
-          onPlay={() => setPlaying(true)}
-          onPause={() => setPlaying(false)}
-          onEnded={() => setPlaying(false)}
-          onLoadedMetadata={(e) => {
-            setDuration(e.currentTarget.duration)
-            e.currentTarget.playbackRate = speed
-            const r = resume.current
-            if (r && voice === article.audio?.[p.voicePref]) {
-              resume.current = null
-              const start = voice.timings[r.idx]?.[0] ?? 0
-              e.currentTarget.currentTime = start
-              setTime(start)
-              if (r.play) void e.currentTarget.play().catch(() => {})
-            }
-          }}
-          onTimeUpdate={(e) => !playing && setTime(e.currentTarget.currentTime)}
-        />
-      </div>
+      )}
+      <audio
+        ref={audio}
+        src={voice?.url}
+        preload="auto"
+        onPlay={() => setPlaying(true)}
+        onPause={() => setPlaying(false)}
+        onEnded={() => setPlaying(false)}
+        onLoadedMetadata={(e) => {
+          setDuration(e.currentTarget.duration)
+          e.currentTarget.playbackRate = speed
+          const r = resume.current
+          if (r && voice === article.audio?.[p.voicePref]) {
+            resume.current = null
+            const start = voice.timings[r.idx]?.[0] ?? 0
+            e.currentTarget.currentTime = start
+            setTime(start)
+            if (r.play) void e.currentTarget.play().catch(() => {})
+          }
+        }}
+        onTimeUpdate={(e) => !playing && setTime(e.currentTarget.currentTime)}
+      />
 
       <AnimatePresence>
         {shadow && (
@@ -432,9 +482,14 @@ export default function Reader() {
             script={p.scriptPref}
             playRange={playRange}
             transcribe={transcribe}
+            ranges={shadow.ranges}
+            intro={shadow.end ? t('shadow.endIntro', { count: shadow.ranges.length }) : undefined}
+            closeLabel={shadow.end ? t('shadow.skip') : undefined}
             onClose={() => {
               audio.current?.pause()
-              setShadow(false)
+              const end = shadow.end
+              setShadow(null)
+              if (end) void finish()
             }}
           />
         )}

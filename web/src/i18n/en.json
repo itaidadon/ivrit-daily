@@ -179,7 +179,7 @@
     "tourNikud": "Nikud shows or hides the vowel marks. Tap it to see the difference.",
     "tourScript": "Switch between print and handwritten letters. Tap it to try.",
     "tourSize": "Make the text bigger or smaller. Each tap changes the size.",
-    "tourTap": "Tap any word you don't know or aren't sure of: see its meaning, hear it, and save it to your vault. Try this one!",
+    "tourTap": "Tap any word you don't know or aren't sure of: see its meaning, hear it, and save it to your vault. Press and hold a word to practise saying its sentence. Try this one!",
     "tourNext": "Next",
     "tourBack": "Back",
     "tourDone": "Done",
@@ -189,7 +189,10 @@
     "noAudio": "Audio isn’t ready for this article yet.",
     "translit": "Transliteration",
     "translitShort": "abc",
-    "tourTranslit": "Show how each word sounds in Latin letters, right under the Hebrew. Handy while the alphabet is still new. Tap again to hide it."
+    "tourTranslit": "Show how each word sounds in Latin letters, right under the Hebrew. Handy while the alphabet is still new. Tap again to hide it.",
+    "listen": "Listen and read along",
+    "listenHint": "Words light up as they're read. Tap a word for its meaning; press and hold a sentence to practise saying it.",
+    "showPlayer": "Show the player"
   },
   "pos": {
     "noun": "noun",
@@ -272,7 +275,8 @@
     "offline": "Say it back needs an internet connection.",
     "failed": "Couldn’t check that recording. Try again.",
     "noMic": "Allow microphone access to practise speaking.",
-    "open": "Say it back"
+    "open": "Say it back",
+    "endIntro": "Before you finish: say {{count}} key sentences from the article out loud. You can skip this."
   },
   "review": {
     "title": "Review",
@@ -314,7 +318,13 @@
       "plusOnly": "Talk about it is part of Plus",
       "plusOnlyBody": "Your free first week of tutor chats is over. Plus is coming soon.",
       "offline": "Talk about it needs an internet connection",
-      "offlineBody": "Connect to the internet and sign in to chat with your tutor."
-    }
+      "offlineBody": "Connect to the internet and sign in to chat with your tutor.",
+      "finishFirst": "Finish today's articles first",
+      "finishFirstBody": "Talk about it opens once you've read all of today's articles. Then pick the one you want to talk about."
+    },
+    "locked": "Talk about it",
+    "lockedSub": "Finish today's articles to unlock a chat with your tutor ({{read}} of {{total}} read).",
+    "cta": "Talk about one of today's articles",
+    "ctaSub": "A short spoken chat with your tutor. Pick an article:"
   }
 }

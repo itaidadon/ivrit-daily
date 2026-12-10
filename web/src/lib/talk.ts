@@ -81,3 +81,8 @@ export function tutorClient(sb: SupabaseClient | null) {
     return data as TutorTurn
   }
 }
+
+/** Talk about it opens once every article on Today has been read (then the learner picks one). */
+export function talkUnlocked(todayIds: string[], readIds: string[]): boolean {
+  return todayIds.length > 0 && todayIds.every((id) => readIds.includes(id))
+}

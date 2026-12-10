@@ -1,3 +1,4 @@
+import { useRef } from 'react'
 import { stripNikud, tokenize } from '../lib/hebrew'
 import type { ScriptPref } from '../lib/backend'
 
@@ -14,10 +15,45 @@ interface Props {
   as?: 'p' | 'h1'
   /** Romanisation for a token index, shown under the word when given. */
   translit?: (idx: number, word: string) => string
+  /** Press and hold a word (about half a second): e.g. practise saying its sentence. */
+  onLongPress?: (idx: number) => void
 }
 
+const HOLD_MS = 550
+
 /** Right-to-left Hebrew paragraph where every word is a tappable token. */
-export default function HebrewText({ text, nikud, script, marked, active, onTap, className = '', offset = 0, as = 'p', translit }: Props) {
+export default function HebrewText({ text, nikud, script, marked, active, onTap, className = '', offset = 0, as = 'p', translit, onLongPress }: Props) {
+  const hold = useRef<{ timer: ReturnType<typeof setTimeout> | null; fired: boolean; x: number; y: number }>({ timer: null, fired: false, x: 0, y: 0 })
+  const cancel = () => {
+    if (hold.current.timer) clearTimeout(hold.current.timer)
+    hold.current.timer = null
+  }
+  const pressProps = (idx: number) =>
+    onLongPress
+      ? {
+          onPointerDown: (e: React.PointerEvent) => {
+            cancel()
+            hold.current = { fired: false, x: e.clientX, y: e.clientY, timer: setTimeout(() => {
+              hold.current.fired = true
+              onLongPress(idx)
+            }, HOLD_MS) }
+          },
+          onPointerMove: (e: React.PointerEvent) => {
+            if (Math.abs(e.clientX - hold.current.x) + Math.abs(e.clientY - hold.current.y) > 12) cancel()
+          },
+          onPointerUp: cancel,
+          onPointerLeave: cancel,
+          onPointerCancel: cancel,
+          onContextMenu: (e: React.MouseEvent) => e.preventDefault(),
+        }
+      : {}
+  const tap = (idx: number, word: string) => {
+    if (hold.current.fired) {
+      hold.current.fired = false
+      return
+    }
+    onTap?.(idx, word)
+  }
   const tokens = tokenize(text).map((tk) => ({ ...tk, idx: tk.idx + offset }))
   const Tag = as
   return (
@@ -30,8 +66,10 @@ export default function HebrewText({ text, nikud, script, marked, active, onTap,
           <button
             type="button"
             data-idx={tk.idx}
-            onClick={() => onTap?.(tk.idx, tk.word)}
-            className={`rounded-md px-0.5 transition-colors ${isActive && !translit ? 'bg-lemon' : ''} ${isMarked ? 'bg-pomegranate/15 text-pomegranate underline decoration-2 underline-offset-8' : ''} hover:bg-sea/10`}
+            onClick={() => tap(tk.idx, tk.word)}
+            {...pressProps(tk.idx)}
+            style={onLongPress ? { WebkitTouchCallout: 'none' } : undefined}
+            className={`${onLongPress ? 'select-none' : ''} rounded-md px-0.5 transition-colors ${isActive && !translit ? 'bg-lemon' : ''} ${isMarked ? 'bg-pomegranate/15 text-pomegranate underline decoration-2 underline-offset-8' : ''} hover:bg-sea/10`}
           >
             {word}
           </button>
@@ -46,7 +84,7 @@ export default function HebrewText({ text, nikud, script, marked, active, onTap,
                   {button}
                   {tk.trail}
                 </span>
-                <span dir="ltr" lang="und-Latn" data-translit={tk.idx} className="translit -mt-1 mb-1 px-0.5 font-sans text-[0.5em] leading-tight text-ink/55" onClick={() => onTap?.(tk.idx, tk.word)}>
+                <span dir="ltr" lang="und-Latn" data-translit={tk.idx} className="translit -mt-1 mb-1 px-0.5 font-sans text-[0.5em] leading-tight text-ink/55" onClick={() => tap(tk.idx, tk.word)} {...pressProps(tk.idx)}>
                   {roman || '\u00a0'}
                 </span>
               </span>{' '}

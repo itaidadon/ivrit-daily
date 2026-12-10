@@ -179,7 +179,7 @@
     "tourNikud": "Nikud muestra u oculta las vocales. Tócalo para ver la diferencia.",
     "tourScript": "Cambia entre letra de imprenta y manuscrita. Tócalo para probar.",
     "tourSize": "Agranda o reduce el texto. Cada toque cambia el tamaño.",
-    "tourTap": "Toca cualquier palabra que no conozcas o de la que dudes: ve su significado, escúchala y guárdala en tu baúl. ¡Prueba con esta!",
+    "tourTap": "Toca cualquier palabra que no conozcas o de la que no estés seguro: mira su significado, escúchala y guárdala en tu bóveda. Mantén pulsada una palabra para practicar su frase. ¡Prueba con esta!",
     "tourNext": "Siguiente",
     "tourBack": "Atrás",
     "tourDone": "Listo",
@@ -189,7 +189,10 @@
     "noAudio": "El audio aún no está listo para este artículo.",
     "translit": "Transliteración",
     "translitShort": "abc",
-    "tourTranslit": "Muestra cómo suena cada palabra en letras latinas, justo debajo del hebreo. Útil mientras el alfabeto aún es nuevo. Toca otra vez para ocultarla."
+    "tourTranslit": "Muestra cómo suena cada palabra en letras latinas, justo debajo del hebreo. Útil mientras el alfabeto aún es nuevo. Toca otra vez para ocultarla.",
+    "listen": "Escucha y lee a la vez",
+    "listenHint": "Las palabras se iluminan mientras se leen. Toca una palabra para ver su significado; mantén pulsada una frase para practicar cómo decirla.",
+    "showPlayer": "Mostrar el reproductor"
   },
   "pos": {
     "noun": "sustantivo",
@@ -272,7 +275,8 @@
     "offline": "Repítelo necesita conexión a internet.",
     "failed": "No pude comprobar esa grabación. Inténtalo de nuevo.",
     "noMic": "Permite el micrófono para practicar la pronunciación.",
-    "open": "Repítelo"
+    "open": "Repítelo",
+    "endIntro": "Antes de terminar: di en voz alta {{count}} frases clave del artículo. Puedes saltarte este paso."
   },
   "review": {
     "title": "Repaso",
@@ -314,7 +318,13 @@
       "plusOnly": "«Hablemos de esto» es parte de Plus",
       "plusOnlyBody": "Tu primera semana gratis de charlas terminó. Plus llega pronto.",
       "offline": "«Hablemos de esto» necesita conexión a internet",
-      "offlineBody": "Conéctate a internet e inicia sesión para hablar con tu tutor."
-    }
+      "offlineBody": "Conéctate a internet e inicia sesión para hablar con tu tutor.",
+      "finishFirst": "Primero termina los artículos de hoy",
+      "finishFirstBody": "«Hablemos de esto» se abre cuando hayas leído todos los artículos de hoy. Luego elige de cuál quieres hablar."
+    },
+    "locked": "Hablemos de esto",
+    "lockedSub": "Termina los artículos de hoy para desbloquear una charla con tu tutor ({{read}} de {{total}} leídos).",
+    "cta": "Habla de uno de los artículos de hoy",
+    "ctaSub": "Una breve charla hablada con tu tutor. Elige un artículo:"
   }
 }

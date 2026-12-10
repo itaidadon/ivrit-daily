@@ -53,3 +53,36 @@ export function scoreAttempt(target: string[], heard: string): Attempt {
   const counted = tIdx.length || 1
   return { ok, score: tIdx.filter((k) => ok[k]).length / counted }
 }
+
+/**
+ * Where "Say it back" shows up. Kept in one place so the flow is easy to change while it's being tried out.
+ * - afterArticle: a short, skippable step at the end of each article, before the feedback card
+ * - sentencesAfterArticle: how many key sentences that step uses
+ * - longPress: press and hold any sentence in the reader to practise it
+ */
+export const SAY_IT_BACK = { afterArticle: true, sentencesAfterArticle: 3, longPress: true, maxWords: 12 }
+
+/**
+ * The article's key sentences for the end-of-article step: sentences holding words the learner looked up come
+ * first, then short, clear sentences (4 to maxWords words); returned in reading order. The title is skipped.
+ */
+export function keySentences(tokens: string[], titleCount: number, lookedUp: Set<number>, n = SAY_IT_BACK.sentencesAfterArticle, maxWords = SAY_IT_BACK.maxWords): [number, number][] {
+  const body = sentences(tokens, titleCount).filter(([a]) => a >= titleCount)
+  const scored = body.map(([a, b], order) => {
+    const len = b - a + 1
+    let hits = 0
+    for (let i = a; i <= b; i++) if (lookedUp.has(i)) hits++
+    const fits = len >= 4 && len <= maxWords
+    return { r: [a, b] as [number, number], score: hits * 10 + (fits ? 5 : len < 4 ? 0 : -len / 4) - order * 0.1 }
+  })
+  return scored
+    .sort((x, y) => y.score - x.score)
+    .slice(0, n)
+    .map((s) => s.r)
+    .sort((x, y) => x[0] - y[0])
+}
+
+/** The sentence range holding token idx. */
+export function sentenceOf(tokens: string[], titleCount: number, idx: number): [number, number] | null {
+  return sentences(tokens, titleCount).find(([a, b]) => idx >= a && idx <= b) ?? null
+}

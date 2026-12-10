@@ -6,7 +6,7 @@ import { CATEGORY_STYLE, type Article } from '../lib/articles'
 import { loadTodayResult } from '../lib/content'
 import { milestoneFor } from '../lib/level'
 import { dueWords, isoDate } from '../lib/vault'
-import { firstSeen } from '../lib/talk'
+import { firstSeen, talkUnlocked } from '../lib/talk'
 import { useApp, useSyncTick } from '../state'
 
 // Last loaded list, so coming back to Today doesn't show a skeleton again.
@@ -63,6 +63,9 @@ export default function Today() {
   }, [api, synced])
 
   const pct = total ? Math.round((read.length / total) * 100) : 0
+  const readToday = articles.filter((a) => read.includes(a.id)).length
+  const canTalk = talkUnlocked(articles.map((a) => a.id), read)
+  const [pickTalk, setPickTalk] = useState(false)
 
   return (
     <div className="px-5 pt-8">
@@ -124,6 +127,43 @@ export default function Today() {
           )
         })}
       </ul>
+      {loaded && total > 0 &&
+        (canTalk ? (
+          <div className="mt-6 rounded-3xl bg-white p-4 shadow ring-2 ring-sea">
+            <button className="flex w-full items-center gap-3 text-left" onClick={() => setPickTalk(!pickTalk)} aria-expanded={pickTalk}>
+              <span className="text-3xl">💬</span>
+              <span className="flex-1">
+                <span className="block font-bold">{t('talk.cta')}</span>
+                <span className="block text-sm text-ink/60">{t('talk.ctaSub')}</span>
+              </span>
+              <span className="text-xl">{pickTalk ? '▴' : '▾'}</span>
+            </button>
+            {pickTalk && (
+              <ul className="mt-3 space-y-2">
+                {articles.map((a) => (
+                  <li key={a.id}>
+                    <Link to={`/talk/${a.id}`} className="flex items-center gap-3 rounded-2xl bg-cream px-3 py-2">
+                      <span>{CATEGORY_STYLE[a.category].emoji}</span>
+                      <span className="flex-1">
+                        <span lang="he" dir="rtl" className="he he-print block text-lg font-bold">{a.title}</span>
+                        <span className="block text-xs text-ink/60">{a.titleTranslation[lang]}</span>
+                      </span>
+                      <span>→</span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        ) : (
+          <div className="mt-6 flex items-center gap-3 rounded-3xl bg-ink/5 p-4 text-ink/60" aria-disabled="true">
+            <span className="text-3xl grayscale">💬</span>
+            <span className="flex-1">
+              <span className="block font-bold">🔒 {t('talk.locked')}</span>
+              <span className="block text-sm">{t('talk.lockedSub', { read: readToday, total })}</span>
+            </span>
+          </div>
+        ))}
       {isSeed && <p className="mt-6 text-center text-sm text-ink/50">{t('today.seedNote')}</p>}
     </div>
   )

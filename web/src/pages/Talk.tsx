@@ -2,10 +2,10 @@ import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useParams } from 'react-router-dom'
 import { activeTokenAt } from '../lib/articles'
-import { cachedArticle, loadArticle } from '../lib/content'
+import { cachedArticle, loadArticle, loadToday } from '../lib/content'
 import { stripNikud } from '../lib/hebrew'
 import { startRecording, transcriber } from '../lib/stt'
-import { firstSeen, IS_PLUS, markUsed, MAX_LEARNER_TURNS, talkAllowance, tutorClient, usedDays, type HistoryItem, type TutorTurn } from '../lib/talk'
+import { firstSeen, IS_PLUS, markUsed, MAX_LEARNER_TURNS, talkAllowance, talkUnlocked, tutorClient, usedDays, type HistoryItem, type TutorTurn } from '../lib/talk'
 import { applyEncounter, dueWords, isoDate, type VaultWord } from '../lib/vault'
 import { recalled } from './Review'
 import { useApp } from '../state'
@@ -31,7 +31,7 @@ export default function Talk() {
   const today = isoDate(new Date())
   const [msgs, setMsgs] = useState<Msg[]>([])
   const [phase, setPhase] = useState<Phase>('loading')
-  const [blocked, setBlocked] = useState<'usedToday' | 'plusOnly' | 'offline' | null>(null)
+  const [blocked, setBlocked] = useState<'usedToday' | 'plusOnly' | 'offline' | 'finishFirst' | null>(null)
   const [err, setErr] = useState('')
   const [help, setHelp] = useState(false)
   const [showTr, setShowTr] = useState<Set<number>>(new Set())
@@ -69,6 +69,13 @@ export default function Talk() {
       return
     }
     void (async () => {
+      const [todays, reads] = await Promise.all([loadToday(api.client, today, p.level).catch(() => []), api.readsOn(today)])
+      if (!live) return
+      if (!talkUnlocked(todays.map((x) => x.id), reads)) {
+        setBlocked('finishFirst')
+        setPhase('blocked')
+        return
+      }
       const a = cachedArticle(id ?? '') ?? (await loadArticle(api.client, id ?? '', p.voicePref))
       vault.current = await api.listVault()
       if (!live) return
@@ -184,7 +191,7 @@ export default function Talk() {
 
       {phase === 'blocked' && (
         <div className="mx-5 mt-8 rounded-3xl bg-white p-6 text-center shadow">
-          <div className="text-5xl">{blocked === 'plusOnly' ? '✨' : blocked === 'offline' ? '📶' : '🌙'}</div>
+          <div className="text-5xl">{blocked === 'plusOnly' ? '✨' : blocked === 'offline' ? '📶' : blocked === 'finishFirst' ? '📰' : '🌙'}</div>
           <p className="mt-3 text-lg font-extrabold">{t(`talk.blocked.${blocked}`)}</p>
           <p className="mt-2 text-sm text-ink/60">{t(`talk.blocked.${blocked}Body`)}</p>
           <Link to="/today" className="btn mt-5 block w-full bg-joy text-white">
