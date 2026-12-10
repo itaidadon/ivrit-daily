@@ -186,7 +186,10 @@
     "tourStep": "{{n}} of {{total}}",
     "tourClose": "Close guide",
     "voiceFallback": "{{voice}} isn’t ready for this article yet, so {{other}} is reading.",
-    "noAudio": "Audio isn’t ready for this article yet."
+    "noAudio": "Audio isn’t ready for this article yet.",
+    "translit": "Transliteration",
+    "translitShort": "abc",
+    "tourTranslit": "Show how each word sounds in Latin letters, right under the Hebrew. Handy while the alphabet is still new. Tap again to hide it."
   },
   "pos": {
     "noun": "noun",

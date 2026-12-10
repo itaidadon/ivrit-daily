@@ -11,12 +11,16 @@ import { transcriber } from '../lib/stt'
 import { cachedArticle, loadArticle, loadToday } from '../lib/content'
 import { activeTokenAt, CATEGORY_STYLE, glossFor, sentenceAround } from '../lib/articles'
 import { tokenize } from '../lib/hebrew'
+import { translitAvailable, transliterate } from '../lib/translit'
 import { nikudDefaultFor } from '../lib/level'
 import { applyEncounter, isoDate, newWord, type VaultWord } from '../lib/vault'
 import { useApp } from '../state'
 
 const SIZES = ['text-2xl', 'text-3xl', 'text-4xl']
 const GUIDE_KEY = 'ivrit.readerGuideSeen'
+const TRANSLIT_KEY = 'ivrit.translit'
+/** Target language of the content pack. */
+const PACK_LANG = 'he'
 
 export default function Reader() {
   const { id } = useParams()
@@ -42,6 +46,12 @@ export default function Reader() {
 
   const [nikud, setNikud] = useState(p.nikudPref === 'auto' ? nikudDefaultFor(p.level) : p.nikudPref === 'on')
   const [size, setSize] = useState(1)
+  const canTranslit = translitAvailable(PACK_LANG, lang)
+  const [translitOn, setTranslitOn] = useState(() => localStorage.getItem(TRANSLIT_KEY) === '1')
+  const toggleTranslit = () => {
+    localStorage.setItem(TRANSLIT_KEY, translitOn ? '0' : '1')
+    setTranslitOn(!translitOn)
+  }
   const [showTr, setShowTr] = useState(false)
   const [playing, setPlaying] = useState(false)
   const [time, setTime] = useState(0)
@@ -169,6 +179,9 @@ export default function Reader() {
   }
 
   const transcribe = transcriber(api.client)
+  /** Romanisation of a word, read from its nikud; the glossary transliteration only supplies the stress. */
+  const romanOf = (idx: number, word: string) => transliterate(PACK_LANG, word, lang, article?.glossary[idx]?.[1])
+  const romanize = translitOn && canTranslit ? romanOf : undefined
 
   async function saveWord(idx: number) {
     const g = article!.glossary[idx]
@@ -178,7 +191,7 @@ export default function Reader() {
       {
         lemma: g[0] || surface,
         surface: tokenize(allTokens[idx])[0]?.word ?? allTokens[idx],
-        translit: g[1],
+        translit: romanOf(idx, surface) || g[1],
         pos: g[2],
         translation: glossFor(g, lang),
         sentence: sentenceAround(allTokens, idx),
@@ -212,7 +225,7 @@ export default function Reader() {
         if (known.has(k.lemma) || k.idx === undefined) continue
         const g = article!.glossary[k.idx]!
         const w = newWord(
-          { lemma: k.lemma, surface: tokenize(allTokens[k.idx])[0]?.word ?? allTokens[k.idx], translit: g[1], pos: g[2], translation: k.translation, sentence: sentenceAround(allTokens, k.idx), articleId: article!.id, tokenIdx: k.idx, answer: article!.headwords?.[k.idx]?.plain, clue: article!.headwords?.[k.idx]?.clue[lang] },
+          { lemma: k.lemma, surface: tokenize(allTokens[k.idx])[0]?.word ?? allTokens[k.idx], translit: romanOf(k.idx, tokenize(allTokens[k.idx])[0]?.word ?? allTokens[k.idx]) || g[1], pos: g[2], translation: k.translation, sentence: sentenceAround(allTokens, k.idx), articleId: article!.id, tokenIdx: k.idx, answer: article!.headwords?.[k.idx]?.plain, clue: article!.headwords?.[k.idx]?.clue[lang] },
           today,
         )
         await api.putVaultWord(w)
@@ -248,6 +261,7 @@ export default function Reader() {
             { target: '[data-tour="nikud"]', text: t('reader.tourNikud') },
             { target: '[data-tour="script"]', text: t('reader.tourScript') },
             { target: '[data-tour="size"]', text: t('reader.tourSize') },
+            ...(canTranslit ? [{ target: '[data-tour="translit"]', text: t('reader.tourTranslit') }] : []),
             { target: `article [data-idx="${paragraphs[0]?.offset ?? 0}"]`, text: t('reader.tourTap') },
           ]}
         />
@@ -266,6 +280,11 @@ export default function Reader() {
         <button data-tour="script" className={`btn-ghost px-3 py-2 text-sm ${p.scriptPref === 'cursive' ? 'ring-2 ring-grape' : ''}`} onClick={() => void setProfile({ ...p, scriptPref: p.scriptPref === 'cursive' ? 'print' : 'cursive' })} aria-pressed={p.scriptPref === 'cursive'}>
           ✍️ {t('reader.cursive')}
         </button>
+        {canTranslit && (
+          <button data-tour="translit" className={`btn-ghost px-3 py-2 text-sm ${translitOn ? 'ring-2 ring-joy' : ''}`} onClick={toggleTranslit} aria-pressed={translitOn} aria-label={t('reader.translit')}>
+            {t('reader.translitShort')}
+          </button>
+        )}
         <button data-tour="size" className="btn-ghost px-3 py-2 text-sm" onClick={() => setSize((size + 1) % SIZES.length)} aria-label={t('reader.fontSize')}>
           A<span className="text-lg">A</span>
         </button>
@@ -275,12 +294,12 @@ export default function Reader() {
         <p className="mt-2 text-xs font-semibold uppercase tracking-wide text-ink/50">
           {st.emoji} {t(`today.cat.${article.category}`)} · {t('reader.level', { level: article.level.toFixed(1) })}
         </p>
-        <HebrewText as="h1" text={article.title} nikud={nikud} script={p.scriptPref} className={`mt-2 font-bold ${SIZES[size + 1] ?? 'text-5xl'}`} active={active} marked={marked} onTap={onTap} />
+        <HebrewText as="h1" text={article.title} nikud={nikud} script={p.scriptPref} className={`mt-2 font-bold ${SIZES[size + 1] ?? 'text-5xl'}`} active={active} marked={marked} onTap={onTap} translit={romanize} />
         <button className="mt-1 text-sm text-ink/60 underline" onClick={() => setShowTr(!showTr)}>
           {showTr ? article.titleTranslation[lang] : t('reader.translateTitle')}
         </button>
         {paragraphs.map((par) => (
-          <HebrewText key={par.offset} text={par.text} offset={par.offset} nikud={nikud} script={p.scriptPref} className={`mt-4 ${SIZES[size]}`} active={active} marked={marked} onTap={onTap} />
+          <HebrewText key={par.offset} text={par.text} offset={par.offset} nikud={nikud} script={p.scriptPref} className={`mt-4 ${SIZES[size]}`} active={active} marked={marked} onTap={onTap} translit={romanize} />
         ))}
         {article.sample && <p className="mt-4 rounded-2xl bg-lemon/30 p-3 text-sm">{t('reader.sampleNote')}</p>}
         {article.sources.length > 0 && (

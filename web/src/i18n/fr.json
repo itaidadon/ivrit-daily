@@ -186,7 +186,10 @@
     "tourStep": "{{n}} sur {{total}}",
     "tourClose": "Fermer le guide",
     "voiceFallback": "{{voice}} n’est pas encore prêt pour cet article : c’est {{other}} qui lit.",
-    "noAudio": "L’audio n’est pas encore prêt pour cet article."
+    "noAudio": "L’audio n’est pas encore prêt pour cet article.",
+    "translit": "Translittération",
+    "translitShort": "abc",
+    "tourTranslit": "Affichez la prononciation de chaque mot en lettres latines, juste sous l'hébreu. Pratique tant que l'alphabet est encore nouveau. Touchez à nouveau pour la masquer."
   },
   "pos": {
     "noun": "nom",

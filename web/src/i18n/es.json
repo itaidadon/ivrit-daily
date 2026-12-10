@@ -186,7 +186,10 @@
     "tourStep": "{{n}} de {{total}}",
     "tourClose": "Cerrar la guía",
     "voiceFallback": "{{voice}} aún no está listo para este artículo, así que lee {{other}}.",
-    "noAudio": "El audio aún no está listo para este artículo."
+    "noAudio": "El audio aún no está listo para este artículo.",
+    "translit": "Transliteración",
+    "translitShort": "abc",
+    "tourTranslit": "Muestra cómo suena cada palabra en letras latinas, justo debajo del hebreo. Útil mientras el alfabeto aún es nuevo. Toca otra vez para ocultarla."
   },
   "pos": {
     "noun": "sustantivo",
