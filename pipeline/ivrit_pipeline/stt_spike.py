@@ -80,7 +80,12 @@ def run(log) -> dict:
             path = os.path.join(tmp, f"{name}-{si}.mp3")
             open(path, "wb").write(mp3)
             t = time.time()
-            sc = scribe(mp3)
+            try:
+                sc = scribe(mp3)
+            except Exception as e:  # e.g. key without speech_to_text permission: still measure Whisper
+                if not rows:
+                    log(f"  scribe unavailable: {e}"[:300])
+                sc = ""
             t_sc = time.time() - t
             t = time.time()
             segs, _ = model.transcribe(path, language="he", beam_size=5)
