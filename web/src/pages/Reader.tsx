@@ -1,10 +1,11 @@
-import { AnimatePresence, motion } from 'framer-motion'
+import { AnimatePresence } from 'framer-motion'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import HebrewText from '../components/HebrewText'
 import WordSheet from '../components/WordSheet'
 import FeedbackCard, { keyWords } from '../components/FeedbackCard'
+import ReaderTour from '../components/ReaderTour'
 import { cachedArticle, loadArticle, loadToday } from '../lib/content'
 import { activeTokenAt, CATEGORY_STYLE, glossFor, sentenceAround } from '../lib/articles'
 import { tokenize } from '../lib/hebrew'
@@ -225,40 +226,33 @@ export default function Reader() {
 
   return (
     <div className="min-h-full pb-44">
-      {guide && (
-        <div className="fixed inset-0 z-30 bg-ink/50" onClick={closeGuide}>
-          <motion.div
-            initial={{ y: -12, opacity: 0 }}
-            animate={{ y: 0, opacity: 1 }}
-            className="card mx-4 mt-20 space-y-3"
-            onClick={(e) => e.stopPropagation()}
-            role="dialog"
-            aria-label={t('reader.guideTitle')}
-          >
-            <p className="text-lg font-extrabold">{t('reader.guideTitle')}</p>
-            <p className="flex gap-3"><span className="w-16 shrink-0 rounded-xl bg-white px-2 py-1 text-center text-sm font-semibold ring-2 ring-sea">{t('reader.nikud')}</span>{t('reader.guideNikud')}</p>
-            <p className="flex gap-3"><span className="w-16 shrink-0 rounded-xl bg-white px-2 py-1 text-center text-sm font-semibold ring-2 ring-grape">✍️</span>{t('reader.guideScript')}</p>
-            <p className="flex gap-3"><span className="w-16 shrink-0 rounded-xl bg-white px-2 py-1 text-center text-sm font-semibold ring-1 ring-ink/20">A<span className="text-lg">A</span></span>{t('reader.guideSize')}</p>
-            <p className="flex gap-3"><span className="w-16 shrink-0 text-center text-2xl">👆</span><b className="font-semibold">{t('reader.guideTap')}</b></p>
-            <button className="btn w-full bg-joy text-white" onClick={closeGuide}>{t('reader.guideOk')}</button>
-          </motion.div>
-        </div>
+      {guide && article && (
+        <ReaderTour
+          hidden={sheet != null}
+          onDone={closeGuide}
+          steps={[
+            { target: '[data-tour="nikud"]', text: t('reader.tourNikud') },
+            { target: '[data-tour="script"]', text: t('reader.tourScript') },
+            { target: '[data-tour="size"]', text: t('reader.tourSize') },
+            { target: `article [data-idx="${paragraphs[0]?.offset ?? 0}"]`, text: t('reader.tourTap') },
+          ]}
+        />
       )}
-      <header className={`sticky top-0 flex items-center gap-2 bg-cream/90 px-4 py-3 backdrop-blur ${guide ? 'z-40' : 'z-20'}`}>
+      <header className={`sticky top-0 flex items-center gap-2 bg-cream/90 px-4 py-3 backdrop-blur z-20`}>
         <Link to="/today" className="btn-ghost px-3 py-2" aria-label={t('reader.back')}>
           ←
         </Link>
         <div className="flex-1" />
-        <button className={`btn-ghost px-3 py-2 text-sm ${nikud ? 'ring-2 ring-sea' : ''}`} onClick={() => {
+        <button data-tour="nikud" className={`btn-ghost px-3 py-2 text-sm ${nikud ? 'ring-2 ring-sea' : ''}`} onClick={() => {
           setNikud(!nikud)
           void setProfile({ ...p, nikudPref: !nikud ? 'on' : 'off' })
         }} aria-pressed={nikud}>
           {t('reader.nikud')}
         </button>
-        <button className={`btn-ghost px-3 py-2 text-sm ${p.scriptPref === 'cursive' ? 'ring-2 ring-grape' : ''}`} onClick={() => void setProfile({ ...p, scriptPref: p.scriptPref === 'cursive' ? 'print' : 'cursive' })} aria-pressed={p.scriptPref === 'cursive'}>
+        <button data-tour="script" className={`btn-ghost px-3 py-2 text-sm ${p.scriptPref === 'cursive' ? 'ring-2 ring-grape' : ''}`} onClick={() => void setProfile({ ...p, scriptPref: p.scriptPref === 'cursive' ? 'print' : 'cursive' })} aria-pressed={p.scriptPref === 'cursive'}>
           ✍️ {t('reader.cursive')}
         </button>
-        <button className="btn-ghost px-3 py-2 text-sm" onClick={() => setSize((size + 1) % SIZES.length)} aria-label={t('reader.fontSize')}>
+        <button data-tour="size" className="btn-ghost px-3 py-2 text-sm" onClick={() => setSize((size + 1) % SIZES.length)} aria-label={t('reader.fontSize')}>
           A<span className="text-lg">A</span>
         </button>
       </header>
