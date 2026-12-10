@@ -6,6 +6,7 @@ import HebrewText from '../components/HebrewText'
 import WordSheet from '../components/WordSheet'
 import FeedbackCard, { keyWords } from '../components/FeedbackCard'
 import ReaderTour from '../components/ReaderTour'
+import ShadowSheet from '../components/ShadowSheet'
 import { cachedArticle, loadArticle, loadToday } from '../lib/content'
 import { activeTokenAt, CATEGORY_STYLE, glossFor, sentenceAround } from '../lib/articles'
 import { tokenize } from '../lib/hebrew'
@@ -58,6 +59,7 @@ export default function Reader() {
     setGuide(false)
   }
   const [voiceMenu, setVoiceMenu] = useState(false)
+  const [shadow, setShadow] = useState(false)
   // When the voice changes mid-article, carry on from the same word.
   const resume = useRef<{ idx: number; play: boolean } | null>(null)
   function switchVoice(v: 'dalit' | 'itamar') {
@@ -157,6 +159,22 @@ export default function Reader() {
     void el.play()
   }
 
+  function playRange(a: number, b: number) {
+    const el = audio.current
+    if (!el || !voice?.timings[a] || !voice.timings[b]) return
+    el.currentTime = voice.timings[a][0]
+    stopAt.current = voice.timings[b][1] + 0.1
+    void el.play()
+  }
+
+  const transcribe = api.client
+    ? async (blob: Blob) => {
+        const { data, error } = await api.client!.functions.invoke('stt', { body: blob, headers: { 'Content-Type': blob.type.split(';')[0] || 'audio/webm' } })
+        if (error) throw error
+        return (data as { text: string }).text
+      }
+    : null
+
   async function saveWord(idx: number) {
     const g = article!.glossary[idx]
     if (!g) return
@@ -229,7 +247,7 @@ export default function Reader() {
     <div className="min-h-full pb-44">
       {guide && article && (
         <ReaderTour
-          hidden={sheet != null}
+          hidden={sheet != null || shadow}
           onDone={closeGuide}
           steps={[
             { target: '[data-tour="nikud"]', text: t('reader.tourNikud') },
@@ -280,7 +298,10 @@ export default function Reader() {
             ))}
           </p>
         )}
-        <button className="btn mt-8 w-full bg-joy text-white shadow-lg" onClick={() => void finish()}>
+        <button className="btn mt-8 w-full bg-white text-ink shadow ring-2 ring-grape disabled:opacity-50" onClick={() => setShadow(true)} disabled={!voice}>
+          🎤 {t('shadow.open')}
+        </button>
+        <button className="btn mt-3 w-full bg-joy text-white shadow-lg" onClick={() => void finish()}>
           {t('reader.finish')}
         </button>
       </article>
@@ -385,6 +406,22 @@ export default function Reader() {
         />
       </div>
 
+      <AnimatePresence>
+        {shadow && (
+          <ShadowSheet
+            tokens={allTokens}
+            titleCount={titleTokens.length}
+            nikud={nikud}
+            script={p.scriptPref}
+            playRange={playRange}
+            transcribe={transcribe}
+            onClose={() => {
+              audio.current?.pause()
+              setShadow(false)
+            }}
+          />
+        )}
+      </AnimatePresence>
       <AnimatePresence>
         {sheet != null && (
           <WordSheet

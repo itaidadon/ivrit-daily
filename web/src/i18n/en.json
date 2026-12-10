@@ -249,5 +249,26 @@
     "next": "Next article",
     "finish": "Done",
     "autoAdded": "Key words added to your vault for the crossword"
+  },
+  "shadow": {
+    "title": "Say it back",
+    "close": "Close",
+    "progress": "Sentence {{n}} of {{total}}",
+    "listen": "Listen",
+    "record": "Record",
+    "stop": "Stop recording",
+    "next": "Next",
+    "skip": "Skip",
+    "hint": "Listen, then tap 🎤 and say the sentence out loud.",
+    "recording": "Listening… tap ■ when you finish.",
+    "checking": "Checking…",
+    "score": "{{ok}} of {{total}} words came through",
+    "heard": "I heard:",
+    "summary": "You said {{pct}}% of the words clearly",
+    "done": "Done",
+    "offline": "Say it back needs an internet connection.",
+    "failed": "Couldn’t check that recording. Try again.",
+    "noMic": "Allow microphone access to practise speaking.",
+    "open": "Say it back"
   }
 }

@@ -249,5 +249,26 @@
     "next": "Siguiente artículo",
     "finish": "Listo",
     "autoAdded": "Palabras clave añadidas a tu baúl para el crucigrama"
+  },
+  "shadow": {
+    "title": "Repítelo",
+    "close": "Cerrar",
+    "progress": "Frase {{n}} de {{total}}",
+    "listen": "Escuchar",
+    "record": "Grabar",
+    "stop": "Detener",
+    "next": "Siguiente",
+    "skip": "Saltar",
+    "hint": "Escucha, luego toca 🎤 y di la frase en voz alta.",
+    "recording": "Escuchando… toca ■ al terminar.",
+    "checking": "Comprobando…",
+    "score": "{{ok}} de {{total}} palabras se entendieron",
+    "heard": "Escuché:",
+    "summary": "Dijiste claramente el {{pct}} % de las palabras",
+    "done": "Listo",
+    "offline": "Repítelo necesita conexión a internet.",
+    "failed": "No pude comprobar esa grabación. Inténtalo de nuevo.",
+    "noMic": "Permite el micrófono para practicar la pronunciación.",
+    "open": "Repítelo"
   }
 }

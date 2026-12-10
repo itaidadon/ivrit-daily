@@ -249,5 +249,26 @@
     "next": "Article suivant",
     "finish": "Terminé",
     "autoAdded": "Mots clés ajoutés à votre coffre pour les mots croisés"
+  },
+  "shadow": {
+    "title": "Répétez",
+    "close": "Fermer",
+    "progress": "Phrase {{n}} sur {{total}}",
+    "listen": "Écouter",
+    "record": "Enregistrer",
+    "stop": "Arrêter",
+    "next": "Suivant",
+    "skip": "Passer",
+    "hint": "Écoutez, puis touchez 🎤 et dites la phrase à voix haute.",
+    "recording": "J’écoute… touchez ■ quand vous avez fini.",
+    "checking": "Vérification…",
+    "score": "{{ok}} mots sur {{total}} bien compris",
+    "heard": "J’ai entendu :",
+    "summary": "Vous avez dit clairement {{pct}} % des mots",
+    "done": "Terminé",
+    "offline": "Répétez nécessite une connexion internet.",
+    "failed": "Impossible de vérifier cet enregistrement. Réessayez.",
+    "noMic": "Autorisez le micro pour vous entraîner à parler.",
+    "open": "Répétez"
   }
 }
