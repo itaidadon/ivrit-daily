@@ -216,6 +216,7 @@ def _main(argv):
     ap.add_argument("--no-audio", action="store_true")
     ap.add_argument("--dry-run", action="store_true", help="no database writes; print one sample")
     ap.add_argument("--refresh-lemmas", action="store_true", help="redo plain spelling + headword clues for the date's lemmas, then stop")
+    ap.add_argument("--stt-spike", action="store_true", help="compare speech-to-text engines on accented Hebrew, then stop")
     ap.add_argument("--add-voice", choices=["dalit", "itamar"], help="voice the date's shared versions that lack this voice, then stop")
     ap.add_argument("--revoice-hinted", action="store_true", help="with --add-voice: also redo versions that now get extra nikud hints")
     ap.add_argument("--refresh-forms", action="store_true", help="add plural/feminine markers to the date's word translations, then stop")
@@ -229,6 +230,12 @@ def _main(argv):
         log(f"refreshing {len(rows)} lemmas for {a.date}")
         db.update_lemmas(lemma_entries([(r["lemma_nikud"], r["pos"], r["hint"]) for r in rows]), {(r["lemma_nikud"], r["pos"]): r["id"] for r in rows})
         log("done")
+        return
+
+    if a.stt_spike:
+        from . import stt_spike
+
+        stt_spike.run(log)
         return
 
     if a.add_voice:
