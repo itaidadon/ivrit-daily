@@ -55,8 +55,6 @@
     "goalTitle": "Your daily goal",
     "goalArticles": "{{count}} article a day",
     "goalArticles_other": "{{count}} articles a day",
-    "reminder": "Remind me at",
-    "noReminder": "No reminder",
     "voiceTitle": "Pick your reading voice",
     "voiceDalit": "Dalit",
     "voiceItamar": "Itamar",
@@ -83,7 +81,53 @@
       "8": "I write like a native speaker"
     },
     "voiceHint": "Tap a voice to hear it.",
-    "startOver": "Start over"
+    "startOver": "Start over",
+    "whyTitle": "Why are you learning Hebrew?",
+    "goal": {
+      "live": "I live in Israel or I'm moving there",
+      "family": "To talk with family or a partner",
+      "travel": "For trips to Israel",
+      "news": "To follow Israeli news and culture",
+      "roots": "To connect with my roots",
+      "class": "For my ulpan or classes",
+      "fun": "Just because I love it"
+    },
+    "painsTitle": "What's been hard so far?",
+    "painsHint": "Pick any that fit, or none.",
+    "pain": {
+      "boring": "Textbooks are boring",
+      "nikud": "I can't read without vowels",
+      "forget": "I forget words I learned",
+      "speak": "I understand more than I can say",
+      "news": "Real Hebrew news is too hard",
+      "time": "I don't have much time",
+      "tourist": "Apps teach tourist phrases, not real Hebrew"
+    },
+    "helpTitle": "Here's how Ivrit Daily helps",
+    "help": {
+      "boring": "Five fresh stories a day from real Israeli news, culture and food.",
+      "nikud": "Full nikud and karaoke audio until you're ready to drop them.",
+      "forget": "Words you save come back in tomorrow's articles and your crossword.",
+      "speak": "Say it back and Talk about it get you speaking about what you read.",
+      "news": "Every story is rewritten at your level, and the level rises slowly with you.",
+      "time": "A few minutes a day. One article counts.",
+      "tourist": "The Hebrew Israelis actually read today."
+    },
+    "findLevel": "Let's find your level",
+    "processing": "Picking your first story at level {{level}}…",
+    "tryTitle": "Try it: listen, tap, save",
+    "tryHint": "Press play and follow the words. Tap any word to see what it means.",
+    "listen": "Listen",
+    "saveLeft_one": "Save {{count}} more word you'd like to learn",
+    "saveLeft_other": "Save {{count}} words you'd like to learn",
+    "saveDone": "Nice! Those words will come back tomorrow.",
+    "savedTitle": "Your first words: they come back tomorrow",
+    "share": "Share my starting level",
+    "shareText": "I'm starting Hebrew at level {{level}} ({{milestone}}) on Ivrit Daily!",
+    "saveCta": "Save my progress",
+    "saveTitle": "Save your progress",
+    "saveHint": "Create a free account so your level and words follow you to any device.",
+    "keepOnDevice": "Keep going on this device"
   },
   "feedback": {
     "easy": "Too easy",

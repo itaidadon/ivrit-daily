@@ -1,61 +1,152 @@
-import { AnimatePresence, motion } from 'framer-motion'
-import { useMemo, useState } from 'react'
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
+import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import HebrewText from '../components/HebrewText'
-import VoicePicker from '../components/VoicePicker'
-import { sampleForLevel } from '../content/calibration'
-import { defaultProfile, type VoicePref } from '../lib/backend'
+import AuthForm from '../components/AuthForm'
+import OnboardingDemo from '../components/OnboardingDemo'
+import { SEED_ARTICLES } from '../content/seed'
+import { defaultProfile, type Profile, type VoicePref } from '../lib/backend'
 import { tokenize } from '../lib/hebrew'
 import { calibrate, milestoneFor, startLevel, type Feedback } from '../lib/level'
+import { GOAL_EMOJI, GOALS, helpFor, PAIN_EMOJI, PAINS, stepsFor, storePending, type Goal, type Pain } from '../lib/onboarding'
+import type { VaultWord } from '../lib/vault'
 import { useApp } from '../state'
 
-const TOTAL = 3
+const PROCESSING_MS = 1500
 
 export default function Onboarding() {
   const { t, i18n } = useTranslation()
   const { session, profile, setProfile, api } = useApp()
-  const [step, setStep] = useState(1)
+  const reduce = useReducedMotion()
+  const steps = useMemo(() => stepsFor(api.kind === 'supabase' && session?.kind === 'demo'), [api.kind, session?.kind])
+  const [at, setAt] = useState(0)
+  const step = steps[at]
+  const [goal, setGoal] = useState<Goal | null>(null)
+  const [pains, setPains] = useState<Pain[]>([])
   const [self, setSelf] = useState({ reading: 2, speaking: 2, writing: 1 })
   const [taps, setTaps] = useState<Set<number>>(new Set())
   const [answer, setAnswer] = useState<Feedback | null>(null)
-  const [goal, setGoal] = useState<1 | 3 | 5>(3)
-  const [reminder, setReminder] = useState<string>('08:00')
+  const [daily, setDaily] = useState<1 | 3 | 5>(3)
   const [voice, setVoice] = useState<VoicePref>('dalit')
+  const [saved, setSaved] = useState<VaultWord[]>([])
 
   const est = startLevel(self)
-  const sample = useMemo(() => sampleForLevel(est), [est])
-  const wordCount = useMemo(() => tokenize(sample.text).length, [sample])
+  // The calibration text is the sample article nearest the estimate, with its audio, timings and glossary.
+  const sample = useMemo(() => SEED_ARTICLES.reduce((b, a) => (Math.abs(a.level - est) < Math.abs(b.level - est) ? a : b)), [est])
+  const wordCount = useMemo(() => tokenize(sample.title).length + tokenize(sample.body).length, [sample])
   const level = answer ? calibrate(est, answer, taps.size / wordCount) : est
   const ms = milestoneFor(level)
+  const lang = i18n.resolvedLanguage ?? 'en'
 
-  async function finish() {
-    const base = profile ?? defaultProfile(session!.learnerCode, i18n.resolvedLanguage ?? 'en')
-    await setProfile({
+  const next = () => setAt((i) => Math.min(steps.length - 1, i + 1))
+  const back = () => setAt((i) => Math.max(0, i - (steps[i - 1] === 'processing' ? 2 : 1)))
+
+  // Processing moment: a short pause before the sample, then on to it.
+  useEffect(() => {
+    if (step !== 'processing') return
+    const id = setTimeout(next, reduce ? 300 : PROCESSING_MS)
+    return () => clearTimeout(id)
+  }, [step, reduce])
+
+  // A new sample (the sliders moved) starts the calibration fresh.
+  useEffect(() => {
+    setTaps(new Set())
+    setAnswer(null)
+  }, [sample])
+
+  function result(): Profile {
+    const base = profile ?? defaultProfile(session!.learnerCode, lang)
+    return {
       ...base,
-      uiLang: i18n.resolvedLanguage ?? 'en',
+      uiLang: lang,
       level,
       selfReading: self.reading,
       selfSpeaking: self.speaking,
       selfWriting: self.writing,
       voicePref: voice,
-      dailyGoal: goal,
-      reminderTime: reminder || null,
+      dailyGoal: daily,
+      reminderTime: null,
+      learningGoal: goal,
+      pains,
       onboarded: true,
-    })
+    }
   }
+
+  async function saveWord(w: VaultWord) {
+    await api.putVaultWord(w)
+    setSaved((s) => [w, ...s.filter((x) => x.lemma !== w.lemma)])
+  }
+
+  async function share() {
+    const text = t('onboarding.shareText', { level: level.toFixed(1), milestone: t(`milestones.${ms.id}`) })
+    await navigator.share?.({ text, url: window.location.origin }).catch(() => {})
+  }
+  const canShare = typeof navigator !== 'undefined' && typeof navigator.share === 'function'
+
+  const canNext = step === 'why' ? !!goal : step === 'try' ? !!answer : true
+  const helped = helpFor(pains)
 
   return (
     <div className="mx-auto flex min-h-full max-w-md flex-col px-6 py-8">
       <div className="mb-6 flex items-center gap-3">
         <div className="h-2 flex-1 overflow-hidden rounded-full bg-ink/10">
-          <motion.div className="h-full bg-joy" animate={{ width: `${(step / TOTAL) * 100}%` }} />
+          <motion.div className="h-full bg-joy" animate={{ width: `${((at + 1) / steps.length) * 100}%` }} />
         </div>
-        <span className="text-sm text-ink/60">{t('onboarding.step', { n: step, total: TOTAL })}</span>
+        <span className="text-sm text-ink/60">{t('onboarding.step', { n: at + 1, total: steps.length })}</span>
       </div>
 
       <AnimatePresence mode="wait">
-        <motion.div key={step} initial={{ opacity: 0, x: 30 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -30 }} className="flex flex-1 flex-col gap-5">
-          {step === 1 && (
+        <motion.div key={step} initial={{ opacity: 0, x: 30 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -30 }} className="flex flex-1 flex-col gap-4">
+          {step === 'why' && (
+            <>
+              <h1 className="text-3xl font-extrabold">{t('onboarding.whyTitle')}</h1>
+              <div role="radiogroup" className="space-y-2">
+                {GOALS.map((g) => (
+                  <button key={g} role="radio" aria-checked={goal === g} onClick={() => setGoal(g)} className={`card flex w-full items-center gap-3 py-3 text-left font-semibold transition ${goal === g ? 'ring-2 ring-sunset' : ''}`}>
+                    <span className="text-2xl">{GOAL_EMOJI[g]}</span>
+                    {t(`onboarding.goal.${g}`)}
+                  </button>
+                ))}
+              </div>
+            </>
+          )}
+
+          {step === 'pains' && (
+            <>
+              <h1 className="text-3xl font-extrabold">{t('onboarding.painsTitle')}</h1>
+              <p className="-mt-2 text-ink/70">{t('onboarding.painsHint')}</p>
+              <div className="space-y-2">
+                {PAINS.map((p) => {
+                  const on = pains.includes(p)
+                  return (
+                    <button key={p} role="checkbox" aria-checked={on} onClick={() => setPains(on ? pains.filter((x) => x !== p) : [...pains, p])} className={`card flex w-full items-center gap-3 py-3 text-left font-semibold transition ${on ? 'ring-2 ring-sea' : ''}`}>
+                      <span className="text-2xl">{PAIN_EMOJI[p]}</span>
+                      <span className="flex-1">{t(`onboarding.pain.${p}`)}</span>
+                      <span aria-hidden className={`grid h-6 w-6 place-items-center rounded-md text-sm ${on ? 'bg-sea text-white' : 'ring-1 ring-ink/20'}`}>{on ? '✓' : ''}</span>
+                    </button>
+                  )
+                })}
+              </div>
+            </>
+          )}
+
+          {step === 'help' && (
+            <>
+              <h1 className="text-3xl font-extrabold">{t('onboarding.helpTitle')}</h1>
+              <ul className="space-y-3">
+                {helped.map((p, i) => (
+                  <motion.li key={p} initial={reduce ? false : { opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.15 * i }} className="card flex items-start gap-3">
+                    <span className="text-2xl">{PAIN_EMOJI[p]}</span>
+                    <div>
+                      <p className="text-sm text-ink/50">{t(`onboarding.pain.${p}`)}</p>
+                      <p className="font-bold">{t(`onboarding.help.${p}`)}</p>
+                    </div>
+                  </motion.li>
+                ))}
+              </ul>
+            </>
+          )}
+
+          {step === 'self' && (
             <>
               <h1 className="text-3xl font-extrabold">{t('onboarding.assessTitle')}</h1>
               <p className="text-ink/70">{t('onboarding.assessHint')}</p>
@@ -80,27 +171,25 @@ export default function Onboarding() {
             </>
           )}
 
-          {step === 2 && (
+          {step === 'processing' && (
+            <div className="flex flex-1 flex-col items-center justify-center gap-6 text-center" role="status">
+              <motion.div
+                className="he text-6xl font-extrabold text-sunset"
+                lang="he"
+                animate={reduce ? undefined : { rotate: [0, 10, -10, 0], scale: [1, 1.15, 1] }}
+                transition={{ duration: 1.2, repeat: Infinity }}
+              >
+                א
+              </motion.div>
+              <p className="text-xl font-bold">{t('onboarding.processing', { level: est.toFixed(1) })}</p>
+            </div>
+          )}
+
+          {step === 'try' && (
             <>
-              <h1 className="text-3xl font-extrabold">{t('onboarding.calTitle')}</h1>
-              <p className="text-ink/70">{t('onboarding.calHint')}</p>
-              <div className="card">
-                <h2 lang="he" dir="rtl" className="he he-print mb-2 text-2xl font-bold">{sample.title}</h2>
-                <HebrewText
-                  text={sample.text}
-                  nikud
-                  script="print"
-                  className="text-2xl"
-                  marked={taps}
-                  onTap={(idx) => {
-                    const n = new Set(taps)
-                    if (n.has(idx)) n.delete(idx)
-                    else n.add(idx)
-                    setTaps(n)
-                  }}
-                />
-                <p className="mt-2 text-sm text-ink/60">{t('onboarding.tapped', { count: taps.size })}</p>
-              </div>
+              <h1 className="text-3xl font-extrabold">{t('onboarding.tryTitle')}</h1>
+              <p className="-mt-2 text-ink/70">{t('onboarding.tryHint')}</p>
+              <OnboardingDemo article={sample} voice={voice} onVoice={setVoice} tapped={taps} onTapped={setTaps} saved={saved} onSave={(w) => void saveWord(w)} />
               <p className="font-bold">{t('onboarding.howWas')}</p>
               <div className="grid grid-cols-3 gap-2">
                 {(['easy', 'right', 'hard'] as const).map((f) => (
@@ -112,53 +201,77 @@ export default function Onboarding() {
             </>
           )}
 
-          {step === 3 && (
+          {step === 'result' && (
             <>
-              <div className="rounded-3xl bg-joy p-5 text-white">
+              <motion.div initial={reduce ? false : { scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} className="rounded-3xl bg-joy p-5 text-white">
                 <div className="text-5xl">{ms.emoji}</div>
-                <p className="mt-2 text-lg font-bold">
-                  {t('onboarding.startLevel', { level: level.toFixed(1), milestone: t(`milestones.${ms.id}`) })}
-                </p>
-              </div>
-              <h2 className="text-xl font-extrabold">{t('onboarding.voiceTitle')}</h2>
-              <p className="-mt-3 text-sm text-ink/60">{t('onboarding.voiceHint')}</p>
-              <VoicePicker value={voice} onChange={setVoice} />
+                <p className="mt-2 text-lg font-bold">{t('onboarding.startLevel', { level: level.toFixed(1), milestone: t(`milestones.${ms.id}`) })}</p>
+              </motion.div>
+              {saved.length > 0 && (
+                <div>
+                  <h2 className="font-extrabold">{t('onboarding.savedTitle')}</h2>
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    {saved.map((w) => (
+                      <span key={w.lemma} className="rounded-full bg-white px-3 py-1 ring-1 ring-ink/10">
+                        <span lang="he" dir="rtl" className="he font-bold">{w.surface}</span> <span className="text-sm text-ink/60">{w.translation}</span>
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              )}
               <h2 className="text-xl font-extrabold">{t('onboarding.goalTitle')}</h2>
               <div className="grid grid-cols-3 gap-2">
                 {([1, 3, 5] as const).map((g) => (
-                  <button key={g} onClick={() => setGoal(g)} className={`btn-ghost text-sm ${goal === g ? 'ring-2 ring-sunset' : ''}`}>
+                  <button key={g} onClick={() => setDaily(g)} className={`btn-ghost text-sm ${daily === g ? 'ring-2 ring-sunset' : ''}`}>
                     {t('onboarding.goalArticles', { count: g })}
                   </button>
                 ))}
               </div>
-              <label className="flex items-center justify-between">
-                <span>{t('onboarding.reminder')}</span>
-                <input type="time" value={reminder} onChange={(e) => setReminder(e.target.value)} className="rounded-xl bg-white px-3 py-2 ring-1 ring-ink/10" />
-              </label>
-              <button className="self-start text-sm text-ink/60 underline" onClick={() => setReminder('')}>
-                {t('onboarding.noReminder')}
+              {canShare && (
+                <button className="self-start text-sm font-semibold text-sea underline" onClick={() => void share()}>
+                  {t('onboarding.share')}
+                </button>
+              )}
+            </>
+          )}
+
+          {step === 'save' && (
+            <>
+              <h1 className="text-3xl font-extrabold">{t('onboarding.saveTitle')}</h1>
+              <p className="-mt-2 text-ink/70">{t('onboarding.saveHint')}</p>
+              <p className="text-sm text-ink/60">{t('auth.subtitle')}</p>
+              <AuthForm onBeforeSignIn={() => storePending(result())} />
+              <button className="py-2 text-ink/60 underline" onClick={() => void setProfile(result())}>
+                {t('onboarding.keepOnDevice')}
               </button>
             </>
           )}
         </motion.div>
       </AnimatePresence>
 
-      <div className="mt-6 flex gap-3">
-        {step > 1 && (
-          <button className="btn-ghost" onClick={() => setStep(step - 1)}>
-            {t('onboarding.back')}
-          </button>
-        )}
-        {step < TOTAL ? (
-          <button className="btn-primary flex-1" disabled={step === 2 && !answer} onClick={() => setStep(step + 1)}>
-            {t('onboarding.next')}
-          </button>
-        ) : (
-          <button className="btn flex-1 bg-joy text-white shadow-lg" onClick={() => void finish()}>
-            {t('onboarding.finish')}
-          </button>
-        )}
-      </div>
+      {step !== 'processing' && step !== 'save' && (
+        <div className="mt-6 flex gap-3">
+          {at > 0 && (
+            <button className="btn-ghost" onClick={back}>
+              {t('onboarding.back')}
+            </button>
+          )}
+          {step === 'result' && at === steps.length - 1 ? (
+            <button className="btn flex-1 bg-joy text-white shadow-lg" onClick={() => void setProfile(result())}>
+              {t('onboarding.finish')}
+            </button>
+          ) : (
+            <button className="btn-primary flex-1" disabled={!canNext} onClick={next}>
+              {step === 'help' ? t('onboarding.findLevel') : step === 'result' ? t('onboarding.saveCta') : t('onboarding.next')}
+            </button>
+          )}
+        </div>
+      )}
+      {step === 'save' && (
+        <button className="btn-ghost mt-4 self-start" onClick={back}>
+          {t('onboarding.back')}
+        </button>
+      )}
       <div className="mt-6 flex items-center justify-between text-xs text-ink/40">
         <button className="underline" onClick={() => void api.signOut()}>
           {session?.kind === 'demo' ? t('onboarding.startOver') : t('profile.signOut')}

@@ -27,6 +27,9 @@ export interface Profile {
   reminderTime: string | null
   timezone: string
   onboarded: boolean
+  /** Onboarding answers: why they learn (one goal) and what has been hard (any number). */
+  learningGoal?: string | null
+  pains?: string[]
 }
 
 export interface Session {
@@ -102,6 +105,8 @@ export function defaultProfile(learnerCode: string, uiLang: string): Profile {
     reminderTime: null,
     timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC',
     onboarded: false,
+    learningGoal: null,
+    pains: [],
   }
 }
 
@@ -292,6 +297,8 @@ type ProfileRow = {
   reminder_time: string | null
   timezone: string
   onboarded: boolean
+  learning_goal?: string | null
+  pains?: string[] | null
 }
 
 export const toRow = (p: Profile): ProfileRow => ({
@@ -310,6 +317,8 @@ export const toRow = (p: Profile): ProfileRow => ({
   reminder_time: p.reminderTime,
   timezone: p.timezone,
   onboarded: p.onboarded,
+  learning_goal: p.learningGoal ?? null,
+  pains: p.pains ?? [],
 })
 
 export const fromRow = (r: ProfileRow): Profile => ({
@@ -328,6 +337,8 @@ export const fromRow = (r: ProfileRow): Profile => ({
   reminderTime: r.reminder_time,
   timezone: r.timezone,
   onboarded: r.onboarded,
+  learningGoal: r.learning_goal ?? null,
+  pains: r.pains ?? [],
 })
 
 export class SupabaseBackend implements Backend {
@@ -490,7 +501,12 @@ export class SupabaseBackend implements Backend {
   }
   async saveProfile(p: Profile) {
     if (!(await this.isAccount())) return this.local.saveProfile(p)
-    const { error } = await this.sb.from('profiles').upsert(toRow(p))
+    let { error } = await this.sb.from('profiles').upsert(toRow(p))
+    // Before migration 20261211000000_profile_motivation is applied, save without the onboarding answers.
+    if (error && /learning_goal|pains/.test(error.message)) {
+      const { learning_goal: _g, pains: _p, ...row } = toRow(p)
+      ;({ error } = await this.sb.from('profiles').upsert(row))
+    }
     if (error) throw error
   }
   async exportData() {

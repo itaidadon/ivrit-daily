@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { clearPending, readPending } from './lib/onboarding'
 import { backend, SYNCED_EVENT, type Backend, type Profile, type Session } from './lib/backend'
 
 interface AppState {
@@ -60,6 +61,15 @@ export function AppStateProvider({ children, api = backend() }: { children: Reac
       }
       // A network hiccup must never send a returning learner back to onboarding: use the last known profile.
       if (failed || !p) p = cachedProfile(s.learnerCode) ?? p
+      // Signed in at the end of onboarding: a new account takes the level, voice and answers chosen before sign-in.
+      if (s.kind === 'account' && !failed) {
+        // Kept until saved, so overlapping refreshes (app start + auth event) all see it.
+        const pending = readPending(s.learnerCode)
+        if (pending && !p) {
+          p = pending
+          await api.saveProfile(pending).then(() => clearPending(), () => {})
+        } else if (pending) clearPending()
+      }
     }
     if (mine !== seq.current) return
     setSession(s)
