@@ -7,3 +7,5 @@ dev-dist
 !.env.production
 .DS_Store
 supabase/.temp
+__pycache__/
+*.pyc

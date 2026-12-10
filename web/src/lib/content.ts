@@ -1,12 +1,20 @@
 // Loads today's articles: from Postgres when the nightly pipeline has published, else the seed preview.
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { SEED_ARTICLES } from '../content/seed'
+import { SEED_HEADWORDS } from '../content/seedHeadwords'
 import type { Article, Category, Gloss, Headword, Timing } from './articles'
 import { repairLemma } from './hebrew'
 import { versionLevel } from './level'
 
 const cache = new Map<string, Article>()
-SEED_ARTICLES.forEach((a) => cache.set(a.id, a))
+SEED_ARTICLES.forEach((a) => {
+  // sample articles get dictionary-form crossword answers and clues too
+  a.headwords ??= a.glossary.map((g) => {
+    const h = g && SEED_HEADWORDS[g[0]]
+    return h ? { plain: h[0], clue: { en: h[1], fr: h[2], es: h[3] } } : null
+  })
+  cache.set(a.id, a)
+})
 
 export function cachedArticle(id: string) {
   return cache.get(id)
@@ -66,13 +74,24 @@ export async function loadToday(sb: SupabaseClient | null, date: string, level: 
  */
 export async function loadTodayResult(sb: SupabaseClient | null, date: string, level: number, extras = false): Promise<{ articles: Article[]; failed: boolean }> {
   if (!sb) return { articles: SEED_ARTICLES, failed: false }
-  const { data, error } = await sb
-    .from('stories')
-    .select('id, category, slot, status, article_versions(id, level, title, title_nikud, body_nikud, sources, audio, meta)')
-    .eq('pack_id', 'he')
-    .eq('date', date)
-    .in('status', extras ? ['ready', 'extra'] : ['ready'])
+  const statuses = extras ? ['ready', 'extra'] : ['ready']
+  const query = (d: string) =>
+    sb
+      .from('stories')
+      .select('id, category, slot, status, article_versions(id, level, title, title_nikud, body_nikud, sources, audio, meta)')
+      .eq('pack_id', 'he')
+      .eq('date', d)
+      .in('status', statuses)
+  let { data, error } = await query(date)
   if (error) return { articles: SEED_ARTICLES, failed: true }
+  // The learner's day can start before tonight's edition is out (e.g. just after midnight in Israel): show the latest one.
+  if (!data?.length) {
+    const latest = await sb.from('stories').select('date').eq('pack_id', 'he').lte('date', date).eq('status', 'ready').order('date', { ascending: false }).limit(1)
+    if (latest.error) return { articles: SEED_ARTICLES, failed: true }
+    const d = (latest.data?.[0] as { date?: string } | undefined)?.date
+    if (d) ({ data, error } = await query(d))
+    if (error) return { articles: SEED_ARTICLES, failed: true }
+  }
   if (!data?.length) return { articles: SEED_ARTICLES, failed: false }
   const stories = (data as unknown as StoryRow[]).sort((a, b) => ORDER.indexOf(a.category) - ORDER.indexOf(b.category) || a.slot - b.slot)
   const out: Article[] = []
@@ -120,12 +139,13 @@ export function buildHeadwords(tokens: TokenRow[]): (Headword | null)[] {
   return h
 }
 
-/** Headword clues for vault words saved before clues existed (looked up by lemma). */
+/** Current dictionary-form headword clues, looked up by lemma. */
 export async function headwordsFor(sb: SupabaseClient | null, lemmas: string[]): Promise<Map<string, Headword>> {
   const out = new Map<string, Headword>()
   if (!sb || !lemmas.length) return out
-  const { data } = await sb.from('lemmas').select('lemma_nikud, lemma_plain, lemma_translations(ui_lang, gloss)').in('lemma_nikud', lemmas)
-  for (const l of (data ?? []) as NonNullable<TokenRow['lemmas']>[]) {
+  const chunks = Array.from({ length: Math.ceil(lemmas.length / 60) }, (_, i) => lemmas.slice(i * 60, i * 60 + 60))
+  const res = await Promise.all(chunks.map((c) => sb.from('lemmas').select('lemma_nikud, lemma_plain, lemma_translations(ui_lang, gloss)').in('lemma_nikud', c)))
+  for (const l of res.flatMap((r) => r.data ?? []) as NonNullable<TokenRow['lemmas']>[]) {
     if (!out.has(l.lemma_nikud)) out.set(l.lemma_nikud, { plain: l.lemma_plain ?? '', clue: Object.fromEntries((l.lemma_translations ?? []).map((x) => [x.ui_lang, x.gloss])) })
   }
   return out

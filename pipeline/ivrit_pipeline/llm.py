@@ -189,13 +189,16 @@ def gloss(nikud_tokens: list[str]) -> Glossary:
 
 class Headword(BaseModel):
     i: int
-    plain: str = Field(description="The headword without nikud in standard full spelling (ktiv male), exactly as an Israeli newspaper writes it")
+    plain: str = Field(description="The crossword answer: the headword's dictionary form without nikud in standard full spelling (ktiv male), "
+                       "exactly as an Israeli newspaper writes it. Verbs: the infinitive with ל (להצביע, לאכול, לקבל). "
+                       "Nouns: singular. Adjectives: masculine singular")
     chaser: bool = Field(description="true only if the standard spelling has no optional yod/vav that the vowels would suggest (so learners know the answer is short-spelled)")
-    en: str = Field(description="Precise dictionary translation of THIS headword form, unambiguous part of speech, tense and person matching the form: "
-                    "verb headwords are 3rd person masculine singular past -> 'voted (he)'; nouns 'situation (noun)' only if the English word could be read as a verb; "
-                    "adjectives in masculine singular. Max 5 words.")
-    fr: str = Field(description="Same, in French, e.g. 'a voté (il)'")
-    es: str = Field(description="Same, in Spanish, e.g. 'votó (él)'")
+    en: str = Field(description="Dictionary-form English translation of `plain`, as a learner dictionary lists it: "
+                    "verbs as the infinitive 'to vote', 'to eat' (never a tense or person like 'voted (he)' or '(we) eat'); "
+                    "nouns singular, adding ' (noun)' only if the English word could also be read as a verb; adjectives plain. "
+                    "Pick the sense the word had in context. Max 5 words.")
+    fr: str = Field(description="Same, in French, e.g. 'voter', 'manger'")
+    es: str = Field(description="Same, in Spanish, e.g. 'votar', 'comer'")
 
 
 class Headwords(BaseModel):
@@ -203,8 +206,9 @@ class Headwords(BaseModel):
 
 
 HEADWORD_SYSTEM = """You write crossword clues and dictionary glosses for Hebrew headwords for adult learners.
-Each clue must translate the headword itself (not the sentence it came from) and must not be ambiguous:
-match part of speech, tense, person, gender and number to the Hebrew form. Return one item per numbered line, same i."""
+Answer and clue are both in dictionary form: verbs are the Hebrew infinitive with the English infinitive ("to eat"),
+nouns singular, adjectives masculine singular. The clue translates the answer itself (not the sentence it came from), in the sense
+it had in context, and must not be ambiguous about part of speech. Return one item per numbered line, same i."""
 
 
 def headwords(items: list[tuple[str, str, str]]) -> Headwords:

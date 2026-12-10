@@ -1,5 +1,5 @@
 import { motion } from 'framer-motion'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { glossFor } from '../lib/articles'
 import { headwordsFor, loadToday } from '../lib/content'
@@ -29,13 +29,13 @@ export default function Crossword() {
   const [credited, setCredited] = useState(false)
   const [round, setRound] = useState<number>(() => {
     try {
-      return (JSON.parse(localStorage.getItem(`ivrit.crossword.v2.${isoDate(new Date())}`) ?? '{}') as Partial<SavedState>).round ?? 0
+      return (JSON.parse(localStorage.getItem(`ivrit.crossword.v3.${isoDate(new Date())}`) ?? '{}') as Partial<SavedState>).round ?? 0
     } catch {
       return 0
     }
   })
   const [sel, setSel] = useState<{ w: number; i: number }>({ w: 0, i: 0 })
-  const storeKey = `ivrit.crossword.v2.${today}`
+  const storeKey = `ivrit.crossword.v3.${today}`
 
   useEffect(() => {
     void (async () => {
@@ -52,23 +52,30 @@ export default function Crossword() {
         }
       }
       const vault = await api.listVault()
-      // Words saved before headword clues existed: look their clue up once.
-      const missing = vault.filter((w) => !w.answer || !w.clue).map((w) => w.lemma)
-      const found = await headwordsFor(api.client, missing).catch(() => new Map())
-      const fromVault = (w: VaultWord): ClueInput => {
-        const h = found.get(w.lemma)
-        return { answer: w.answer || h?.plain || w.lemma, clue: w.clue || h?.clue[lang as 'en'] || w.translation, lemma: w.lemma }
-      }
-      const due = dueWords(vault, today).map(fromVault)
-      const rest = vault.filter((w) => w.status !== 'known').map(fromVault)
       const arts = await loadToday(api.client, today, profile?.level ?? 3).catch(() => [])
+      // Clues are dictionary-form headwords ("to eat", answer לאכול). Always look them up fresh, so improved clues
+      // replace what was saved with the word; contextual glosses ("(we) eat") are only a fallback, and never for verbs.
+      const lookup = [...vault.map((w) => w.lemma), ...arts.flatMap((a) => a.glossary.filter((g, i) => g && !a.headwords?.[i]).map((g) => g![0]))]
+      const found = await headwordsFor(api.client, [...new Set(lookup)]).catch(() => new Map())
+      const clueFor = (lemma: string, pos: string, answer: string | undefined, clue: string | undefined, gloss: string): ClueInput | null => {
+        const h = found.get(lemma)
+        const c = h?.clue[lang as 'en']
+        if (h?.plain && c) return { answer: h.plain, clue: c, lemma }
+        if (answer && clue) return { answer, clue, lemma }
+        if (pos === 'verb' || !gloss) return null
+        return { answer: lemma, clue: gloss, lemma }
+      }
+      const fromVault = (w: VaultWord) => clueFor(w.lemma, w.pos, w.answer, w.clue, w.translation)
+      const isClue = (c: ClueInput | null): c is ClueInput => !!c
+      const due = dueWords(vault, today).map(fromVault).filter(isClue)
+      const rest = vault.filter((w) => w.status !== 'known').map(fromVault).filter(isClue)
       const todays: ClueInput[] = []
       for (const a of arts)
         for (const [i, g] of a.glossary.entries()) {
           if (!g || !CONTENT_POS.test(g[2])) continue
           const h = a.headwords?.[i]
-          const clue = h?.clue[lang as 'en'] || glossFor(g, lang)
-          if (clue) todays.push({ answer: h?.plain || g[0], clue, lemma: g[0] })
+          const c = clueFor(g[0], g[2], h?.plain, h?.clue[lang as 'en'], glossFor(g, lang))
+          if (c) todays.push(c)
         }
       // Later rounds start from words not used earlier today, so "another crossword" is really new.
       const used = new Set<string>(JSON.parse(localStorage.getItem(`${storeKey}.used`) ?? '[]') as string[])
@@ -88,6 +95,30 @@ export default function Crossword() {
   const sol = useMemo(() => (puzzle ? solution(puzzle) : new Map<string, string>()), [puzzle])
   const solved = useMemo(() => new Set(puzzle?.words.filter((w) => wordSolved(w, entries)).map((w) => w.answer) ?? []), [puzzle, entries])
   const done = !!puzzle?.words.length && solved.size === puzzle.words.length
+  // Cells of solved words are locked: typing and deleting skip over them.
+  const locked = useMemo(() => new Set(puzzle?.words.filter((w) => solved.has(w.answer)).flatMap(cellsOf) ?? []), [puzzle, solved])
+
+  // A word that was just solved glows for a moment, then stays green.
+  const [glow, setGlow] = useState<Set<string>>(new Set())
+  const prev = useRef<{ puzzle: Puzzle | null; solved: Set<string> }>({ puzzle: null, solved: new Set() })
+  useEffect(() => {
+    const before = prev.current
+    prev.current = { puzzle, solved }
+    if (!puzzle || before.puzzle !== puzzle) return
+    const fresh = puzzle.words.filter((w) => solved.has(w.answer) && !before.solved.has(w.answer) && !revealed.has(w.answer))
+    if (!fresh.length) return
+    setGlow(new Set(fresh.flatMap(cellsOf)))
+    // move on to the next unsolved word
+    const next = puzzle.words.findIndex((w) => !solved.has(w.answer))
+    if (next >= 0 && fresh.some((w) => w === puzzle.words[sel.w])) {
+      const cells = cellsOf(puzzle.words[next])
+      const lockedNow = new Set(puzzle.words.filter((w) => solved.has(w.answer)).flatMap(cellsOf))
+      setSel({ w: next, i: Math.max(0, cells.findIndex((c) => !lockedNow.has(c))) })
+    }
+    const id = setTimeout(() => setGlow(new Set()), 1500)
+    return () => clearTimeout(id)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [solved, puzzle])
 
   useEffect(() => {
     if (!puzzle) return
@@ -128,27 +159,54 @@ export default function Crossword() {
   const activeKey = selCells[sel.i]
   const numberAt = new Map(puzzle.words.map((w) => [cellsOf(w)[0], w.number]))
 
+  // Nearest unlocked cell of a word, looking forward from i first, then back.
+  function openIndex(cells: string[], i: number) {
+    for (let j = i; j < cells.length; j++) if (!locked.has(cells[j])) return j
+    for (let j = i - 1; j >= 0; j--) if (!locked.has(cells[j])) return j
+    return i
+  }
+
+  function select(wi: number, i = 0) {
+    setSel({ w: wi, i: openIndex(cellsOf(puzzle!.words[wi]), i) })
+  }
+
   function tap(k: string) {
-    // choose a word through this cell, toggling direction on a second tap
-    const options = puzzle!.words.map((w, wi) => ({ wi, i: cellsOf(w).indexOf(k) })).filter((o) => o.i >= 0)
+    // choose a word through this cell (unsolved first), toggling direction on a second tap
+    const options = puzzle!.words
+      .map((w, wi) => ({ wi, i: cellsOf(w).indexOf(k), open: !solved.has(w.answer) }))
+      .filter((o) => o.i >= 0)
+      .sort((a, b) => Number(b.open) - Number(a.open))
     const cur = options.find((o) => o.wi === sel.w)
     const next = cur && activeKey === k ? (options[(options.indexOf(cur) + 1) % options.length] ?? cur) : (cur ?? options[0])
-    if (next) setSel({ w: next.wi, i: next.i })
+    if (next) setSel({ w: next.wi, i: next.open ? openIndex(cellsOf(puzzle!.words[next.wi]), next.i) : next.i })
   }
 
   function type(letter: string) {
+    if (locked.has(activeKey)) return
     setEntries((m) => new Map(m).set(activeKey, letter))
-    setSel((s) => ({ ...s, i: Math.min(s.i + 1, selCells.length - 1) }))
+    let j = sel.i + 1
+    while (j < selCells.length && locked.has(selCells[j])) j++
+    if (j < selCells.length) setSel((s) => ({ ...s, i: j }))
   }
 
   function back() {
+    if (!locked.has(activeKey) && entries.get(activeKey)) {
+      setEntries((m) => {
+        const n = new Map(m)
+        n.delete(activeKey)
+        return n
+      })
+      return
+    }
+    let j = sel.i - 1
+    while (j >= 0 && locked.has(selCells[j])) j--
+    if (j < 0) return
     setEntries((m) => {
       const n = new Map(m)
-      if (n.get(activeKey)) n.delete(activeKey)
-      else if (sel.i > 0) n.delete(selCells[sel.i - 1])
+      n.delete(selCells[j])
       return n
     })
-    if (!entries.get(activeKey)) setSel((s) => ({ ...s, i: Math.max(0, s.i - 1) }))
+    setSel((s) => ({ ...s, i: j }))
   }
 
   function reveal(w: Placed) {
@@ -179,6 +237,7 @@ export default function Crossword() {
           const wrong = !!e && filledWrong && !sameLetter(e, sol.get(k)!)
           const inSel = selCells.includes(k)
           const active = k === activeKey
+          const glowing = glow.has(k)
           return (
             <button
               key={k}
@@ -187,7 +246,7 @@ export default function Crossword() {
               style={{ height: cellPx }}
               aria-current={active ? 'true' : undefined}
               data-cell={k}
-              className={`relative rounded-md text-xl font-bold transition ${active ? 'z-10 scale-110 bg-lemon ring-4 ring-sunset' : inSel ? 'bg-sky/40 ring-2 ring-sky' : good ? 'bg-green-200 ring-1 ring-green-500' : 'bg-white ring-1 ring-ink/15'} ${wrong ? 'text-pomegranate' : good ? 'text-green-800' : ''}`}
+              className={`relative rounded-md text-xl font-bold transition ${glowing ? 'animate-solved-glow' : ''} ${active ? 'z-10 scale-110 bg-lemon ring-4 ring-sunset' : inSel ? 'bg-sky/40 ring-2 ring-sky' : good ? 'bg-green-200 ring-1 ring-green-500' : 'bg-white ring-1 ring-ink/15'} ${wrong ? 'text-pomegranate' : good ? 'text-green-800' : ''}`}
             >
               {numberAt.has(k) && <span className="absolute top-0 right-0.5 text-[9px] font-normal text-ink/50">{numberAt.get(k)}</span>}
               {e}
@@ -245,7 +304,7 @@ export default function Crossword() {
 
       <ol className="mt-5 space-y-1 text-sm">
         {puzzle.words.map((w, wi) => (
-          <li key={w.answer} onClick={() => setSel({ w: wi, i: 0 })} className={`cursor-pointer ${solved.has(w.answer) ? 'text-ink/40 line-through' : ''} ${wi === sel.w ? 'font-bold' : ''}`}>
+          <li key={w.answer} onClick={() => select(wi)} className={`cursor-pointer ${solved.has(w.answer) ? 'text-ink/40 line-through' : ''} ${wi === sel.w ? 'font-bold' : ''}`}>
             {w.number}. {w.clue} ({w.answer.length})
           </li>
         ))}
