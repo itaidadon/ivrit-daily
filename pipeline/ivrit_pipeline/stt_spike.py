@@ -65,8 +65,16 @@ def scribe(mp3: bytes) -> str:
     raise RuntimeError(f"Scribe {err}")
 
 
+def decode(path: str):
+    """16 kHz mono float32 via ffmpeg (avoids PyAV version clashes in faster-whisper's own decoder)."""
+    import numpy as np
+    pcm = subprocess.run(["ffmpeg", "-nostdin", "-loglevel", "error", "-i", path, "-f", "s16le", "-ac", "1", "-ar", "16000", "-"],
+                         check=True, capture_output=True).stdout
+    return np.frombuffer(pcm, np.int16).astype(np.float32) / 32768.0
+
+
 def run(log) -> dict:
-    subprocess.run([sys.executable, "-m", "pip", "install", "-q", "-U", "faster-whisper", "av>=14"], check=True)
+    subprocess.run([sys.executable, "-m", "pip", "install", "-q", "-U", "faster-whisper"], check=True)
     from faster_whisper import WhisperModel
 
     model = WhisperModel(WHISPER, device="cpu", compute_type="int8")
@@ -88,7 +96,7 @@ def run(log) -> dict:
                 sc = ""
             t_sc = time.time() - t
             t = time.time()
-            segs, _ = model.transcribe(path, language="he", beam_size=5)
+            segs, _ = model.transcribe(decode(path), language="he", beam_size=5)
             wh = " ".join(s.text for s in segs).strip()
             t_wh = time.time() - t
             row = dict(voice=name, accent=accent, target=target, said=said, mistake=spoken is not None, url=url,
