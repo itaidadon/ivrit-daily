@@ -315,6 +315,9 @@ export default function Reader() {
         <button className="btn mt-8 w-full bg-white text-ink shadow ring-2 ring-grape disabled:opacity-50" onClick={() => setShadow(true)} disabled={!voice}>
           🎤 {t('shadow.open')}
         </button>
+        <Link to={`/talk/${article.id}`} className="btn mt-3 block w-full bg-white text-center text-ink shadow ring-2 ring-sea">
+          💬 {t('talk.open')}
+        </Link>
         <button className="btn mt-3 w-full bg-joy text-white shadow-lg" onClick={() => void finish()}>
           {t('reader.finish')}
         </button>

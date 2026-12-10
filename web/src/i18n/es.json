@@ -289,5 +289,32 @@
     "back": "Volver a hoy",
     "cta": "Repasar {{count}} palabras",
     "ctaSub": "2 minutos · dilas o escríbelas de memoria"
+  },
+  "talk": {
+    "open": "Hablemos de esto",
+    "title": "Hablemos de esto",
+    "starting": "Tu tutor está leyendo el artículo…",
+    "replay": "Escuchar",
+    "showTr": "Traducir",
+    "hideTr": "Ocultar traducción",
+    "better": "Aún mejor:",
+    "youCouldSay": "Podrías decir:",
+    "help": "Ayúdame",
+    "hint": "Toca 🎤 y responde en voz alta, en hebreo si puedes.",
+    "typeInstead": "…o escribe tu respuesta",
+    "send": "Enviar",
+    "notHeard": "No te entendí. Inténtalo otra vez más cerca del micrófono.",
+    "failed": "El tutor no está disponible ahora. Inténtalo en un momento.",
+    "retry": "Reintentar",
+    "doneTitle": "¡Gran charla! Respondiste {{n}} veces en hebreo.",
+    "backToday": "Volver a Hoy",
+    "blocked": {
+      "usedToday": "Ya tuviste tu charla gratis de hoy",
+      "usedTodayBody": "Vuelve mañana para otra charla con tu tutor. Durante tu primera semana tienes una charla al día.",
+      "plusOnly": "«Hablemos de esto» es parte de Plus",
+      "plusOnlyBody": "Tu primera semana gratis de charlas terminó. Plus llega pronto.",
+      "offline": "«Hablemos de esto» necesita conexión a internet",
+      "offlineBody": "Conéctate a internet e inicia sesión para hablar con tu tutor."
+    }
   }
 }

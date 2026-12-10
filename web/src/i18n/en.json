@@ -289,5 +289,32 @@
     "back": "Back to today",
     "cta": "Review {{count}} words",
     "ctaSub": "2 minutes · say or type them from memory"
+  },
+  "talk": {
+    "open": "Talk about it",
+    "title": "Talk about it",
+    "starting": "Your tutor is reading the article…",
+    "replay": "Play",
+    "showTr": "Translate",
+    "hideTr": "Hide translation",
+    "better": "Even better:",
+    "youCouldSay": "You could say:",
+    "help": "Help me",
+    "hint": "Tap 🎤 and answer out loud, in Hebrew if you can.",
+    "typeInstead": "…or type your answer",
+    "send": "Send",
+    "notHeard": "I didn’t catch that. Try again a little closer to the mic.",
+    "failed": "The tutor isn’t available right now. Try again in a moment.",
+    "retry": "Try again",
+    "doneTitle": "Great chat! You answered {{n}} times in Hebrew.",
+    "backToday": "Back to Today",
+    "blocked": {
+      "usedToday": "You’ve had today’s free talk",
+      "usedTodayBody": "Come back tomorrow for another chat with your tutor. During your first week you get one talk a day.",
+      "plusOnly": "Talk about it is part of Plus",
+      "plusOnlyBody": "Your free first week of tutor chats is over. Plus is coming soon.",
+      "offline": "Talk about it needs an internet connection",
+      "offlineBody": "Connect to the internet and sign in to chat with your tutor."
+    }
   }
 }

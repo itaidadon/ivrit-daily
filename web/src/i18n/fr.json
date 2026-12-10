@@ -289,5 +289,32 @@
     "back": "Retour à aujourd’hui",
     "cta": "Réviser {{count}} mots",
     "ctaSub": "2 minutes · dites-les ou tapez-les de mémoire"
+  },
+  "talk": {
+    "open": "En parler",
+    "title": "En parler",
+    "starting": "Votre tuteur lit l’article…",
+    "replay": "Écouter",
+    "showTr": "Traduire",
+    "hideTr": "Masquer la traduction",
+    "better": "Encore mieux :",
+    "youCouldSay": "Vous pourriez dire :",
+    "help": "Aidez-moi",
+    "hint": "Touchez 🎤 et répondez à voix haute, en hébreu si possible.",
+    "typeInstead": "…ou écrivez votre réponse",
+    "send": "Envoyer",
+    "notHeard": "Je n’ai pas bien entendu. Réessayez plus près du micro.",
+    "failed": "Le tuteur n’est pas disponible. Réessayez dans un instant.",
+    "retry": "Réessayer",
+    "doneTitle": "Belle conversation ! Vous avez répondu {{n}} fois en hébreu.",
+    "backToday": "Retour à Aujourd’hui",
+    "blocked": {
+      "usedToday": "Vous avez eu votre conversation gratuite du jour",
+      "usedTodayBody": "Revenez demain pour discuter à nouveau avec votre tuteur. Pendant votre première semaine, vous avez une conversation par jour.",
+      "plusOnly": "« En parler » fait partie de Plus",
+      "plusOnlyBody": "Votre première semaine gratuite de conversations est terminée. Plus arrive bientôt.",
+      "offline": "« En parler » nécessite une connexion internet",
+      "offlineBody": "Connectez-vous à internet et à votre compte pour parler avec votre tuteur."
+    }
   }
 }

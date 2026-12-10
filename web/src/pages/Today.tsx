@@ -6,6 +6,7 @@ import { CATEGORY_STYLE, type Article } from '../lib/articles'
 import { loadTodayResult } from '../lib/content'
 import { milestoneFor } from '../lib/level'
 import { dueWords, isoDate } from '../lib/vault'
+import { firstSeen } from '../lib/talk'
 import { useApp, useSyncTick } from '../state'
 
 // Last loaded list, so coming back to Today doesn't show a skeleton again.
@@ -30,6 +31,8 @@ export default function Today() {
   const total = articles.length
   const isSeed = articles[0]?.id.startsWith('seed-')
 
+  // the free tutor week counts from the first day the learner opened Today
+  useEffect(() => void firstSeen(isoDate(new Date())), [])
   useEffect(() => {
     let live = true
     void (async () => {
