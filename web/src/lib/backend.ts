@@ -498,7 +498,10 @@ export class SupabaseBackend implements Backend {
     await this.sync().catch(() => {})
     const { data, error } = await this.sb.rpc('export_my_data')
     if (error) throw error
-    return data
+    // until the server holds learner_items (or while some are still unsynced), include this device's copy
+    const out = (data ?? {}) as Record<string, unknown>
+    if (!out.learner_items || Object.keys(this.outbox()).length) out.on_this_device = await this.local.exportData()
+    return out
   }
   // Learner data is local-first (works offline) and synced to learner_items when online.
   listVault() {
