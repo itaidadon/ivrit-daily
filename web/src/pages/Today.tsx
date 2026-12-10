@@ -17,7 +17,7 @@ let lastLoaded: { key: string; articles: Article[] } | null = null
 
 export default function Today() {
   const { t, i18n } = useTranslation()
-  const { profile, api } = useApp()
+  const { profile, api, nickname } = useApp()
   const synced = useSyncTick()
   const [due, setDue] = useState(0)
   const [read, setRead] = useState<string[]>([])
@@ -72,7 +72,7 @@ export default function Today() {
       <header className="flex items-center justify-between">
         <div>
           <p lang="he" dir="rtl" className="he he-print text-3xl font-bold">בֹּקֶר טוֹב!</p>
-          <p className="text-sm text-ink/60">boker tov · {t('today.greeting')}</p>
+          <p className="text-sm text-ink/60">boker tov · {nickname ? t('today.greetingName', { name: nickname }) : t('today.greeting')}</p>
         </div>
         <div className="relative grid h-16 w-16 place-items-center rounded-full" style={{ background: `conic-gradient(var(--color-pomegranate) ${pct}%, #0000000f 0)` }}>
           <div className="grid h-12 w-12 place-items-center rounded-full bg-cream text-sm font-bold">

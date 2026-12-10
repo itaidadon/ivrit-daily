@@ -64,6 +64,9 @@ export interface Backend {
   addLevelEvent(e: LevelEvent): Promise<void>
   /** Push device changes and pull other devices' changes (accounts only; no-op offline or in demo). */
   sync?(): Promise<void>
+  /** Nickname kept with the sign-in account (identity side), never in learning data. Accounts only. */
+  loadNickname?(): Promise<string | null>
+  saveNickname?(nickname: string): Promise<void>
 }
 
 /** One synced learner item (vault word, read mark or level event). */
@@ -176,7 +179,7 @@ export class LocalBackend implements Backend {
     this.store.setItem(LS_PROFILE, JSON.stringify(p))
   }
   async exportData() {
-    return { profile: await this.loadProfile(), vault: await this.listVault(), reads: this.json<Record<string, string[]>>(LS_READS, {}), levelEvents: await this.levelEvents() }
+    return { nickname: this.store.getItem('ivrit.nickname'), profile: await this.loadProfile(), vault: await this.listVault(), reads: this.json<Record<string, string[]>>(LS_READS, {}), levelEvents: await this.levelEvents() }
   }
   private json<T>(k: string, fallback: T): T {
     const raw = this.store.getItem(k)
@@ -480,8 +483,19 @@ export class SupabaseBackend implements Backend {
   startDemo() {
     return this.local.startDemo()
   }
+  async loadNickname() {
+    const { data } = await this.sb.auth.getUser()
+    const n = data.user?.user_metadata?.nickname
+    return typeof n === 'string' && n ? n : null
+  }
+  async saveNickname(nickname: string) {
+    const { error } = await this.sb.auth.updateUser({ data: { nickname } })
+    if (error) throw error
+  }
   async signOut() {
     await this.sync().catch(() => {})
+    // The account's nickname stays with the account, not on a shared device.
+    if (await this.isAccount()) localStorage.removeItem('ivrit.nickname')
     await this.sb.auth.signOut({ scope: 'global' })
     await this.local.signOut()
     // The account's copy is on the server; the device copy goes with the session (unless changes couldn't be pushed yet).
