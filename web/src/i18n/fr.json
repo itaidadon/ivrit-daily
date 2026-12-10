@@ -173,7 +173,15 @@
     "addToVault": "Ajouter à mon coffre",
     "inVault": "Dans votre coffre",
     "notFound": "Article introuvable.",
-    "preparingAudio": "Préparation de l’audio…"
+    "preparingAudio": "Préparation de l’audio…",
+    "guideTitle": "Vos outils de lecture",
+    "guideNikud": "Afficher ou masquer les voyelles (nikoud).",
+    "guideScript": "Passer des lettres imprimées aux lettres manuscrites.",
+    "guideSize": "Agrandir ou réduire le texte.",
+    "guideTap": "Touchez un mot que vous ne connaissez pas ou dont vous doutez : voyez son sens, écoutez-le et ajoutez-le à votre coffre.",
+    "guideOk": "J'ai compris",
+    "voice": "Voix",
+    "voiceSwitch": "Choisir une voix"
   },
   "pos": {
     "noun": "nom",

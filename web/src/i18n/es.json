@@ -173,7 +173,15 @@
     "addToVault": "Añadir a mi baúl",
     "inVault": "En tu baúl",
     "notFound": "Artículo no encontrado.",
-    "preparingAudio": "Preparando el audio…"
+    "preparingAudio": "Preparando el audio…",
+    "guideTitle": "Tus herramientas de lectura",
+    "guideNikud": "Muestra u oculta las vocales (nikud).",
+    "guideScript": "Cambia entre letra de imprenta y manuscrita.",
+    "guideSize": "Agranda o reduce el texto.",
+    "guideTap": "Toca cualquier palabra que no conozcas o de la que dudes: ve su significado, escúchala y guárdala en tu baúl.",
+    "guideOk": "Entendido",
+    "voice": "Voz",
+    "voiceSwitch": "Elige una voz"
   },
   "pos": {
     "noun": "sustantivo",

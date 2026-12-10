@@ -1,4 +1,4 @@
-import { AnimatePresence } from 'framer-motion'
+import { AnimatePresence, motion } from 'framer-motion'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate, useParams } from 'react-router-dom'
@@ -13,6 +13,7 @@ import { applyEncounter, isoDate, newWord, type VaultWord } from '../lib/vault'
 import { useApp } from '../state'
 
 const SIZES = ['text-2xl', 'text-3xl', 'text-4xl']
+const GUIDE_KEY = 'ivrit.readerGuideSeen'
 
 export default function Reader() {
   const { id } = useParams()
@@ -48,8 +49,26 @@ export default function Reader() {
   const tapped = useRef(new Set<number>())
   const audio = useRef<HTMLAudioElement>(null)
   const stopAt = useRef<number | null>(null)
+  // First article ever: a short guide to the reading tools.
+  const [guide, setGuide] = useState(() => !localStorage.getItem(GUIDE_KEY))
+  const closeGuide = () => {
+    localStorage.setItem(GUIDE_KEY, '1')
+    setGuide(false)
+  }
+  const [voiceMenu, setVoiceMenu] = useState(false)
+  // When the voice changes mid-article, carry on from the same word.
+  const resume = useRef<{ idx: number; play: boolean } | null>(null)
+  function switchVoice(v: 'dalit' | 'itamar') {
+    setVoiceMenu(false)
+    if (v === p.voicePref) return
+    const el = audio.current
+    resume.current = { idx: Math.max(0, activeTokenAt(voice?.timings ?? [], el?.currentTime ?? 0)), play: !!el && !el.paused }
+    el?.pause()
+    void setProfile({ ...p, voicePref: v })
+  }
 
   const voice = article?.audio?.[p.voicePref] ?? article?.audio?.dalit ?? article?.audio?.itamar
+  const voiceName = (v: 'dalit' | 'itamar') => (v === 'itamar' ? '👨 Itamar' : '👩 Dalit')
   const titleTokens = useMemo(() => (article ? tokenize(article.title) : []), [article])
   const allTokens = useMemo(() => (article ? [...tokenize(article.title), ...tokenize(article.body)].map((t) => t.display) : []), [article])
   const paragraphs = useMemo(() => {
@@ -206,7 +225,26 @@ export default function Reader() {
 
   return (
     <div className="min-h-full pb-44">
-      <header className="sticky top-0 z-20 flex items-center gap-2 bg-cream/90 px-4 py-3 backdrop-blur">
+      {guide && (
+        <div className="fixed inset-0 z-30 bg-ink/50" onClick={closeGuide}>
+          <motion.div
+            initial={{ y: -12, opacity: 0 }}
+            animate={{ y: 0, opacity: 1 }}
+            className="card mx-4 mt-20 space-y-3"
+            onClick={(e) => e.stopPropagation()}
+            role="dialog"
+            aria-label={t('reader.guideTitle')}
+          >
+            <p className="text-lg font-extrabold">{t('reader.guideTitle')}</p>
+            <p className="flex gap-3"><span className="w-16 shrink-0 rounded-xl bg-white px-2 py-1 text-center text-sm font-semibold ring-2 ring-sea">{t('reader.nikud')}</span>{t('reader.guideNikud')}</p>
+            <p className="flex gap-3"><span className="w-16 shrink-0 rounded-xl bg-white px-2 py-1 text-center text-sm font-semibold ring-2 ring-grape">✍️</span>{t('reader.guideScript')}</p>
+            <p className="flex gap-3"><span className="w-16 shrink-0 rounded-xl bg-white px-2 py-1 text-center text-sm font-semibold ring-1 ring-ink/20">A<span className="text-lg">A</span></span>{t('reader.guideSize')}</p>
+            <p className="flex gap-3"><span className="w-16 shrink-0 text-center text-2xl">👆</span><b className="font-semibold">{t('reader.guideTap')}</b></p>
+            <button className="btn w-full bg-joy text-white" onClick={closeGuide}>{t('reader.guideOk')}</button>
+          </motion.div>
+        </div>
+      )}
+      <header className={`sticky top-0 flex items-center gap-2 bg-cream/90 px-4 py-3 backdrop-blur ${guide ? 'z-40' : 'z-20'}`}>
         <Link to="/today" className="btn-ghost px-3 py-2" aria-label={t('reader.back')}>
           ←
         </Link>
@@ -308,10 +346,23 @@ export default function Reader() {
             <span className="w-16 text-right text-sm tabular-nums text-white/70">
               {fmt(time)} / {fmt(duration)}
             </span>
-            <span className="text-sm text-white/70">{voice === article.audio?.itamar ? '👨 Itamar' : '👩 Dalit'}</span>
+            <div className="relative">
+              <button className="rounded-full bg-white/10 px-3 py-2 text-sm text-white/90" onClick={() => setVoiceMenu(!voiceMenu)} aria-label={t('reader.voiceSwitch')} aria-expanded={voiceMenu}>
+                {voiceName(p.voicePref)} ▾
+              </button>
+              {voiceMenu && (
+                <div role="menu" className="absolute right-0 bottom-12 w-40 overflow-hidden rounded-2xl bg-white text-ink shadow-2xl">
+                  {(['dalit', 'itamar'] as const).map((v) => (
+                    <button key={v} role="menuitemradio" aria-checked={v === p.voicePref} className={`block w-full px-4 py-3 text-left ${v === p.voicePref ? 'bg-lemon/50 font-bold' : ''}`} onClick={() => switchVoice(v)}>
+                      {voiceName(v)} {v === p.voicePref ? '✓' : ''}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
           </div>
         </div>
-        {loading && !voice && <p className="mt-2 text-center text-xs text-white/70">{t('reader.preparingAudio')}</p>}
+        {(loading || !article.audio?.[p.voicePref]) && <p className="mt-2 text-center text-xs text-white/70">{t('reader.preparingAudio')}</p>}
         <audio
           ref={audio}
           src={voice?.url}
@@ -322,6 +373,14 @@ export default function Reader() {
           onLoadedMetadata={(e) => {
             setDuration(e.currentTarget.duration)
             e.currentTarget.playbackRate = speed
+            const r = resume.current
+            if (r && voice === article.audio?.[p.voicePref]) {
+              resume.current = null
+              const start = voice.timings[r.idx]?.[0] ?? 0
+              e.currentTarget.currentTime = start
+              setTime(start)
+              if (r.play) void e.currentTarget.play().catch(() => {})
+            }
           }}
           onTimeUpdate={(e) => !playing && setTime(e.currentTarget.currentTime)}
         />
