@@ -68,13 +68,14 @@ def scribe(mp3: bytes) -> str:
 def decode(path: str):
     """16 kHz mono float32 via ffmpeg (avoids PyAV version clashes in faster-whisper's own decoder)."""
     import numpy as np
-    pcm = subprocess.run(["ffmpeg", "-nostdin", "-loglevel", "error", "-i", path, "-f", "s16le", "-ac", "1", "-ar", "16000", "-"],
+    import imageio_ffmpeg
+    pcm = subprocess.run([imageio_ffmpeg.get_ffmpeg_exe(), "-nostdin", "-loglevel", "error", "-i", path, "-f", "s16le", "-ac", "1", "-ar", "16000", "-"],
                          check=True, capture_output=True).stdout
     return np.frombuffer(pcm, np.int16).astype(np.float32) / 32768.0
 
 
 def run(log) -> dict:
-    subprocess.run([sys.executable, "-m", "pip", "install", "-q", "-U", "faster-whisper"], check=True)
+    subprocess.run([sys.executable, "-m", "pip", "install", "-q", "-U", "faster-whisper", "imageio-ffmpeg"], check=True)
     from faster_whisper import WhisperModel
 
     model = WhisperModel(WHISPER, device="cpu", compute_type="int8")

@@ -141,7 +141,7 @@ export default function Talk() {
     for (const w of dueWords(vault.current, today)) {
       if (recalled(w, text)) {
         const upd = applyEncounter(w, 'recall_success', today)
-        vault.current = vault.current.map((x) => (x.id === w.id ? upd : x))
+        vault.current = vault.current.map((x) => (x.lemma === w.lemma ? upd : x))
         void api.putVaultWord(upd)
       }
     }

@@ -217,7 +217,8 @@ def _main(argv):
     ap.add_argument("--dry-run", action="store_true", help="no database writes; print one sample")
     ap.add_argument("--refresh-lemmas", action="store_true", help="redo plain spelling + headword clues for the date's lemmas, then stop")
     ap.add_argument("--stt-spike", action="store_true", help="compare speech-to-text engines on accented Hebrew, then stop")
-    ap.add_argument("--add-voice", choices=["dalit", "itamar"], help="voice the date's shared versions that lack this voice, then stop")
+    ap.add_argument("--add-voice", help="dalit, itamar or dalit,itamar: voice the date's shared versions that lack it, then stop")
+    ap.add_argument("--levels", help="with --add-voice: only these levels, e.g. 1.5,2.0,2.5")
     ap.add_argument("--revoice-hinted", action="store_true", help="with --add-voice: also redo versions that now get extra nikud hints")
     ap.add_argument("--refresh-forms", action="store_true", help="add plural/feminine markers to the date's word translations, then stop")
     ap.add_argument("--voice-samples", action="store_true", help="only (re)make the voice-picker clips, then stop")
@@ -242,20 +243,25 @@ def _main(argv):
         from . import db
 
         stories = db.sb().table("stories").select("id").eq("date", a.date).execute().data or []
-        rows = db.sb().table("article_versions").select("id, title, title_nikud, body_plain, body_nikud, audio, meta").in_(
+        rows = db.sb().table("article_versions").select("id, level, title, title_nikud, body_plain, body_nikud, audio, meta").in_(
             "story_id", [x["id"] for x in stories]).is_("owner_user_id", "null").execute().data if stories else []
         def hinted(r):  # versions whose speech input changes under the newer hint rules
             return any(text.needs_hint(pl, nk) for pl, nk in zip(text.tokens(r["title"]) + text.tokens(r["body_plain"]),
                                                                  text.tokens(r["title_nikud"] or r["title"]) + text.tokens(r["body_nikud"])))
-        todo = [r for r in rows if a.add_voice not in (r["audio"] or {}) or (a.revoice_hinted and hinted(r))]
-        log(f"voicing {len(todo)} versions of {a.date} with {a.add_voice}")
-        for r in todo:
-            b = dict(title_plain=r["title"], body_plain=r["body_plain"], title_nikud=r["title_nikud"] or r["title"],
-                     body_nikud=r["body_nikud"], ambiguous=(r["meta"] or {}).get("ambiguous", []))
-            try:
-                voice_version(r["id"], b, {a.add_voice}, a.date)
-            except Exception as e:
-                log(f"    {r['id']} failed: {type(e).__name__}: {e}")
+        voices = [v for v in a.add_voice.split(",") if v in ("dalit", "itamar")]
+        levels = {float(x) for x in a.levels.split(",")} if a.levels else None
+        if levels is not None:
+            rows = [r for r in rows if float(r["level"]) in levels]
+        for voice in voices:
+            todo = [r for r in rows if voice not in (r["audio"] or {}) or (a.revoice_hinted and hinted(r))]
+            log(f"voicing {len(todo)} versions of {a.date} with {voice}")
+            for r in todo:
+                b = dict(title_plain=r["title"], body_plain=r["body_plain"], title_nikud=r["title_nikud"] or r["title"],
+                         body_nikud=r["body_nikud"], ambiguous=(r["meta"] or {}).get("ambiguous", []))
+                try:
+                    voice_version(r["id"], b, {voice}, a.date)
+                except Exception as e:
+                    log(f"    {r['id']} failed: {type(e).__name__}: {e}")
         return
 
     if a.refresh_forms:
