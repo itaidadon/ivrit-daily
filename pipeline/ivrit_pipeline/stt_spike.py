@@ -130,5 +130,8 @@ def run(log) -> dict:
     log("SUMMARY " + json.dumps(summary))
     out = json.dumps({"summary": summary, "rows": rows}, ensure_ascii=False, indent=1).encode()
     st = db.sb().storage.from_(db.AUDIO_BUCKET)
-    st.upload("stt-spike/results.json", out, {"content-type": "application/json", "upsert": "true"})
+    try:  # the audio bucket only takes audio types; the log above already has every result
+        st.upload("stt-spike/results.json", out, {"content-type": "application/json", "upsert": "true"})
+    except Exception as e:
+        log(f"  results.json not uploaded: {type(e).__name__}")
     return summary
