@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import time
 import json
 import re
 import sys
@@ -182,7 +183,7 @@ def voice_version(vid: int, b: dict, voices: set[str], day: str):
     for name in sorted(voices):
         mp3, timings = tts.speak(config.VOICES[name], say)
         assert len(timings) == len(plain_toks)
-        url = db.upload_audio(f"{day}/{vid}-{name}.mp3", mp3)
+        url = db.upload_audio(f"{day}/{vid}-{name}.mp3", mp3) + f"?v={int(time.time())}"  # bust caches on re-voicing
         audio[name] = {"url": url, "timings": timings}
         log(f"    voiced {vid} with {name}")
     db.set_audio(vid, audio)
@@ -216,6 +217,7 @@ def _main(argv):
     ap.add_argument("--dry-run", action="store_true", help="no database writes; print one sample")
     ap.add_argument("--refresh-lemmas", action="store_true", help="redo plain spelling + headword clues for the date's lemmas, then stop")
     ap.add_argument("--add-voice", choices=["dalit", "itamar"], help="voice the date's shared versions that lack this voice, then stop")
+    ap.add_argument("--revoice-hinted", action="store_true", help="with --add-voice: also redo versions that now get extra nikud hints")
     ap.add_argument("--refresh-forms", action="store_true", help="add plural/feminine markers to the date's word translations, then stop")
     ap.add_argument("--voice-samples", action="store_true", help="only (re)make the voice-picker clips, then stop")
     a = ap.parse_args(argv)
@@ -235,7 +237,10 @@ def _main(argv):
         stories = db.sb().table("stories").select("id").eq("date", a.date).execute().data or []
         rows = db.sb().table("article_versions").select("id, title, title_nikud, body_plain, body_nikud, audio, meta").in_(
             "story_id", [x["id"] for x in stories]).is_("owner_user_id", "null").execute().data if stories else []
-        todo = [r for r in rows if a.add_voice not in (r["audio"] or {})]
+        def hinted(r):  # versions whose speech input changes under the newer hint rules
+            return any(text.needs_hint(pl, nk) for pl, nk in zip(text.tokens(r["title"]) + text.tokens(r["body_plain"]),
+                                                                 text.tokens(r["title_nikud"] or r["title"]) + text.tokens(r["body_nikud"])))
+        todo = [r for r in rows if a.add_voice not in (r["audio"] or {}) or (a.revoice_hinted and hinted(r))]
         log(f"voicing {len(todo)} versions of {a.date} with {a.add_voice}")
         for r in todo:
             b = dict(title_plain=r["title"], body_plain=r["body_plain"], title_nikud=r["title_nikud"] or r["title"],

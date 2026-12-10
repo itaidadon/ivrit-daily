@@ -10,11 +10,21 @@ const cors = {
 const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status, headers: { ...cors, 'Content-Type': 'application/json' } })
 const toks = (s: string) => s.split(/\s+/).filter(Boolean)
 
+// Mirrors pipeline text.needs_hint: word-initial כּ/פּ with sheva, plus words voices misread.
+const ALWAYS_HINT = new Set(['כנסת'])
+const strip = (s: string) => s.replace(/[\u0591-\u05c7]/g, '')
+export function needsHint(plain: string, nikud: string) {
+  const p = strip(plain)
+  if (ALWAYS_HINT.has(p) || ALWAYS_HINT.has(p.replace(/^[ובהלמש]{0,2}/, ''))) return true
+  const m = nikud.match(/^(?:[ובהלמש][\u0591-\u05c7]*){0,2}?([כפ])([\u0591-\u05c7]*)/)
+  return !!m && m[2].includes('\u05bc') && m[2].includes('\u05b0')
+}
+
 export function ttsInput(titlePlain: string, bodyPlain: string, titleNikud: string, bodyNikud: string, ambiguous: number[]) {
   const plain = [...toks(titlePlain), ...toks(bodyPlain)]
   const nik = [...toks(titleNikud), ...toks(bodyNikud)]
   const amb = new Set(ambiguous)
-  const out = plain.map((p, i) => (amb.has(i) && nik[i] ? nik[i] : p))
+  const out = plain.map((p, i) => ((amb.has(i) || needsHint(p, nik[i] ?? '')) && nik[i] ? nik[i] : p))
   const nTitle = toks(titlePlain).length
   out[nTitle - 1] += '.'
   return out.join(' ')

@@ -55,9 +55,24 @@ def aligned(plain: str, nikud: str) -> bool:
     return len(a) == len(b) and all(strip_nikud(x) == y for x, y in zip(b, a))
 
 
+# Words TTS voices misread unless vowelled (Itai, 2026-12-10: "chnesset" for כנסת).
+ALWAYS_HINT = {"כנסת"}
+_HINT_STEM = re.compile(r"^(?:[ובהלמש][\u0591-\u05c7]*){0,2}?([כפ])([\u0591-\u05c7]*)")
+
+
+def needs_hint(plain: str, nikud: str) -> bool:
+    """Extra nikud hints beyond the writer's ambiguous flags: a word-initial כּ/פּ with sheva (כְּנֶסֶת, הַכְּנֶסֶת),
+    which voices tend to soften to ch/f, and a short always-hint list."""
+    stem = re.sub(r"^[ובהלמש]{0,2}", "", strip_nikud(plain))
+    if strip_nikud(plain) in ALWAYS_HINT or stem in ALWAYS_HINT:
+        return True
+    m = _HINT_STEM.match(nikud)
+    return bool(m and "\u05bc" in m.group(2) and "\u05b0" in m.group(2))
+
+
 def tts_input(plain_tokens: list[str], nikud_tokens: list[str], ambiguous: set[int]) -> str:
     """Plain full-spelling text; nikud kept only on ambiguous words (2026-12-09 listening test)."""
-    return " ".join(n if i in ambiguous else p for i, (p, n) in enumerate(zip(plain_tokens, nikud_tokens)))
+    return " ".join(n if i in ambiguous or needs_hint(p, n) else p for i, (p, n) in enumerate(zip(plain_tokens, nikud_tokens)))
 
 
 def word_timings(text: str, starts: list[float], ends: list[float]) -> list[list[float]]:

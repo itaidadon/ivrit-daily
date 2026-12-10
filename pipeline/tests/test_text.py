@@ -80,3 +80,11 @@ def test_repair_prefix_lemma():
     assert repair_prefix_lemma("וְ", "וְהַבַּיִת,") == "בַּיִת"
     assert repair_prefix_lemma("מַצָּב", "שֶׁהַמַּצָּב") == "מַצָּב"
     assert repair_prefix_lemma("שֶׁ", "שֶׁ") == "שֶׁ"
+
+
+def test_hint_for_hard_kaf_cluster_and_always_list():
+    assert text.needs_hint("כנסת", "כְּנֶסֶת")
+    assert text.needs_hint("הכנסת", "הַכְּנֶסֶת")
+    assert text.needs_hint("בכנסת", "בַּכְּנֶסֶת")
+    assert not text.needs_hint("כולם", "כּוּלָּם")
+    assert not text.needs_hint("שלום", "שָׁלוֹם")
