@@ -27,19 +27,35 @@ describe('first run', () => {
     renderApp()
     fireEvent.click(await screen.findByText('Start learning Hebrew'))
     fireEvent.click(await screen.findByText('English'))
-    fireEvent.click(await screen.findByText('Try it without an account'))
-    // step 1: self-assessment
+    // why, what's hard, how we help
+    fireEvent.click(await screen.findByText('For trips to Israel'))
+    fireEvent.click(screen.getByText('Next'))
+    fireEvent.click(await screen.findByText("I forget words I learned"))
+    fireEvent.click(screen.getByText('Next'))
+    expect(await screen.findByText(/come back in tomorrow's articles/)).toBeInTheDocument()
+    fireEvent.click(screen.getByText("Let's find your level"))
+    // self-assessment
     fireEvent.change(await screen.findByLabelText('Reading'), { target: { value: '4' } })
     fireEvent.click(screen.getByText('Next'))
-    // step 2: calibration read
-    fireEvent.click(await screen.findByText('Just right'))
+    // processing moment, then the mini reader: tap a word and save it
+    expect(await screen.findByText(/Picking your first story/)).toBeInTheDocument()
+    expect(await screen.findByText('Try it: listen, tap, save', {}, { timeout: 3000 })).toBeInTheDocument()
+    fireEvent.click(document.querySelector('[data-idx="0"]')!)
+    fireEvent.click(await screen.findByText(/Add to my vault/))
+    expect(await screen.findByText('Save 2 words you\'d like to learn')).toBeInTheDocument()
+    fireEvent.click(screen.getByText('Just right'))
     fireEvent.click(screen.getByText('Next'))
-    // step 3: goal and voice
-    fireEvent.click(await screen.findByText("Let's go!"))
+    // result (no accounts in this build, so no save step)
+    expect(await screen.findByText(/Your first words/)).toBeInTheDocument()
+    fireEvent.click(screen.getByText("Let's go!"))
     expect(await screen.findByText(/of 3 read today/)).toBeInTheDocument()
     const saved = JSON.parse(localStorage.getItem('ivrit.profile')!)
     expect(saved.level).toBeGreaterThan(2)
     expect(saved.onboarded).toBe(true)
+    expect(saved.learningGoal).toBe('travel')
+    expect(saved.pains).toEqual(['forget'])
+    expect(saved.reminderTime).toBeNull()
+    expect(JSON.parse(localStorage.getItem('ivrit.vault')!)).toHaveLength(1)
 
     fireEvent.click(screen.getByText('Profile'))
     fireEvent.click(await screen.findByText('Delete all my data'))

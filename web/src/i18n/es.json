@@ -55,8 +55,6 @@
     "goalTitle": "Tu meta diaria",
     "goalArticles": "{{count}} artículo al día",
     "goalArticles_other": "{{count}} artículos al día",
-    "reminder": "Recordarme a las",
-    "noReminder": "Sin recordatorio",
     "voiceTitle": "Elige tu voz de lectura",
     "voiceDalit": "Dalit",
     "voiceItamar": "Itamar",
@@ -83,7 +81,53 @@
       "8": "Escribo como un nativo"
     },
     "voiceHint": "Toca una voz para escucharla.",
-    "startOver": "Empezar de nuevo"
+    "startOver": "Empezar de nuevo",
+    "whyTitle": "¿Por qué aprendes hebreo?",
+    "goal": {
+      "live": "Vivo en Israel o me voy a mudar allí",
+      "family": "Para hablar con mi familia o mi pareja",
+      "travel": "Para mis viajes a Israel",
+      "news": "Para seguir las noticias y la cultura de Israel",
+      "roots": "Para conectar con mis raíces",
+      "class": "Para mi ulpán o mis clases",
+      "fun": "Simplemente porque me encanta"
+    },
+    "painsTitle": "¿Qué te ha costado hasta ahora?",
+    "painsHint": "Elige las que encajen, o ninguna.",
+    "pain": {
+      "boring": "Los libros de texto son aburridos",
+      "nikud": "No puedo leer sin vocales",
+      "forget": "Olvido las palabras que aprendo",
+      "speak": "Entiendo más de lo que sé decir",
+      "news": "Las noticias reales en hebreo son demasiado difíciles",
+      "time": "No tengo mucho tiempo",
+      "tourist": "Las apps enseñan frases de turista, no hebreo real"
+    },
+    "helpTitle": "Así te ayuda Ivrit Daily",
+    "help": {
+      "boring": "Cinco historias nuevas al día de noticias, cultura y comida reales de Israel.",
+      "nikud": "Nikud completo y audio karaoke hasta que estés listo para dejarlos.",
+      "forget": "Las palabras que guardas vuelven en los artículos de mañana y en tu crucigrama.",
+      "speak": "«Repítelo» y «Hablemos de esto» te hacen hablar de lo que lees.",
+      "news": "Cada historia se reescribe a tu nivel, y el nivel sube poco a poco contigo.",
+      "time": "Unos minutos al día. Un solo artículo cuenta.",
+      "tourist": "El hebreo que los israelíes leen hoy de verdad."
+    },
+    "findLevel": "Encontremos tu nivel",
+    "processing": "Elegimos tu primera historia en el nivel {{level}}…",
+    "tryTitle": "Pruébalo: escucha, toca, guarda",
+    "tryHint": "Dale a reproducir y sigue las palabras. Toca cualquier palabra para ver qué significa.",
+    "listen": "Escuchar",
+    "saveLeft_one": "Guarda {{count}} palabra más que quieras aprender",
+    "saveLeft_other": "Guarda {{count}} palabras que quieras aprender",
+    "saveDone": "¡Genial! Esas palabras volverán mañana.",
+    "savedTitle": "Tus primeras palabras: vuelven mañana",
+    "share": "Compartir mi nivel inicial",
+    "shareText": "¡Empiezo hebreo en el nivel {{level}} ({{milestone}}) en Ivrit Daily!",
+    "saveCta": "Guardar mi progreso",
+    "saveTitle": "Guarda tu progreso",
+    "saveHint": "Crea una cuenta gratis para que tu nivel y tus palabras te sigan en cualquier dispositivo.",
+    "keepOnDevice": "Seguir en este dispositivo"
   },
   "feedback": {
     "easy": "Demasiado fácil",
