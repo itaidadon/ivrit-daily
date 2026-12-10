@@ -26,6 +26,7 @@ export default function Reader() {
   const [loading, setLoading] = useState(!article?.glossary.length || !article?.audio?.[p.voicePref])
   useEffect(() => {
     let live = true
+    if (!cachedArticle(id ?? '')?.audio?.[p.voicePref]) setLoading(true)
     void loadArticle(api.client, id ?? '', p.voicePref).then((a) => {
       if (!live) return
       if (a) setArticle(a)
@@ -356,7 +357,11 @@ export default function Reader() {
             </div>
           </div>
         </div>
-        {(loading || !article.audio?.[p.voicePref]) && <p className="mt-2 text-center text-xs text-white/70">{t('reader.preparingAudio')}</p>}
+        {!article.audio?.[p.voicePref] && (
+          <p className="mx-auto mt-2 w-fit rounded-full bg-cream/95 px-3 py-1 text-center text-xs text-ink/70 shadow">
+            {loading ? t('reader.preparingAudio', { voice: voiceName(p.voicePref) }) : voice ? t('reader.voiceFallback', { voice: voiceName(p.voicePref), other: voiceName(voice === article.audio?.itamar ? 'itamar' : 'dalit') }) : t('reader.noAudio')}
+          </p>
+        )}
         <audio
           ref={audio}
           src={voice?.url}

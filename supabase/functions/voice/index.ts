@@ -50,7 +50,11 @@ Deno.serve(async (req) => {
     headers: { 'xi-api-key': Deno.env.get('ELEVENLABS_API_KEY')!, 'Content-Type': 'application/json' },
     body: JSON.stringify({ text, model_id: 'eleven_v3', language_code: 'he' }),
   })
-  if (!r.ok) return json({ error: `voice provider ${r.status}` }, 502)
+  if (!r.ok) {
+    const detail = (await r.text().catch(() => '')).slice(0, 300)
+    console.error(`elevenlabs ${r.status} for version ${v.id} ${voice}: ${detail}`)
+    return json({ error: `voice provider ${r.status}`, detail }, 502)
+  }
   const j = await r.json()
   const al = j.alignment ?? {}
   const timings = wordTimings(text, al.character_start_times_seconds ?? [], al.character_end_times_seconds ?? [])

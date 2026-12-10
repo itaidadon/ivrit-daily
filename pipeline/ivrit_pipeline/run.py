@@ -174,7 +174,7 @@ def voice_version(vid: int, b: dict, voices: set[str], day: str):
 
     plain_toks = text.tokens(b["title_plain"]) + text.tokens(b["body_plain"])
     nikud_toks = text.tokens(b["title_nikud"]) + text.tokens(b["body_nikud"])
-    amb = {t.i for t in b["gloss"].tokens if t.ambiguous}
+    amb = set(b["ambiguous"]) if "ambiguous" in b else {t.i for t in b["gloss"].tokens if t.ambiguous}
     n_title = len(text.tokens(b["title_plain"]))
     plain_toks[n_title - 1] += "."  # pause after the title
     say = text.tts_input(plain_toks, nikud_toks, amb)
@@ -215,6 +215,7 @@ def _main(argv):
     ap.add_argument("--no-audio", action="store_true")
     ap.add_argument("--dry-run", action="store_true", help="no database writes; print one sample")
     ap.add_argument("--refresh-lemmas", action="store_true", help="redo plain spelling + headword clues for the date's lemmas, then stop")
+    ap.add_argument("--add-voice", choices=["dalit", "itamar"], help="voice the date's shared versions that lack this voice, then stop")
     ap.add_argument("--refresh-forms", action="store_true", help="add plural/feminine markers to the date's word translations, then stop")
     ap.add_argument("--voice-samples", action="store_true", help="only (re)make the voice-picker clips, then stop")
     a = ap.parse_args(argv)
@@ -226,6 +227,23 @@ def _main(argv):
         log(f"refreshing {len(rows)} lemmas for {a.date}")
         db.update_lemmas(lemma_entries([(r["lemma_nikud"], r["pos"], r["hint"]) for r in rows]), {(r["lemma_nikud"], r["pos"]): r["id"] for r in rows})
         log("done")
+        return
+
+    if a.add_voice:
+        from . import db
+
+        stories = db.sb().table("stories").select("id").eq("date", a.date).execute().data or []
+        rows = db.sb().table("article_versions").select("id, title, title_nikud, body_plain, body_nikud, audio, meta").in_(
+            "story_id", [x["id"] for x in stories]).is_("owner_user_id", "null").execute().data if stories else []
+        todo = [r for r in rows if a.add_voice not in (r["audio"] or {})]
+        log(f"voicing {len(todo)} versions of {a.date} with {a.add_voice}")
+        for r in todo:
+            b = dict(title_plain=r["title"], body_plain=r["body_plain"], title_nikud=r["title_nikud"] or r["title"],
+                     body_nikud=r["body_nikud"], ambiguous=(r["meta"] or {}).get("ambiguous", []))
+            try:
+                voice_version(r["id"], b, {a.add_voice}, a.date)
+            except Exception as e:
+                log(f"    {r['id']} failed: {type(e).__name__}: {e}")
         return
 
     if a.refresh_forms:

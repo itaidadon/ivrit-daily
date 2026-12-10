@@ -173,7 +173,7 @@
     "addToVault": "Añadir a mi baúl",
     "inVault": "En tu baúl",
     "notFound": "Artículo no encontrado.",
-    "preparingAudio": "Preparando el audio…",
+    "preparingAudio": "Preparando la lectura de {{voice}}…",
     "voice": "Voz",
     "voiceSwitch": "Elige una voz",
     "tourNikud": "Nikud muestra u oculta las vocales. Tócalo para ver la diferencia.",
@@ -184,7 +184,9 @@
     "tourBack": "Atrás",
     "tourDone": "Listo",
     "tourStep": "{{n}} de {{total}}",
-    "tourClose": "Cerrar la guía"
+    "tourClose": "Cerrar la guía",
+    "voiceFallback": "{{voice}} aún no está listo para este artículo, así que lee {{other}}.",
+    "noAudio": "El audio aún no está listo para este artículo."
   },
   "pos": {
     "noun": "sustantivo",

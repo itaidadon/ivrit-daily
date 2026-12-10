@@ -173,7 +173,7 @@
     "addToVault": "Add to my vault",
     "inVault": "In your vault",
     "notFound": "Article not found.",
-    "preparingAudio": "Preparing audio…",
+    "preparingAudio": "Preparing {{voice}}’s reading…",
     "voice": "Voice",
     "voiceSwitch": "Choose a voice",
     "tourNikud": "Nikud shows or hides the vowel marks. Tap it to see the difference.",
@@ -184,7 +184,9 @@
     "tourBack": "Back",
     "tourDone": "Done",
     "tourStep": "{{n}} of {{total}}",
-    "tourClose": "Close guide"
+    "tourClose": "Close guide",
+    "voiceFallback": "{{voice}} isn’t ready for this article yet, so {{other}} is reading.",
+    "noAudio": "Audio isn’t ready for this article yet."
   },
   "pos": {
     "noun": "noun",

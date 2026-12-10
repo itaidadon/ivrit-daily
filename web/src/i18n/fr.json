@@ -173,7 +173,7 @@
     "addToVault": "Ajouter à mon coffre",
     "inVault": "Dans votre coffre",
     "notFound": "Article introuvable.",
-    "preparingAudio": "Préparation de l’audio…",
+    "preparingAudio": "Préparation de la lecture par {{voice}}…",
     "voice": "Voix",
     "voiceSwitch": "Choisir une voix",
     "tourNikud": "Nikoud affiche ou masque les voyelles. Touchez-le pour voir la différence.",
@@ -184,7 +184,9 @@
     "tourBack": "Retour",
     "tourDone": "Terminé",
     "tourStep": "{{n}} sur {{total}}",
-    "tourClose": "Fermer le guide"
+    "tourClose": "Fermer le guide",
+    "voiceFallback": "{{voice}} n’est pas encore prêt pour cet article : c’est {{other}} qui lit.",
+    "noAudio": "L’audio n’est pas encore prêt pour cet article."
   },
   "pos": {
     "noun": "nom",
