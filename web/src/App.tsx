@@ -9,6 +9,7 @@ import Profile from './pages/Profile'
 import Reader from './pages/Reader'
 import Vault from './pages/Vault'
 import Crossword from './pages/Crossword'
+import Review from './pages/Review'
 import TabBar from './components/TabBar'
 
 export default function App() {
@@ -40,6 +41,7 @@ export default function App() {
         <Route path="/read/:id" element={<Reader />} />
         <Route path="/vault" element={<Vault />} />
         <Route path="/crossword" element={<Crossword />} />
+        <Route path="/review" element={<Review />} />
         <Route path="/today" element={<Today />} />
         <Route path="/profile" element={<Profile />} />
         <Route path="*" element={<Navigate to="/today" replace />} />

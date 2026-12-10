@@ -5,7 +5,7 @@ import { Link } from 'react-router-dom'
 import { CATEGORY_STYLE, type Article } from '../lib/articles'
 import { loadTodayResult } from '../lib/content'
 import { milestoneFor } from '../lib/level'
-import { isoDate } from '../lib/vault'
+import { dueWords, isoDate } from '../lib/vault'
 import { useApp, useSyncTick } from '../state'
 
 // Last loaded list, so coming back to Today doesn't show a skeleton again.
@@ -18,6 +18,7 @@ export default function Today() {
   const { t, i18n } = useTranslation()
   const { profile, api } = useApp()
   const synced = useSyncTick()
+  const [due, setDue] = useState(0)
   const [read, setRead] = useState<string[]>([])
   const [savedLemmas, setSavedLemmas] = useState<Set<string>>(new Set())
   const ms = milestoneFor(profile!.level)
@@ -52,7 +53,10 @@ export default function Today() {
 
   useEffect(() => {
     void api.readsOn(isoDate(new Date())).then(setRead)
-    void api.listVault().then((v) => setSavedLemmas(new Set(v.map((w) => w.lemma))))
+    void api.listVault().then((v) => {
+      setSavedLemmas(new Set(v.map((w) => w.lemma)))
+      setDue(dueWords(v, isoDate(new Date())).length)
+    })
   }, [api, synced])
 
   const pct = total ? Math.round((read.length / total) * 100) : 0
@@ -73,6 +77,17 @@ export default function Today() {
       <p className="mt-2 text-sm text-ink/60">
         {ms.emoji} {t(`milestones.${ms.id}`)} · {t('today.progress', { read: read.length, total })}
       </p>
+
+      {due > 0 && (
+        <Link to="/review" className="mt-4 flex items-center gap-3 rounded-3xl bg-white p-4 shadow ring-2 ring-grape">
+          <span className="text-3xl">🧠</span>
+          <span className="flex-1">
+            <span className="block font-bold">{t('review.cta', { count: Math.min(due, 10) })}</span>
+            <span className="block text-sm text-ink/60">{t('review.ctaSub')}</span>
+          </span>
+          <span className="text-xl">→</span>
+        </Link>
+      )}
 
       {!loaded && (
         <ul className="mt-6 space-y-4" aria-busy="true" aria-label={t('today.loading')}>

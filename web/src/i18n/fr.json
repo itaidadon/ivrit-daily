@@ -270,5 +270,21 @@
     "failed": "Impossible de vérifier cet enregistrement. Réessayez.",
     "noMic": "Autorisez le micro pour vous entraîner à parler.",
     "open": "Répétez"
+  },
+  "review": {
+    "title": "Révision",
+    "progress": "Mot {{n}} sur {{total}}",
+    "meaning": "Sens",
+    "typeOrSay": "Tapez ou dites le mot en hébreu",
+    "say": "Le dire",
+    "check": "Vérifier",
+    "dontKnow": "Je ne sais plus",
+    "right": "Bravo !",
+    "answer": "Le mot était",
+    "done": "Vous avez retrouvé {{ok}} mots sur {{total}}",
+    "empty": "Rien à réviser aujourd’hui. Enregistrez des mots en lisant et ils reviendront ici.",
+    "back": "Retour à aujourd’hui",
+    "cta": "Réviser {{count}} mots",
+    "ctaSub": "2 minutes · dites-les ou tapez-les de mémoire"
   }
 }

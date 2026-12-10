@@ -270,5 +270,21 @@
     "failed": "Couldn’t check that recording. Try again.",
     "noMic": "Allow microphone access to practise speaking.",
     "open": "Say it back"
+  },
+  "review": {
+    "title": "Review",
+    "progress": "Word {{n}} of {{total}}",
+    "meaning": "Meaning",
+    "typeOrSay": "Type or say the Hebrew",
+    "say": "Say it",
+    "check": "Check",
+    "dontKnow": "I don’t remember",
+    "right": "You got it!",
+    "answer": "The word was",
+    "done": "You recalled {{ok}} of {{total}} words",
+    "empty": "No words to review today. Save words while you read and they’ll come back here.",
+    "back": "Back to today",
+    "cta": "Review {{count}} words",
+    "ctaSub": "2 minutes · say or type them from memory"
   }
 }

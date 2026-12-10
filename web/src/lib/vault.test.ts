@@ -13,18 +13,23 @@ describe('vault spacing', () => {
     let w = newWord(base, D)
     const seen: number[] = []
     for (let i = 0; i < 6; i++) {
-      w = applyEncounter(w, i % 2 ? 'crossword_solved' : 'seen', D)
+      w = applyEncounter(w, i % 2 ? 'crossword_solved' : 'recall_success', D)
       seen.push(w.intervalDays)
     }
     expect(seen).toEqual([2, 4, 7, 14, 30, 30])
     expect(w.status).toBe('known')
     expect(w.dueOn).toBe(addDays(D, 30))
   })
-  it('resets to 1 day on a lookup or a revealed crossword word', () => {
+  it('counts seeing a word in an article only as a light signal', () => {
+    const w: VaultWord = { ...newWord(base, D), successes: 2, intervalDays: 4, dueOn: '2026-12-11' }
+    expect(applyEncounter(w, 'seen', D)).toMatchObject({ successes: 2, intervalDays: 4, dueOn: '2026-12-11', timesSeen: 1 })
+  })
+  it('resets to 1 day on a lookup, a failed recall or a revealed crossword word', () => {
     let w: VaultWord = { ...newWord(base, D), successes: 3, intervalDays: 7, status: 'learning' }
     w = applyEncounter(w, 'lookup', D)
     expect(w).toMatchObject({ intervalDays: 1, successes: 3, status: 'learning' })
     expect(applyEncounter(w, 'crossword_revealed', D).intervalDays).toBe(1)
+    expect(applyEncounter({ ...w, intervalDays: 7 }, 'recall_fail', D).intervalDays).toBe(1)
   })
   it('lists due words most overdue first and skips known ones', () => {
     const a = { ...newWord(base, D), lemma: 'a', dueOn: '2026-12-05' }

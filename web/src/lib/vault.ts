@@ -3,7 +3,8 @@
 export const INTERVALS = [1, 2, 4, 7, 14, 30]
 
 export type WordStatus = 'new' | 'learning' | 'known'
-export type Encounter = 'seen' | 'lookup' | 'crossword_solved' | 'crossword_revealed'
+/** seen = met in an article without a lookup (light signal only); recall_* = the daily active-recall review. */
+export type Encounter = 'seen' | 'lookup' | 'crossword_solved' | 'crossword_revealed' | 'recall_success' | 'recall_fail'
 
 export interface VaultWord {
   lemma: string // lemma with nikud (stable key until lemma ids exist)
@@ -55,9 +56,11 @@ export function newWord(w: Omit<VaultWord, 'status' | 'successes' | 'intervalDay
 
 const nextInterval = (cur: number) => INTERVALS.find((i) => i > cur) ?? INTERVALS[INTERVALS.length - 1]
 
-/** Apply one encounter. Success moves up the 1-2-4-7-14-30 ladder; a lapse resets to 1 day. */
+/** Apply one encounter. Retrieval (recall review, crossword) moves up the 1-2-4-7-14-30 ladder; a lapse resets
+ * to 1 day. Merely seeing the word in an article is recognition, a light signal: counted, but no step up. */
 export function applyEncounter(w: VaultWord, kind: Encounter, today: string): VaultWord {
-  const success = kind === 'seen' || kind === 'crossword_solved'
+  if (kind === 'seen') return { ...w, timesSeen: w.timesSeen + 1 }
+  const success = kind === 'recall_success' || kind === 'crossword_solved'
   const successes = success ? w.successes + 1 : w.successes
   const intervalDays = success ? nextInterval(w.intervalDays) : 1
   const next = { ...w, successes, intervalDays, dueOn: addDays(today, intervalDays), timesSeen: w.timesSeen + 1 }

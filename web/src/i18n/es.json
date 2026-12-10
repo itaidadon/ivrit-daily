@@ -270,5 +270,21 @@
     "failed": "No pude comprobar esa grabación. Inténtalo de nuevo.",
     "noMic": "Permite el micrófono para practicar la pronunciación.",
     "open": "Repítelo"
+  },
+  "review": {
+    "title": "Repaso",
+    "progress": "Palabra {{n}} de {{total}}",
+    "meaning": "Significado",
+    "typeOrSay": "Escribe o di la palabra en hebreo",
+    "say": "Decirla",
+    "check": "Comprobar",
+    "dontKnow": "No me acuerdo",
+    "right": "¡Correcto!",
+    "answer": "La palabra era",
+    "done": "Recordaste {{ok}} de {{total}} palabras",
+    "empty": "Hoy no hay palabras para repasar. Guarda palabras al leer y volverán aquí.",
+    "back": "Volver a hoy",
+    "cta": "Repasar {{count}} palabras",
+    "ctaSub": "2 minutos · dilas o escríbelas de memoria"
   }
 }

@@ -7,6 +7,7 @@ import WordSheet from '../components/WordSheet'
 import FeedbackCard, { keyWords } from '../components/FeedbackCard'
 import ReaderTour from '../components/ReaderTour'
 import ShadowSheet from '../components/ShadowSheet'
+import { transcriber } from '../lib/stt'
 import { cachedArticle, loadArticle, loadToday } from '../lib/content'
 import { activeTokenAt, CATEGORY_STYLE, glossFor, sentenceAround } from '../lib/articles'
 import { tokenize } from '../lib/hebrew'
@@ -167,13 +168,7 @@ export default function Reader() {
     void el.play()
   }
 
-  const transcribe = api.client
-    ? async (blob: Blob) => {
-        const { data, error } = await api.client!.functions.invoke('stt', { body: blob, headers: { 'Content-Type': blob.type.split(';')[0] || 'audio/webm' } })
-        if (error) throw error
-        return (data as { text: string }).text
-      }
-    : null
+  const transcribe = transcriber(api.client)
 
   async function saveWord(idx: number) {
     const g = article!.glossary[idx]
