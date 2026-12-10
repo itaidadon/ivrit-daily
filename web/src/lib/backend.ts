@@ -59,9 +59,25 @@ export interface Backend {
   readDates(): Promise<string[]>
   levelEvents(): Promise<LevelEvent[]>
   addLevelEvent(e: LevelEvent): Promise<void>
+  /** Push device changes and pull other devices' changes (accounts only; no-op offline or in demo). */
+  sync?(): Promise<void>
 }
 
+/** One synced learner item (vault word, read mark or level event). */
+export interface SyncItem {
+  kind: 'vault' | 'read' | 'level'
+  key: string
+  data: unknown
+  deleted?: boolean
+  updated_at: string
+}
+
+/** Fired on window after a sync brought in changes from another device. */
+export const SYNCED_EVENT = 'ivrit:synced'
+
 export interface LevelEvent {
+  /** ISO time of the event; also its sync key (older events without it get one derived from their position). */
+  at?: string
   date: string
   articleId: string
   source: 'passive' | 'feedback'
@@ -96,10 +112,18 @@ const LS_PROFILE = 'ivrit.profile'
 const LS_VAULT = 'ivrit.vault'
 const LS_READS = 'ivrit.reads'
 const LS_LEVEL = 'ivrit.levelEvents'
+const LS_OUTBOX = 'ivrit.sync.outbox'
+const LS_LAST_PULL = 'ivrit.sync.lastPull'
+const LS_SYNC_OWNER = 'ivrit.sync.owner'
+/** Device-only learner data: cleared when another learner signs in on this device. */
+export const LEARNER_KEYS = [LS_VAULT, LS_READS, LS_LEVEL]
+const levelKey = (e: LevelEvent, i: number) => e.at ?? `${e.date}|${e.articleId}|${e.source}|${i}`
 
 export class LocalBackend implements Backend {
   readonly kind = 'local' as const
   readonly client = null
+  /** Called for every local change to learner data (the synced backend queues it for the server). */
+  onChange: ((item: SyncItem) => void) | null = null
   private listeners = new Set<(s: Session | null) => void>()
   private store: Storage
   constructor(store: Storage = localStorage) {
@@ -158,11 +182,14 @@ export class LocalBackend implements Backend {
     return this.json<VaultWord[]>(LS_VAULT, []).map((w) => ({ ...w, lemma: repairLemma(w.lemma, w.surface) }))
   }
   async putVaultWord(w: VaultWord) {
+    const word = { ...w, updatedAt: new Date().toISOString() }
     const all = (await this.listVault()).filter((x) => x.lemma !== w.lemma)
-    this.store.setItem(LS_VAULT, JSON.stringify([w, ...all]))
+    this.store.setItem(LS_VAULT, JSON.stringify([word, ...all]))
+    this.onChange?.({ kind: 'vault', key: word.lemma, data: word, updated_at: word.updatedAt })
   }
   async removeVaultWord(lemma: string) {
     this.store.setItem(LS_VAULT, JSON.stringify((await this.listVault()).filter((x) => x.lemma !== lemma)))
+    this.onChange?.({ kind: 'vault', key: lemma, data: { lemma }, deleted: true, updated_at: new Date().toISOString() })
   }
   async readsOn(date: string) {
     return this.json<Record<string, string[]>>(LS_READS, {})[date] ?? []
@@ -171,6 +198,7 @@ export class LocalBackend implements Backend {
     const all = this.json<Record<string, string[]>>(LS_READS, {})
     all[date] = [...new Set([...(all[date] ?? []), articleId])]
     this.store.setItem(LS_READS, JSON.stringify(all))
+    this.onChange?.({ kind: 'read', key: `${date}|${articleId}`, data: { date, articleId }, updated_at: new Date().toISOString() })
   }
   async readDates() {
     const all = this.json<Record<string, string[]>>(LS_READS, {})
@@ -180,7 +208,63 @@ export class LocalBackend implements Backend {
     return this.json<LevelEvent[]>(LS_LEVEL, [])
   }
   async addLevelEvent(e: LevelEvent) {
-    this.store.setItem(LS_LEVEL, JSON.stringify([...(await this.levelEvents()), e].slice(-500)))
+    const ev = { ...e, at: e.at ?? new Date().toISOString() }
+    this.store.setItem(LS_LEVEL, JSON.stringify([...(await this.levelEvents()), ev].slice(-500)))
+    this.onChange?.({ kind: 'level', key: ev.at, data: ev, updated_at: ev.at })
+  }
+
+  /** Every learner item on this device, as sync items (first sync of an account adopts them). */
+  async allItems(): Promise<SyncItem[]> {
+    const now = new Date().toISOString()
+    const vault = (await this.listVault()).map((w): SyncItem => ({ kind: 'vault', key: w.lemma, data: w, updated_at: w.updatedAt ?? now }))
+    const reads = Object.entries(this.json<Record<string, string[]>>(LS_READS, {})).flatMap(([date, ids]) =>
+      ids.map((articleId): SyncItem => ({ kind: 'read', key: `${date}|${articleId}`, data: { date, articleId }, updated_at: now })),
+    )
+    const levels = (await this.levelEvents()).map((e, i): SyncItem => ({ kind: 'level', key: levelKey(e, i), data: e, updated_at: e.at ?? now }))
+    return [...vault, ...reads, ...levels]
+  }
+
+  /** Merge items from the server; the newer copy of a vault word wins. Returns whether anything changed. */
+  applyRemote(items: SyncItem[]): boolean {
+    let changed = false
+    const vault = this.json<VaultWord[]>(LS_VAULT, [])
+    const byLemma = new Map(vault.map((w) => [w.lemma, w]))
+    const reads = this.json<Record<string, string[]>>(LS_READS, {})
+    const levels = this.json<LevelEvent[]>(LS_LEVEL, [])
+    const levelKeys = new Set(levels.map(levelKey))
+    for (const it of items) {
+      if (it.kind === 'vault') {
+        const local = byLemma.get(it.key)
+        if (local?.updatedAt && local.updatedAt >= it.updated_at) continue
+        if (it.deleted) {
+          if (local) (byLemma.delete(it.key), (changed = true))
+        } else {
+          byLemma.set(it.key, { ...(it.data as VaultWord), updatedAt: it.updated_at })
+          changed = true
+        }
+      } else if (it.kind === 'read') {
+        const { date, articleId } = it.data as { date: string; articleId: string }
+        if (!(reads[date] ?? []).includes(articleId)) {
+          reads[date] = [...(reads[date] ?? []), articleId]
+          changed = true
+        }
+      } else if (!levelKeys.has(it.key)) {
+        levels.push(it.data as LevelEvent)
+        levelKeys.add(it.key)
+        changed = true
+      }
+    }
+    if (changed) {
+      this.store.setItem(LS_VAULT, JSON.stringify([...byLemma.values()]))
+      this.store.setItem(LS_READS, JSON.stringify(reads))
+      levels.sort((a, b) => (a.at ?? a.date).localeCompare(b.at ?? b.date))
+      this.store.setItem(LS_LEVEL, JSON.stringify(levels.slice(-500)))
+    }
+    return changed
+  }
+
+  clearLearnerData() {
+    LEARNER_KEYS.forEach((k) => this.store.removeItem(k))
   }
   async deleteAllData() {
     Object.keys(this.store)
@@ -254,6 +338,85 @@ export class SupabaseBackend implements Backend {
   constructor(sb: SupabaseClient) {
     this.sb = sb
     this.client = sb
+    // Local-first: every change is saved on the device at once, queued, and pushed when online.
+    this.local.onChange = (item) => {
+      const box = this.outbox()
+      box[`${item.kind}:${item.key}`] = item
+      localStorage.setItem(LS_OUTBOX, JSON.stringify(box))
+      this.scheduleSync()
+    }
+    if (typeof window !== 'undefined') {
+      window.addEventListener('online', () => void this.sync())
+      document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && void this.sync())
+    }
+  }
+
+  private outbox(): Record<string, SyncItem> {
+    try {
+      return JSON.parse(localStorage.getItem(LS_OUTBOX) ?? '{}') as Record<string, SyncItem>
+    } catch {
+      return {}
+    }
+  }
+  private timer: ReturnType<typeof setTimeout> | null = null
+  private scheduleSync() {
+    if (this.timer) clearTimeout(this.timer)
+    this.timer = setTimeout(() => void this.sync(), 1500)
+  }
+  private running: Promise<void> | null = null
+  sync(): Promise<void> {
+    // one sync at a time; callers during a sync share it
+    this.running ??= this.doSync().finally(() => (this.running = null))
+    return this.running
+  }
+  private async doSync() {
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) return
+    const s = await this.getSession().catch(() => null)
+    if (s?.kind !== 'account') return
+    // Another learner used this device before: their device copy must not leak into this account.
+    const owner = localStorage.getItem(LS_SYNC_OWNER)
+    if (owner && owner !== s.learnerCode) {
+      this.local.clearLearnerData()
+      localStorage.removeItem(LS_OUTBOX)
+      localStorage.removeItem(LS_LAST_PULL)
+    }
+    if (owner !== s.learnerCode) {
+      // First sync of this account on this device: adopt what's here (e.g. words saved before signing in).
+      const box = this.outbox()
+      for (const it of await this.local.allItems()) box[`${it.kind}:${it.key}`] ??= it
+      localStorage.setItem(LS_OUTBOX, JSON.stringify(box))
+      localStorage.setItem(LS_SYNC_OWNER, s.learnerCode)
+    }
+    // push
+    const box = this.outbox()
+    const items = Object.values(box)
+    for (let i = 0; i < items.length; i += 200) {
+      const chunk = items.slice(i, i + 200)
+      const { error } = await this.sb.rpc('sync_learner_items', { items: chunk })
+      if (error) return // keep the outbox; try again later
+      const now = this.outbox()
+      for (const it of chunk) if (now[`${it.kind}:${it.key}`]?.updated_at === it.updated_at) delete now[`${it.kind}:${it.key}`]
+      localStorage.setItem(LS_OUTBOX, JSON.stringify(now))
+    }
+    // pull everything the server got since our last pull (server clock, so device clocks don't matter)
+    let since = localStorage.getItem(LS_LAST_PULL) ?? '1970-01-01T00:00:00Z'
+    let changed = false
+    for (;;) {
+      const { data, error } = await this.sb
+        .from('learner_items')
+        .select('kind, key, data, deleted, updated_at, synced_at')
+        .gt('synced_at', since)
+        .order('synced_at')
+        .limit(1000)
+      if (error || !data) break
+      const pending = this.outbox()
+      // a local change not yet pushed wins over what the server has
+      changed = this.local.applyRemote((data as (SyncItem & { synced_at: string })[]).filter((r) => !pending[`${r.kind}:${r.key}`])) || changed
+      if (data.length) since = (data[data.length - 1] as { synced_at: string }).synced_at
+      localStorage.setItem(LS_LAST_PULL, since)
+      if (data.length < 1000) break
+    }
+    if (changed && typeof window !== 'undefined') window.dispatchEvent(new Event(SYNCED_EVENT))
   }
 
   private async learnerCode(): Promise<string | null> {
@@ -307,8 +470,14 @@ export class SupabaseBackend implements Backend {
     return this.local.startDemo()
   }
   async signOut() {
+    await this.sync().catch(() => {})
     await this.sb.auth.signOut({ scope: 'global' })
     await this.local.signOut()
+    // The account's copy is on the server; the device copy goes with the session (unless changes couldn't be pushed yet).
+    if (!Object.keys(this.outbox()).length) {
+      this.local.clearLearnerData()
+      ;[LS_SYNC_OWNER, LS_LAST_PULL].forEach((k) => localStorage.removeItem(k))
+    }
   }
   private async isAccount() {
     return (await this.getSession())?.kind === 'account'
@@ -326,13 +495,12 @@ export class SupabaseBackend implements Backend {
   }
   async exportData() {
     if (!(await this.isAccount())) return this.local.exportData()
+    await this.sync().catch(() => {})
     const { data, error } = await this.sb.rpc('export_my_data')
     if (error) throw error
-    const device = (await this.local.exportData()) as Record<string, unknown>
-    return { ...(data as object), device: { vault: device.vault, reads: device.reads, levelEvents: device.levelEvents } }
+    return data
   }
-  // Until the pipeline writes articles and lemmas to Postgres (milestone 3), the vault and
-  // read marks for seed articles live on the device, also for signed-in learners.
+  // Learner data is local-first (works offline) and synced to learner_items when online.
   listVault() {
     return this.local.listVault()
   }

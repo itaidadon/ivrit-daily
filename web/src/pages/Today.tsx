@@ -6,7 +6,7 @@ import { CATEGORY_STYLE, type Article } from '../lib/articles'
 import { loadTodayResult } from '../lib/content'
 import { milestoneFor } from '../lib/level'
 import { isoDate } from '../lib/vault'
-import { useApp } from '../state'
+import { useApp, useSyncTick } from '../state'
 
 // Last loaded list, so coming back to Today doesn't show a skeleton again.
 // Each card gets its own colour, whatever the category (two news stories shouldn't both be blue).
@@ -17,6 +17,7 @@ let lastLoaded: { key: string; articles: Article[] } | null = null
 export default function Today() {
   const { t, i18n } = useTranslation()
   const { profile, api } = useApp()
+  const synced = useSyncTick()
   const [read, setRead] = useState<string[]>([])
   const [savedLemmas, setSavedLemmas] = useState<Set<string>>(new Set())
   const ms = milestoneFor(profile!.level)
@@ -52,7 +53,7 @@ export default function Today() {
   useEffect(() => {
     void api.readsOn(isoDate(new Date())).then(setRead)
     void api.listVault().then((v) => setSavedLemmas(new Set(v.map((w) => w.lemma))))
-  }, [api])
+  }, [api, synced])
 
   const pct = total ? Math.round((read.length / total) * 100) : 0
 

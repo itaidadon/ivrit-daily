@@ -26,6 +26,8 @@ export interface VaultWord {
   /** Crossword answer (headword in full spelling) and precise headword clue in the UI language. */
   answer?: string
   clue?: string
+  /** Last local change (ISO time), for syncing between devices: newer copy wins. */
+  updatedAt?: string
 }
 
 export function isoDate(d: Date): string {

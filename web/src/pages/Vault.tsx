@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { cachedArticle } from '../lib/content'
 import { stripNikud } from '../lib/hebrew'
 import { fastTrack, INTERVALS, isoDate, type VaultWord, type WordStatus } from '../lib/vault'
-import { useApp } from '../state'
+import { useApp, useSyncTick } from '../state'
 
 const FILTERS: (WordStatus | 'all')[] = ['all', 'new', 'learning', 'known']
 const STATUS_COLOR: Record<WordStatus, string> = { new: 'bg-pomegranate', learning: 'bg-sunset', known: 'bg-sea' }
@@ -11,6 +11,7 @@ const STATUS_COLOR: Record<WordStatus, string> = { new: 'bg-pomegranate', learni
 export default function Vault() {
   const { t } = useTranslation()
   const { api, profile } = useApp()
+  const synced = useSyncTick()
   const [words, setWords] = useState<VaultWord[]>([])
   const [loadedOnce, setLoadedOnce] = useState(false)
   const [filter, setFilter] = useState<(typeof FILTERS)[number]>('all')
@@ -22,7 +23,7 @@ export default function Vault() {
       setWords(w)
       setLoadedOnce(true)
     })
-  }, [api])
+  }, [api, synced])
 
   const shown = useMemo(() => {
     const query = stripNikud(q.trim().toLowerCase())

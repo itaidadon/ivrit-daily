@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { backend, type Backend, type Profile, type Session } from './lib/backend'
+import { backend, SYNCED_EVENT, type Backend, type Profile, type Session } from './lib/backend'
 
 interface AppState {
   ready: boolean
@@ -66,6 +66,7 @@ export function AppStateProvider({ children, api = backend() }: { children: Reac
     setProfileState(p)
     if (p) cacheProfile(p)
     setReady(true)
+    if (s?.kind === 'account') void api.sync?.()
   }, [api])
 
   useEffect(() => {
@@ -90,4 +91,15 @@ export function useApp() {
   const v = useContext(Ctx)
   if (!v) throw new Error('useApp outside provider')
   return v
+}
+
+/** Bumps when a sync brought in changes from another device, so pages can reload their learner data. */
+export function useSyncTick() {
+  const [n, setN] = useState(0)
+  useEffect(() => {
+    const on = () => setN((x) => x + 1)
+    window.addEventListener(SYNCED_EVENT, on)
+    return () => window.removeEventListener(SYNCED_EVENT, on)
+  }, [])
+  return n
 }

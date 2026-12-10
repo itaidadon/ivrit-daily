@@ -5,11 +5,12 @@ import VoicePicker from '../components/VoicePicker'
 import { MILESTONES, milestoneFor, milestoneProgress } from '../lib/level'
 import { streak } from '../lib/stats'
 import { isoDate } from '../lib/vault'
-import { useApp } from '../state'
+import { useApp, useSyncTick } from '../state'
 
 export default function Profile() {
   const { t, i18n } = useTranslation()
   const { profile, api, refresh, setProfile } = useApp()
+  const synced = useSyncTick()
   const [stats, setStats] = useState<{ streak: number; reads: number; words: number; known: number } | null>(null)
   const [confirm, setConfirm] = useState(0)
   const [typed, setTyped] = useState('')
@@ -25,7 +26,7 @@ export default function Profile() {
       const reads = (await Promise.all(dates.map((d) => api.readsOn(d)))).reduce((n, r) => n + r.length, 0)
       setStats({ streak: streak(dates, isoDate(new Date())), reads, words: vault.length, known: vault.filter((w) => w.status === 'known').length })
     })()
-  }, [api])
+  }, [api, synced])
 
   function set<K extends keyof ProfileT>(k: K, v: ProfileT[K]) {
     void setProfile({ ...p, [k]: v })
