@@ -197,9 +197,23 @@ Two tokens share a lemma only if they are forms of the same dictionary word with
 """ + FORM_RULE
 
 
+GLOSS_CHUNK = 90  # tokens per call: long articles (level 6+) overflowed one response
+
+
 def gloss(nikud_tokens: list[str]) -> Glossary:
-    numbered = "\n".join(f"{i}\t{t}" for i, t in enumerate(nikud_tokens))
-    return _parse(FAST_MODEL, GLOSS_SYSTEM, numbered, Glossary, effort="low")
+    """Annotate every token; long texts go in chunks, each with the whole text as context."""
+    if len(nikud_tokens) <= GLOSS_CHUNK:
+        numbered = "\n".join(f"{i}\t{t}" for i, t in enumerate(nikud_tokens))
+        return _parse(FAST_MODEL, GLOSS_SYSTEM, numbered, Glossary, effort="low")
+    context = " ".join(nikud_tokens)
+    out: list[TokenGloss] = []
+    for a in range(0, len(nikud_tokens), GLOSS_CHUNK):
+        b = min(a + GLOSS_CHUNK, len(nikud_tokens))
+        numbered = "\n".join(f"{i}\t{nikud_tokens[i]}" for i in range(a, b))
+        user = f"Whole text, for context only:\n{context}\n\nAnnotate ONLY tokens {a} to {b - 1}:\n{numbered}"
+        part = _parse(FAST_MODEL, GLOSS_SYSTEM, user, Glossary, effort="low")
+        out.extend(t for t in part.tokens if a <= t.i < b)
+    return Glossary(tokens=out)
 
 
 # ---------- 5. headwords (vault + crossword clues) ----------
