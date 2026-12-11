@@ -1,1 +1,1 @@
-{"note": "Commit a change to this file to start a pipeline run (approved by Itai 2026-12-09).", "requested": "2026-12-11T03:10Z", "args": "--date 2026-12-11 --no-audio"}
+{"note": "Commit a change to this file to start a pipeline run (approved by Itai 2026-12-09).", "requested": "2026-12-11T15:33Z", "args": "--add-voice dalit,itamar --levels 1.0,1.5,2.0,2.5 --date 2026-12-11"}
