@@ -131,7 +131,10 @@
     "nameTitle": "Comment doit-on vous appeler ?",
     "nameHint": "Un prénom ou un surnom, c'est parfait.",
     "namePlaceholder": "Votre surnom",
-    "startLevelName": "{{name}}, vous commencez au niveau {{level}} : {{milestone}}"
+    "startLevelName": "{{name}}, vous commencez au niveau {{level}} : {{milestone}}",
+    "pickOne": "Un seul choix",
+    "pickMany": "Plusieurs choix possibles",
+    "assessHowTo": "Pour chaque compétence, touchez la phrase qui vous ressemble le plus. Commencez par la lecture, puis l'oral et l'écrit."
   },
   "feedback": {
     "easy": "Trop facile",
@@ -242,7 +245,16 @@
     "tourTranslit": "Affichez la prononciation de chaque mot en lettres latines, juste sous l'hébreu. Pratique tant que l'alphabet est encore nouveau. Touchez à nouveau pour la masquer.",
     "listen": "Écoutez et lisez en même temps",
     "listenHint": "Les mots s'allument pendant la lecture. Touchez un mot pour son sens ; maintenez une phrase appuyée pour vous entraîner à la dire.",
-    "showPlayer": "Afficher le lecteur"
+    "showPlayer": "Afficher le lecteur",
+    "nikudOn": "Nikoud oui",
+    "nikudOff": "Nikoud non",
+    "print": "Imprimé",
+    "handwritten": "Manuscrit",
+    "latinOn": "Latin oui",
+    "latinOff": "Latin non",
+    "size0": "Petit",
+    "size1": "Moyen",
+    "size2": "Grand"
   },
   "pos": {
     "noun": "nom",

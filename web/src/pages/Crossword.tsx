@@ -246,7 +246,7 @@ export default function Crossword() {
               style={{ height: cellPx }}
               aria-current={active ? 'true' : undefined}
               data-cell={k}
-              className={`relative rounded-md text-xl font-bold transition ${glowing ? 'animate-solved-glow' : ''} ${active ? 'z-10 scale-110 bg-lemon ring-4 ring-sunset' : inSel ? 'bg-sky/40 ring-2 ring-sky' : good ? 'bg-green-200 ring-1 ring-green-500' : 'bg-white ring-1 ring-ink/15'} ${wrong ? 'text-pomegranate' : good ? 'text-green-800' : ''}`}
+              className={`relative rounded-md text-xl font-bold transition ${glowing ? 'animate-solved-glow' : ''} ${active ? 'z-10 scale-110 bg-lemon ring-4 ring-sky' : inSel ? 'bg-sky/40 ring-2 ring-sky' : good ? 'bg-green-200 ring-1 ring-green-500' : 'bg-white ring-1 ring-ink/15'} ${wrong ? 'text-pomegranate' : good ? 'text-green-800' : ''}`}
             >
               {numberAt.has(k) && <span className="absolute top-0 right-0.5 text-[9px] font-normal text-ink/50">{numberAt.get(k)}</span>}
               {e}

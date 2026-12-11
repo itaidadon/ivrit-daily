@@ -131,7 +131,10 @@
     "nameTitle": "¿Cómo te llamamos?",
     "nameHint": "Un nombre o un apodo es perfecto.",
     "namePlaceholder": "Tu apodo",
-    "startLevelName": "{{name}}, empiezas en el nivel {{level}}: {{milestone}}"
+    "startLevelName": "{{name}}, empiezas en el nivel {{level}}: {{milestone}}",
+    "pickOne": "Elige una",
+    "pickMany": "Elige todas las que quieras",
+    "assessHowTo": "Para cada habilidad, toca la frase que más se parezca a ti. Empieza por Lectura, luego Hablar y Escribir."
   },
   "feedback": {
     "easy": "Demasiado fácil",
@@ -242,7 +245,16 @@
     "tourTranslit": "Muestra cómo suena cada palabra en letras latinas, justo debajo del hebreo. Útil mientras el alfabeto aún es nuevo. Toca otra vez para ocultarla.",
     "listen": "Escucha y lee a la vez",
     "listenHint": "Las palabras se iluminan mientras se leen. Toca una palabra para ver su significado; mantén pulsada una frase para practicar cómo decirla.",
-    "showPlayer": "Mostrar el reproductor"
+    "showPlayer": "Mostrar el reproductor",
+    "nikudOn": "Nikud sí",
+    "nikudOff": "Nikud no",
+    "print": "Imprenta",
+    "handwritten": "Manuscrita",
+    "latinOn": "Latín sí",
+    "latinOff": "Latín no",
+    "size0": "Pequeño",
+    "size1": "Mediano",
+    "size2": "Grande"
   },
   "pos": {
     "noun": "sustantivo",

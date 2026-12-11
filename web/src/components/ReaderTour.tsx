@@ -8,13 +8,18 @@ export interface TourStep {
   text: string
 }
 
-/** Coach marks: one step at a time, a glowing red ring around the target and a card pointing at it.
+/** Coach marks: one step at a time, a glowing blue ring around the target and a card pointing at it.
  * The ring doesn't catch clicks, so the learner can try the highlighted control before moving on. */
-export default function ReaderTour({ steps, hidden, onDone }: { steps: TourStep[]; hidden?: boolean; onDone: () => void }) {
+export default function ReaderTour({ steps, hidden, onDone, onStep }: { steps: TourStep[]; hidden?: boolean; onDone: () => void; onStep?: (target: string | null) => void }) {
   const { t } = useTranslation()
   const [n, setN] = useState(0)
   const [rect, setRect] = useState<DOMRect | null>(null)
   const step = steps[n]
+  useEffect(() => {
+    onStep?.(step.target)
+    return () => onStep?.(null)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [step.target])
 
   useEffect(() => {
     document.querySelector(step.target)?.scrollIntoView?.({ block: 'center', behavior: 'smooth' })
@@ -40,7 +45,7 @@ export default function ReaderTour({ steps, hidden, onDone }: { steps: TourStep[
     <>
       <div
         aria-hidden
-        className="pointer-events-none fixed z-50 animate-tour-glow rounded-2xl border-[3px] border-red-500 transition-all duration-300"
+        className="pointer-events-none fixed z-50 animate-tour-glow rounded-2xl border-[3px] border-sky transition-all duration-300"
         style={{ left: rect.left - pad, top: rect.top - pad, width: rect.width + pad * 2, height: rect.height + pad * 2 }}
       />
       <motion.div

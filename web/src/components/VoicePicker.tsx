@@ -27,7 +27,7 @@ export default function VoicePicker({ value, onChange }: { value: VoicePref; onC
   return (
     <div role="radiogroup" className="grid grid-cols-2 gap-2">
       {(['dalit', 'itamar'] as const).map((v) => (
-        <button key={v} role="radio" aria-checked={value === v} onClick={() => pick(v)} className={`btn-ghost flex items-center justify-center gap-2 ${value === v ? 'ring-2 ring-sea' : ''}`}>
+        <button key={v} role="radio" aria-checked={value === v} onClick={() => pick(v)} className={`btn-ghost flex items-center justify-center gap-2 ${value === v ? 'selected' : ''}`}>
           <span>{v === 'dalit' ? '👩' : '👨'}</span>
           <span>{t(v === 'dalit' ? 'onboarding.voiceDalit' : 'onboarding.voiceItamar')}</span>
           <span aria-hidden className={`text-sm ${playing === v ? 'animate-pulse text-sea' : 'text-ink/40'}`}>

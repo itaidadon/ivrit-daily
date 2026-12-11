@@ -39,7 +39,11 @@ describe('first run', () => {
     expect(await screen.findByText(/come back in tomorrow's articles/)).toBeInTheDocument()
     fireEvent.click(screen.getByText("Let's find your level"))
     // self-assessment
-    fireEvent.change(await screen.findByLabelText('Reading'), { target: { value: '4' } })
+    // self-assessment: one statement per skill; Next stays off until all three are answered
+    fireEvent.click(await screen.findByText('I follow simple stories'))
+    expect(screen.getByText('Next')).toBeDisabled()
+    fireEvent.click(await screen.findByText('I can say simple phrases slowly'))
+    fireEvent.click(await screen.findByText("I'm learning to write the letters"))
     fireEvent.click(screen.getByText('Next'))
     // processing moment, then the mini reader: tap a word and save it
     expect(await screen.findByText(/picking your first story/)).toBeInTheDocument()

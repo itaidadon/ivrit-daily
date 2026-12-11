@@ -131,7 +131,10 @@
     "nameTitle": "How should we call you?",
     "nameHint": "A first name or nickname is perfect.",
     "namePlaceholder": "Your nickname",
-    "startLevelName": "{{name}}, you're starting at level {{level}}: {{milestone}}"
+    "startLevelName": "{{name}}, you're starting at level {{level}}: {{milestone}}",
+    "pickOne": "Pick one",
+    "pickMany": "Pick as many as you like",
+    "assessHowTo": "For each skill, tap the sentence that sounds most like you. Start with Reading, then Speaking and Writing."
   },
   "feedback": {
     "easy": "Too easy",
@@ -242,7 +245,16 @@
     "tourTranslit": "Show how each word sounds in Latin letters, right under the Hebrew. Handy while the alphabet is still new. Tap again to hide it.",
     "listen": "Listen and read along",
     "listenHint": "Words light up as they're read. Tap a word for its meaning; press and hold a sentence to practise saying it.",
-    "showPlayer": "Show the player"
+    "showPlayer": "Show the player",
+    "nikudOn": "Nikud on",
+    "nikudOff": "Nikud off",
+    "print": "Print",
+    "handwritten": "Handwritten",
+    "latinOn": "Latin on",
+    "latinOff": "Latin off",
+    "size0": "Small",
+    "size1": "Medium",
+    "size2": "Large"
   },
   "pos": {
     "noun": "noun",

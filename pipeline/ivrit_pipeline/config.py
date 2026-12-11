@@ -3,7 +3,7 @@ from __future__ import annotations
 
 WRITER_MODEL = "claude-sonnet-5-5"   # fact sheets + leveled writing (spec: Sonnet 5.5 class)
 FAST_MODEL = "claude-haiku-5-5"      # glosses (spec: Haiku 5.5 class)
-PROMPT_VERSION = "he-2026-12-10"
+PROMPT_VERSION = "he-2026-12-11"
 
 VOICES = {"dalit": "MEuFCMd6dNJqQaLoEa8r", "itamar": "l7Q9rbdCC6j3J5dNlOOg"}
 TTS_MODEL = "eleven_v3"
@@ -12,11 +12,12 @@ AUDIO_BUCKET = "audio"
 # Levels generated when no learner exists yet (beta bootstrap).
 DEFAULT_LEVELS = [2.0, 4.5, 7.0]
 # Always written (text only; voiced on demand) so new and demo learners get a version near their level.
-BASE_LEVELS = [1.5, 2.5, 3.5, 4.5, 6.0, 7.5]
+BASE_LEVELS = [1.0, 1.5, 2.5, 3.5, 4.5, 6.0, 7.5]
 
 # Spec "Milestones and what the articles look like" (whole level -> parameters).
 LEVEL_PARAMS = {
-    1: dict(words=(40, 60), sentence="4 to 6 words, present tense only", vocab="the 300 most common words plus international cognates"),
+    # Level 1 is a true beginner who is still learning to read (tested 2026-12-10: the old level 1 was too hard).
+    1: dict(words=(25, 40), sentence="3 to 5 words, present tense only, one idea per sentence", vocab="the 200 most common words plus international cognates (קפה, טלפון, פיצה)"),
     2: dict(words=(60, 90), sentence="up to 8 words, present and simple past", vocab="the 800 most common words"),
     3: dict(words=(90, 130), sentence="up to 10 words, past and future allowed", vocab="the 1,500 most common words"),
     4: dict(words=(130, 180), sentence="compound sentences allowed", vocab="the 2,500 most common words"),
@@ -27,8 +28,16 @@ LEVEL_PARAMS = {
 }
 
 
+# Level 1.5 is set by hand rather than averaged: still a beginner, a small step up from 1.0.
+HALF_LEVEL_OVERRIDES = {
+    1.5: dict(words=(35, 55), sentence="4 to 6 words, present tense (a simple past verb now and then)", vocab="the 400 most common words plus international cognates"),
+}
+
+
 def params_for(level: float) -> dict:
     """Parameters for a half level; x.5 levels sit midway between two rows."""
+    if level in HALF_LEVEL_OVERRIDES:
+        return dict(HALF_LEVEL_OVERRIDES[level])
     lo = LEVEL_PARAMS[int(level)]
     if level % 1 == 0 or int(level) == 8:
         return dict(lo)

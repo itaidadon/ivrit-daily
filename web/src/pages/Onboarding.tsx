@@ -14,6 +14,9 @@ import { useApp } from '../state'
 
 const PROCESSING_MS = 1500
 
+const SKILLS = ['reading', 'speaking', 'writing'] as const
+const SKILL_EMOJI = ['📖', '🗣️', '✍️']
+
 export default function Onboarding() {
   const { t, i18n } = useTranslation()
   const { session, profile, setProfile, api, nickname, setNickname } = useApp()
@@ -25,6 +28,8 @@ export default function Onboarding() {
   const [goal, setGoal] = useState<Goal | null>(null)
   const [pains, setPains] = useState<Pain[]>([])
   const [self, setSelf] = useState({ reading: 2, speaking: 2, writing: 1 })
+  const [skill, setSkill] = useState(0)
+  const [answered, setAnswered] = useState<Set<string>>(new Set())
   const [taps, setTaps] = useState<Set<number>>(new Set())
   const [answer, setAnswer] = useState<Feedback | null>(null)
   const [daily, setDaily] = useState<1 | 3 | 5>(3)
@@ -84,7 +89,7 @@ export default function Onboarding() {
   }
   const canShare = typeof navigator !== 'undefined' && typeof navigator.share === 'function'
 
-  const canNext = step === 'name' ? !!cleanNickname(name) : step === 'why' ? !!goal : step === 'try' ? !!answer : true
+  const canNext = step === 'name' ? !!cleanNickname(name) : step === 'why' ? !!goal : step === 'try' ? !!answer : step === 'self' ? answered.size === SKILLS.length : true
   // Screens after the name address the learner by it.
   const who = { name: nickname }
   function onNext() {
@@ -131,9 +136,10 @@ export default function Onboarding() {
           {step === 'why' && (
             <>
               <h1 className="text-3xl font-extrabold">{t('onboarding.whyTitle', who)}</h1>
+              <p className="-mt-2 text-xs font-semibold uppercase tracking-wide text-ink/50">{t('onboarding.pickOne')}</p>
               <div role="radiogroup" className="space-y-2">
                 {GOALS.map((g) => (
-                  <button key={g} role="radio" aria-checked={goal === g} onClick={() => setGoal(g)} className={`card flex w-full items-center gap-3 py-3 text-left font-semibold transition ${goal === g ? 'ring-2 ring-sunset' : ''}`}>
+                  <button key={g} role="radio" aria-checked={goal === g} onClick={() => setGoal(g)} className={`card flex w-full items-center gap-3 py-3 text-left font-semibold transition ${goal === g ? 'selected' : ''}`}>
                     <span className="text-2xl">{GOAL_EMOJI[g]}</span>
                     {t(`onboarding.goal.${g}`)}
                   </button>
@@ -146,11 +152,12 @@ export default function Onboarding() {
             <>
               <h1 className="text-3xl font-extrabold">{t('onboarding.painsTitle', who)}</h1>
               <p className="-mt-2 text-ink/70">{t('onboarding.painsHint')}</p>
+              <p className="-mt-2 text-xs font-semibold uppercase tracking-wide text-ink/50">{t('onboarding.pickMany')}</p>
               <div className="space-y-2">
                 {PAINS.map((p) => {
                   const on = pains.includes(p)
                   return (
-                    <button key={p} role="checkbox" aria-checked={on} onClick={() => setPains(on ? pains.filter((x) => x !== p) : [...pains, p])} className={`card flex w-full items-center gap-3 py-3 text-left font-semibold transition ${on ? 'ring-2 ring-sea' : ''}`}>
+                    <button key={p} role="checkbox" aria-checked={on} onClick={() => setPains(on ? pains.filter((x) => x !== p) : [...pains, p])} className={`card flex w-full items-center gap-3 py-3 text-left font-semibold transition ${on ? 'selected' : ''}`}>
                       <span className="text-2xl">{PAIN_EMOJI[p]}</span>
                       <span className="flex-1">{t(`onboarding.pain.${p}`)}</span>
                       <span aria-hidden className={`grid h-6 w-6 place-items-center rounded-md text-sm ${on ? 'bg-sea text-white' : 'ring-1 ring-ink/20'}`}>{on ? '✓' : ''}</span>
@@ -181,25 +188,36 @@ export default function Onboarding() {
           {step === 'self' && (
             <>
               <h1 className="text-3xl font-extrabold">{t('onboarding.assessTitle', who)}</h1>
-              <p className="text-ink/70">{t('onboarding.assessHint')}</p>
-              {(['reading', 'speaking', 'writing'] as const).map((k, i) => (
-                <label key={k} className="card block">
-                  <div className="flex items-center justify-between">
-                    <span className="font-bold">{t(`onboarding.${k}`)}</span>
-                    <span className="text-2xl">{['📖', '🗣️', '✍️'][i]}</span>
-                  </div>
-                  <input
-                    aria-label={t(`onboarding.${k}`)}
-                    type="range"
-                    min={1}
-                    max={8}
-                    value={self[k]}
-                    onChange={(e) => setSelf({ ...self, [k]: Number(e.target.value) })}
-                    className="mt-3 w-full accent-sunset"
-                  />
-                  <p className="mt-1 text-sm text-ink/70">{t(`onboarding.scale${k === 'reading' ? '' : k === 'speaking' ? 'Speaking' : 'Writing'}.${self[k]}`)}</p>
-                </label>
-              ))}
+              <p className="text-ink/70">{t('onboarding.assessHowTo')}</p>
+              <div role="tablist" className="flex gap-1 rounded-2xl bg-ink/5 p-1">
+                {SKILLS.map((k, i) => (
+                  <button key={k} role="tab" aria-selected={skill === i} onClick={() => setSkill(i)} className={`flex-1 rounded-xl px-2 py-2 text-sm font-semibold ${skill === i ? 'bg-white shadow' : 'text-ink/60'}`}>
+                    {SKILL_EMOJI[i]} {t(`onboarding.${k}`)} {answered.has(k) ? '✓' : ''}
+                  </button>
+                ))}
+              </div>
+              <p className="text-xs font-semibold uppercase tracking-wide text-ink/50">{t('onboarding.pickOne')}</p>
+              <div role="radiogroup" aria-label={t(`onboarding.${SKILLS[skill]}`)} className="flex flex-col gap-2">
+                {[1, 2, 3, 4, 5, 6, 7, 8].map((v) => {
+                  const k = SKILLS[skill]
+                  const on = answered.has(k) && self[k] === v
+                  return (
+                    <button
+                      key={v}
+                      role="radio"
+                      aria-checked={on}
+                      onClick={() => {
+                        setSelf({ ...self, [k]: v })
+                        setAnswered(new Set([...answered, k]))
+                        if (skill < SKILLS.length - 1) setTimeout(() => setSkill(skill + 1), 250)
+                      }}
+                      className={`rounded-full bg-white px-4 py-2.5 text-left text-sm font-semibold ring-1 ring-ink/10 transition ${on ? 'selected' : ''}`}
+                    >
+                      {t(`onboarding.scale${k === 'reading' ? '' : k === 'speaking' ? 'Speaking' : 'Writing'}.${v}`)}
+                    </button>
+                  )
+                })}
+              </div>
             </>
           )}
 
@@ -222,10 +240,12 @@ export default function Onboarding() {
               <h1 className="text-3xl font-extrabold">{t('onboarding.tryTitle', who)}</h1>
               <p className="-mt-2 text-ink/70">{t('onboarding.tryHint')}</p>
               <OnboardingDemo article={sample} voice={voice} onVoice={setVoice} tapped={taps} onTapped={setTaps} saved={saved} onSave={(w) => void saveWord(w)} />
-              <p className="font-bold">{t('onboarding.howWas')}</p>
+              <p className="font-bold">
+                {t('onboarding.howWas')} <span className="text-xs font-semibold uppercase tracking-wide text-ink/50">· {t('onboarding.pickOne')}</span>
+              </p>
               <div className="grid grid-cols-3 gap-2">
                 {(['easy', 'right', 'hard'] as const).map((f) => (
-                  <button key={f} onClick={() => setAnswer(f)} className={`btn-ghost text-sm ${answer === f ? 'ring-2 ring-sunset' : ''}`}>
+                  <button key={f} onClick={() => setAnswer(f)} className={`btn-ghost text-sm ${answer === f ? 'selected' : ''}`}>
                     {t(`feedback.${f}`)}
                   </button>
                 ))}
@@ -251,10 +271,12 @@ export default function Onboarding() {
                   </div>
                 </div>
               )}
-              <h2 className="text-xl font-extrabold">{t('onboarding.goalTitle')}</h2>
+              <h2 className="text-xl font-extrabold">
+                {t('onboarding.goalTitle')} <span className="text-xs font-semibold uppercase tracking-wide text-ink/50">· {t('onboarding.pickOne')}</span>
+              </h2>
               <div className="grid grid-cols-3 gap-2">
                 {([1, 3, 5] as const).map((g) => (
-                  <button key={g} onClick={() => setDaily(g)} className={`btn-ghost text-sm ${daily === g ? 'ring-2 ring-sunset' : ''}`}>
+                  <button key={g} onClick={() => setDaily(g)} className={`btn-ghost text-sm ${daily === g ? 'selected' : ''}`}>
                     {t('onboarding.goalArticles', { count: g })}
                   </button>
                 ))}

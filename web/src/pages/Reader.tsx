@@ -47,6 +47,16 @@ export default function Reader() {
 
   const [nikud, setNikud] = useState(p.nikudPref === 'auto' ? nikudDefaultFor(p.level) : p.nikudPref === 'on')
   const [size, setSize] = useState(1)
+  /** Show the vowel marks in blue for a moment after turning nikud on, and during the tour's nikud step. */
+  const [nikudBlue, setNikudBlue] = useState(false)
+  const [tourTarget, setTourTarget] = useState<string | null>(null)
+  const flashTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const flashNikud = () => {
+    setNikudBlue(true)
+    if (flashTimer.current) clearTimeout(flashTimer.current)
+    flashTimer.current = setTimeout(() => setNikudBlue(false), 3000)
+  }
+  useEffect(() => () => void (flashTimer.current && clearTimeout(flashTimer.current)), [])
   const canTranslit = translitAvailable(PACK_LANG, lang)
   const [translitOn, setTranslitOn] = useState(() => localStorage.getItem(TRANSLIT_KEY) === '1')
   const toggleTranslit = () => {
@@ -288,6 +298,7 @@ export default function Reader() {
         <ReaderTour
           hidden={sheet != null || !!shadow}
           onDone={closeGuide}
+          onStep={setTourTarget}
           steps={[
             { target: '[data-tour="nikud"]', text: t('reader.tourNikud') },
             { target: '[data-tour="script"]', text: t('reader.tourScript') },
@@ -302,22 +313,27 @@ export default function Reader() {
           ←
         </Link>
         <div className="flex-1" />
-        <button data-tour="nikud" className={`btn-ghost px-3 py-2 text-sm ${nikud ? 'ring-2 ring-sea' : ''}`} onClick={() => {
+        <button data-tour="nikud" className={`btn-ghost h-14 min-w-14 flex-col gap-0 px-2.5 py-1 ${nikud ? 'selected' : ''}`} onClick={() => {
           setNikud(!nikud)
+          if (!nikud) flashNikud()
           void setProfile({ ...p, nikudPref: !nikud ? 'on' : 'off' })
-        }} aria-pressed={nikud}>
-          {t('reader.nikud')}
+        }} aria-pressed={nikud} aria-label={t('reader.nikud')}>
+          <span lang="he" className="he he-print text-xl leading-none">{nikud ? 'אָ' : 'א'}</span>
+          <span className="text-[11px] leading-tight">{nikud ? t('reader.nikudOn') : t('reader.nikudOff')}</span>
         </button>
-        <button data-tour="script" className={`btn-ghost px-3 py-2 text-sm ${p.scriptPref === 'cursive' ? 'ring-2 ring-grape' : ''}`} onClick={() => void setProfile({ ...p, scriptPref: p.scriptPref === 'cursive' ? 'print' : 'cursive' })} aria-pressed={p.scriptPref === 'cursive'}>
-          ✍️ {t('reader.cursive')}
+        <button data-tour="script" className="btn-ghost h-14 min-w-14 flex-col gap-0 px-2.5 py-1" onClick={() => void setProfile({ ...p, scriptPref: p.scriptPref === 'cursive' ? 'print' : 'cursive' })} aria-pressed={p.scriptPref === 'cursive'} aria-label={t('reader.cursive')}>
+          <span lang="he" className={`he ${p.scriptPref === 'cursive' ? 'he-cursive' : 'he-print'} text-xl leading-none`}>אב</span>
+          <span className="text-[11px] leading-tight">{p.scriptPref === 'cursive' ? t('reader.handwritten') : t('reader.print')}</span>
         </button>
         {canTranslit && (
-          <button data-tour="translit" className={`btn-ghost px-3 py-2 text-sm ${translitOn ? 'ring-2 ring-joy' : ''}`} onClick={toggleTranslit} aria-pressed={translitOn} aria-label={t('reader.translit')}>
-            {t('reader.translitShort')}
+          <button data-tour="translit" className={`btn-ghost h-14 min-w-14 flex-col gap-0 px-2.5 py-1 ${translitOn ? 'selected' : ''}`} onClick={toggleTranslit} aria-pressed={translitOn} aria-label={t('reader.translit')}>
+            <span className="text-base font-bold leading-tight">abc</span>
+            <span className="text-[11px] leading-tight">{translitOn ? t('reader.latinOn') : t('reader.latinOff')}</span>
           </button>
         )}
-        <button data-tour="size" className="btn-ghost px-3 py-2 text-sm" onClick={() => setSize((size + 1) % SIZES.length)} aria-label={t('reader.fontSize')}>
-          A<span className="text-lg">A</span>
+        <button data-tour="size" className="btn-ghost h-14 min-w-14 flex-col gap-0 px-2.5 py-1" onClick={() => setSize((size + 1) % SIZES.length)} aria-label={t('reader.fontSize')}>
+          <span className={`font-bold leading-none ${['text-base', 'text-xl', 'text-2xl'][size]}`}>A</span>
+          <span className="text-[11px] leading-tight">{t(`reader.size${size}`)}</span>
         </button>
       </header>
 
@@ -325,7 +341,7 @@ export default function Reader() {
         <p className="mt-2 text-xs font-semibold uppercase tracking-wide text-ink/50">
           {st.emoji} {t(`today.cat.${article.category}`)} · {t('reader.level', { level: article.level.toFixed(1) })}
         </p>
-        <HebrewText as="h1" text={article.title} nikud={nikud} script={p.scriptPref} className={`mt-2 font-bold ${SIZES[size + 1] ?? 'text-5xl'}`} active={active} marked={marked} onTap={onTap} translit={romanize} onLongPress={onLongPress} />
+        <HebrewText as="h1" text={article.title} nikud={nikud} script={p.scriptPref} className={`mt-2 font-bold ${SIZES[size + 1] ?? 'text-5xl'}`} active={active} marked={marked} onTap={onTap} translit={romanize} onLongPress={onLongPress} nikudBlue={nikud && (nikudBlue || tourTarget === '[data-tour="nikud"]')} />
         <button className="mt-1 text-sm text-ink/60 underline" onClick={() => setShowTr(!showTr)}>
           {showTr ? article.titleTranslation[lang] : t('reader.translateTitle')}
         </button>
@@ -389,7 +405,7 @@ export default function Reader() {
           <p className="mt-3 text-xs text-white/60">{t('reader.listenHint')}</p>
         </section>
         {paragraphs.map((par) => (
-          <HebrewText key={par.offset} text={par.text} offset={par.offset} nikud={nikud} script={p.scriptPref} className={`mt-4 ${SIZES[size]}`} active={active} marked={marked} onTap={onTap} translit={romanize} onLongPress={onLongPress} />
+          <HebrewText key={par.offset} text={par.text} offset={par.offset} nikud={nikud} script={p.scriptPref} className={`mt-4 ${SIZES[size]}`} active={active} marked={marked} onTap={onTap} translit={romanize} onLongPress={onLongPress} nikudBlue={nikud && (nikudBlue || tourTarget === '[data-tour="nikud"]')} />
         ))}
         {article.sample && <p className="mt-4 rounded-2xl bg-lemon/30 p-3 text-sm">{t('reader.sampleNote')}</p>}
         {article.sources.length > 0 && (

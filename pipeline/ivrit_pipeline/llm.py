@@ -141,8 +141,16 @@ def write_version(sheet: FactSheet, category: str, level: float, outlets: list[s
             "Replace jargon with everyday words (not 'הסכמים קואליציוניים' but 'המפלגות חתמו על הסכם'; "
             "not 'ועדה לבחירת שופטים' but 'הקבוצה שבוחרת שופטים'). Proper names and numbers are fine."
         )
+    if level < 2:
+        req.append(
+            "BEGINNER (still learning to read): the reader knows very little Hebrew. Short, flat sentences: "
+            "subject, verb, object (\"דני גר בתל אביב.\" \"היום חם.\" \"יש גשם בצפון.\"). "
+            "Use patterns like יש / אין / זה / הוא / היא / אני אוהב. One main fact, at most two; skip background, quotes and numbers "
+            "(except a simple year or price). No construct chains (סמיכות) beyond very common ones (בית ספר), no relative clauses with ש, "
+            "no more than one prefix on a word, no idioms. Repeat the key words of the story 2 or 3 times. Title: 2 or 3 easy words."
+        )
     if category == "news" and outlets:
-        req.append("Credit these outlets in the text: " + ", ".join(outlets))
+        req.append("Credit these outlets in the text: " + ", ".join(outlets) + (" (at this level simply: \"לפי וואלה.\" as its own short sentence)" if level < 2 else ""))
     if due_words:
         req.append("If they fit naturally, use these review words: " + ", ".join(due_words))
     if feedback:

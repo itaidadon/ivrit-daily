@@ -18,7 +18,7 @@ export default function Language() {
               void api.startDemo()
             }}
             className={`card flex w-full items-center gap-4 text-left text-xl font-semibold transition hover:-translate-y-0.5 ${
-              i18n.resolvedLanguage === l.code ? 'ring-2 ring-sunset' : ''
+              i18n.resolvedLanguage === l.code ? 'selected' : ''
             }`}
           >
             <span className="text-3xl">{l.flag}</span>

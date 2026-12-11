@@ -17,12 +17,14 @@ interface Props {
   translit?: (idx: number, word: string) => string
   /** Press and hold a word (about half a second): e.g. practise saying its sentence. */
   onLongPress?: (idx: number) => void
+  /** Colour the vowel marks blue (letters stay ink), to show what the nikud switch changes. */
+  nikudBlue?: boolean
 }
 
 const HOLD_MS = 550
 
 /** Right-to-left Hebrew paragraph where every word is a tappable token. */
-export default function HebrewText({ text, nikud, script, marked, active, onTap, className = '', offset = 0, as = 'p', translit, onLongPress }: Props) {
+export default function HebrewText({ text, nikud, script, marked, active, onTap, className = '', offset = 0, as = 'p', translit, onLongPress, nikudBlue }: Props) {
   const hold = useRef<{ timer: ReturnType<typeof setTimeout> | null; fired: boolean; x: number; y: number }>({ timer: null, fired: false, x: 0, y: 0 })
   const cancel = () => {
     if (hold.current.timer) clearTimeout(hold.current.timer)
@@ -69,9 +71,18 @@ export default function HebrewText({ text, nikud, script, marked, active, onTap,
             onClick={() => tap(tk.idx, tk.word)}
             {...pressProps(tk.idx)}
             style={onLongPress ? { WebkitTouchCallout: 'none' } : undefined}
-            className={`${onLongPress ? 'select-none' : ''} rounded-md px-0.5 transition-colors ${isActive && !translit ? 'bg-lemon' : ''} ${isMarked ? 'bg-pomegranate/15 text-pomegranate underline decoration-2 underline-offset-8' : ''} hover:bg-sea/10`}
+            className={`${onLongPress ? 'select-none' : ''} rounded-md px-0.5 transition-colors ${isActive && !translit ? 'bg-lemon' : ''} ${isMarked ? 'bg-sky/15 text-sky underline decoration-2 underline-offset-8' : ''} hover:bg-sea/10`}
           >
-            {word}
+            {nikudBlue && word !== stripNikud(word) ? (
+              // two layers with identical letters: the bottom one (with nikud) in blue, the top one without nikud
+              // in ink, so only the vowel marks show blue; splitting marks from letters would break the shaping
+              <span className="relative inline-block">
+                <span className="text-sky">{word}</span>
+                <span aria-hidden className="absolute inset-0">{stripNikud(word)}</span>
+              </span>
+            ) : (
+              word
+            )}
           </button>
         )
         if (translit) {
