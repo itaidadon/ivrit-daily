@@ -23,15 +23,11 @@
     "email": "Email",
     "password": "Password (optional)",
     "magic": "Email me a sign-in link",
-    "withPassword": "Sign in with password",
     "sent": "Check your inbox: we sent you a sign-in link.",
     "demo": "Try it without an account",
     "demoNote": "Demo mode: progress stays on this device.",
     "error": "Something went wrong. Please try again.",
-    "passwordRequired": "Password (new? choose one, 6+ characters)",
-    "passwordGo": "Sign in or create account",
     "err": {
-      "wrong_password": "That password doesn't match this email. Check it and try again.",
       "confirm_required": "Your account was created but needs email confirmation, which isn't available yet. Please tell Itai.",
       "email_provider_disabled": "Email sign-in is switched off right now. Please tell Itai.",
       "weak_password": "Please choose a longer password (at least 6 characters).",
@@ -41,8 +37,20 @@
       "email_address_not_authorized": "We can't send email to that address yet. Please use a password instead.",
       "signup_disabled": "New accounts are switched off right now. Please tell Itai.",
       "offline": "You're offline. Connect to the internet and try again.",
-      "email_not_confirmed": "This account is waiting for email confirmation. Please tell Itai."
-    }
+      "email_not_confirmed": "This account is waiting for email confirmation. Please tell Itai.",
+      "invalid_credentials": "Email or password doesn't match. New here? Create an account below.",
+      "user_already_exists": "This email already has an account. Sign in instead."
+    },
+    "passwordNew": "Choose a password (6+ characters)",
+    "passwordPlain": "Password",
+    "repeat": "Repeat password",
+    "show": "Show",
+    "hide": "Hide",
+    "mismatch": "The passwords don't match.",
+    "create": "Create account",
+    "signIn": "Sign in",
+    "haveAccount": "Already have an account? Sign in",
+    "newHere": "New here? Create an account"
   },
   "onboarding": {
     "step": "Step {{n}} of {{total}}",

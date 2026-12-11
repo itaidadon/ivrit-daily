@@ -294,7 +294,7 @@ export default function Onboarding() {
               <h1 className="text-3xl font-extrabold">{t('onboarding.saveTitle', who)}</h1>
               <p className="-mt-2 text-ink/70">{t('onboarding.saveHint')}</p>
               <p className="text-sm text-ink/60">{t('auth.subtitle')}</p>
-              <AuthForm onBeforeSignIn={() => storePending(result())} />
+              <AuthForm initialMode="signup" onBeforeSignIn={() => storePending(result())} />
               <button className="py-2 text-ink/60 underline" onClick={() => void setProfile(result())}>
                 {t('onboarding.keepOnDevice')}
               </button>

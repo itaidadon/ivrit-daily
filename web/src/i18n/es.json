@@ -23,15 +23,11 @@
     "email": "Correo electrónico",
     "password": "Contraseña (opcional)",
     "magic": "Enviarme un enlace de acceso",
-    "withPassword": "Entrar con contraseña",
     "sent": "Revisa tu correo: te enviamos un enlace de acceso.",
     "demo": "Probar sin cuenta",
     "demoNote": "Modo demo: el progreso se queda en este dispositivo.",
     "error": "Algo salió mal. Inténtalo de nuevo.",
-    "passwordRequired": "Contraseña (¿nuevo? elige una, mínimo 6 caracteres)",
-    "passwordGo": "Entrar o crear cuenta",
     "err": {
-      "wrong_password": "Esa contraseña no coincide con este correo. Revísala e inténtalo de nuevo.",
       "confirm_required": "Tu cuenta se creó pero necesita confirmación por correo, que aún no está disponible. Avísale a Itai.",
       "email_provider_disabled": "El acceso por correo está desactivado ahora mismo. Avísale a Itai.",
       "weak_password": "Elige una contraseña más larga (mínimo 6 caracteres).",
@@ -41,8 +37,20 @@
       "email_address_not_authorized": "Aún no podemos enviar correos a esa dirección. Usa una contraseña.",
       "signup_disabled": "La creación de cuentas está desactivada ahora mismo. Avísale a Itai.",
       "offline": "No tienes conexión. Conéctate a internet e inténtalo de nuevo.",
-      "email_not_confirmed": "Esta cuenta espera la confirmación por correo. Avísale a Itai."
-    }
+      "email_not_confirmed": "Esta cuenta espera la confirmación por correo. Avísale a Itai.",
+      "invalid_credentials": "El correo o la contraseña no coinciden. ¿Eres nuevo? Crea una cuenta abajo.",
+      "user_already_exists": "Este correo ya tiene una cuenta. Entra en su lugar."
+    },
+    "passwordNew": "Elige una contraseña (mínimo 6 caracteres)",
+    "passwordPlain": "Contraseña",
+    "repeat": "Repite la contraseña",
+    "show": "Mostrar",
+    "hide": "Ocultar",
+    "mismatch": "Las contraseñas no coinciden.",
+    "create": "Crear cuenta",
+    "signIn": "Entrar",
+    "haveAccount": "¿Ya tienes cuenta? Entra",
+    "newHere": "¿Eres nuevo? Crea una cuenta"
   },
   "onboarding": {
     "step": "Paso {{n}} de {{total}}",

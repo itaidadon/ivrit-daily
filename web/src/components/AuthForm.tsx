@@ -9,7 +9,7 @@ const GOOGLE_ON = import.meta.env.VITE_GOOGLE_AUTH === "1";
 const MAGIC_ON = import.meta.env.VITE_MAGIC_LINK !== "0";
 
 // Supabase error codes we explain; anything else gets the generic message.
-const KNOWN = new Set(["wrong_password", "confirm_required", "email_provider_disabled", "weak_password", "email_address_invalid", "over_request_rate_limit", "over_email_send_rate_limit", "email_address_not_authorized", "signup_disabled", "email_not_confirmed"]);
+const KNOWN = new Set(["confirm_required", "email_provider_disabled", "weak_password", "email_address_invalid", "over_request_rate_limit", "over_email_send_rate_limit", "email_address_not_authorized", "signup_disabled", "email_not_confirmed", "invalid_credentials", "user_already_exists"]);
 export function authErrorKey(e: unknown) {
   const code = (e as { code?: string } | null)?.code;
   if (code && KNOWN.has(code)) return `auth.err.${code}`;
@@ -17,12 +17,19 @@ export function authErrorKey(e: unknown) {
   return "auth.error";
 }
 
+const FIELD = "w-full rounded-2xl bg-white px-4 py-3 ring-1 ring-ink/10 outline-none focus:ring-2 focus:ring-sea";
+
 /** Google + email sign-in (accounts builds only). onBeforeSignIn runs first, e.g. to keep onboarding answers on the device. */
-export default function AuthForm({ onBeforeSignIn }: { onBeforeSignIn?: () => void }) {
+export default function AuthForm({ onBeforeSignIn, initialMode = "signin" }: { onBeforeSignIn?: () => void; initialMode?: "signin" | "signup" }) {
   const { t } = useTranslation();
   const { api } = useApp();
+  const [mode, setMode] = useState(initialMode);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [repeat, setRepeat] = useState("");
+  const [show, setShow] = useState(false);
+  const signup = mode === "signup";
+  const mismatch = signup && repeat.length > 0 && repeat !== password;
   const [status, setStatus] = useState<"idle" | "busy" | "sent" | "error">(
     "idle",
   );
@@ -82,7 +89,10 @@ export default function AuthForm({ onBeforeSignIn }: { onBeforeSignIn?: () => vo
         className="space-y-3"
         onSubmit={(e) => {
           e.preventDefault();
-          if (password)
+          if (signup) {
+            if (password !== repeat) return;
+            void run(() => (onBeforeSignIn?.(), api.signUpWithPassword(email, password)));
+          } else if (password)
             void run(() => (onBeforeSignIn?.(), api.signInWithPassword(email, password)));
           else void run(() => (onBeforeSignIn?.(), api.signInWithMagicLink(email)), "sent");
         }}
@@ -90,22 +100,58 @@ export default function AuthForm({ onBeforeSignIn }: { onBeforeSignIn?: () => vo
         <input
           type="email"
           required
+          autoComplete="email"
           placeholder={t("auth.email")}
           value={email}
           onChange={(e) => setEmail(e.target.value)}
-          className="w-full rounded-2xl bg-white px-4 py-3 ring-1 ring-ink/10 outline-none focus:ring-2 focus:ring-sea"
+          className={FIELD}
         />
-        <input
-          type="password"
-          required={!MAGIC_ON}
-          minLength={MAGIC_ON ? undefined : 6}
-          placeholder={t(MAGIC_ON ? "auth.password" : "auth.passwordRequired")}
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          className="w-full rounded-2xl bg-white px-4 py-3 ring-1 ring-ink/10 outline-none focus:ring-2 focus:ring-sea"
-        />
-        <button className="btn-primary w-full" disabled={status === "busy"}>
-          {!MAGIC_ON ? t("auth.passwordGo") : password ? t("auth.withPassword") : t("auth.magic")}
+        <div className="relative">
+          <input
+            type={show ? "text" : "password"}
+            required={signup || !MAGIC_ON}
+            minLength={signup || !MAGIC_ON ? 6 : undefined}
+            autoComplete={signup ? "new-password" : "current-password"}
+            placeholder={t(signup ? "auth.passwordNew" : MAGIC_ON ? "auth.password" : "auth.passwordPlain")}
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            className={`${FIELD} pe-20`}
+          />
+          <button
+            type="button"
+            onClick={() => setShow((v) => !v)}
+            aria-pressed={show}
+            className="absolute inset-y-0 end-2 my-auto h-10 rounded-xl px-3 text-sm font-semibold text-sea"
+          >
+            {show ? t("auth.hide") : t("auth.show")}
+          </button>
+        </div>
+        {signup && (
+          <input
+            type={show ? "text" : "password"}
+            required
+            autoComplete="new-password"
+            placeholder={t("auth.repeat")}
+            value={repeat}
+            onChange={(e) => setRepeat(e.target.value)}
+            aria-invalid={mismatch}
+            className={`${FIELD} ${mismatch ? "ring-2 ring-pomegranate" : ""}`}
+          />
+        )}
+        {mismatch && <p className="text-sm text-pomegranate">{t("auth.mismatch")}</p>}
+        <button className="btn-primary w-full" disabled={status === "busy" || mismatch}>
+          {signup ? t("auth.create") : !MAGIC_ON || password ? t("auth.signIn") : t("auth.magic")}
+        </button>
+        <button
+          type="button"
+          className="w-full text-sm text-ink/60 underline"
+          onClick={() => {
+            setMode(signup ? "signin" : "signup");
+            setRepeat("");
+            setStatus("idle");
+          }}
+        >
+          {signup ? t("auth.haveAccount") : t("auth.newHere")}
         </button>
       </form>
       {status === "sent" && (

@@ -46,6 +46,7 @@ export interface Backend {
   signInWithGoogle(): Promise<void>
   signInWithMagicLink(email: string): Promise<void>
   signInWithPassword(email: string, password: string): Promise<void>
+  signUpWithPassword(email: string, password: string): Promise<void>
   startDemo(): Promise<Session>
   signOut(): Promise<void>
   loadProfile(): Promise<Profile | null>
@@ -159,6 +160,9 @@ export class LocalBackend implements Backend {
     this.unsupported()
   }
   async signInWithPassword() {
+    this.unsupported()
+  }
+  async signUpWithPassword() {
     this.unsupported()
   }
   async startDemo() {
@@ -470,12 +474,12 @@ export class SupabaseBackend implements Backend {
   }
   async signInWithPassword(email: string, password: string) {
     const { error } = await this.sb.auth.signInWithPassword({ email, password })
-    if (!error) return
-    if (error.code !== 'invalid_credentials') throw error
-    // First time with a password: create the account.
-    const { data, error: e2 } = await this.sb.auth.signUp({ email, password })
-    if (e2) throw e2.code === 'user_already_exists' ? Object.assign(new Error('wrong password'), { code: 'wrong_password' }) : e2
-    // No session means Supabase still wants the email confirmed (its default email can't reach testers).
+    if (error) throw error
+  }
+  async signUpWithPassword(email: string, password: string) {
+    const { data, error } = await this.sb.auth.signUp({ email, password })
+    if (error) throw error
+    // No session: Supabase wants the email confirmed first (or, with confirmation on, the email already has an account).
     if (!data.session) throw Object.assign(new Error('confirm email is on'), { code: 'confirm_required' })
   }
   startDemo() {
