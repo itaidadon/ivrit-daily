@@ -29,7 +29,19 @@
     "demoNote": "Demo mode: progress stays on this device.",
     "error": "Something went wrong. Please try again.",
     "passwordRequired": "Password (new? choose one, 6+ characters)",
-    "passwordGo": "Sign in or create account"
+    "passwordGo": "Sign in or create account",
+    "err": {
+      "wrong_password": "That password doesn't match this email. Check it and try again.",
+      "confirm_required": "Your account was created but needs email confirmation, which isn't available yet. Please tell Itai.",
+      "email_provider_disabled": "Email sign-in is switched off right now. Please tell Itai.",
+      "weak_password": "Please choose a longer password (at least 6 characters).",
+      "email_address_invalid": "That email address doesn't look right.",
+      "over_request_rate_limit": "Too many tries. Please wait a minute and try again.",
+      "over_email_send_rate_limit": "Too many emails sent. Please wait a bit and try again.",
+      "email_address_not_authorized": "We can't send email to that address yet. Please use a password instead.",
+      "signup_disabled": "New accounts are switched off right now. Please tell Itai.",
+      "offline": "You're offline. Connect to the internet and try again."
+    }
   },
   "onboarding": {
     "step": "Step {{n}} of {{total}}",

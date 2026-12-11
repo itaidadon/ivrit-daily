@@ -8,6 +8,15 @@ const GOOGLE_ON = import.meta.env.VITE_GOOGLE_AUTH === "1";
 // VITE_MAGIC_LINK=0 makes the password required (Supabase "Confirm email" is off for the beta).
 const MAGIC_ON = import.meta.env.VITE_MAGIC_LINK !== "0";
 
+// Supabase error codes we explain; anything else gets the generic message.
+const KNOWN = new Set(["wrong_password", "confirm_required", "email_provider_disabled", "weak_password", "email_address_invalid", "over_request_rate_limit", "over_email_send_rate_limit", "email_address_not_authorized", "signup_disabled"]);
+export function authErrorKey(e: unknown) {
+  const code = (e as { code?: string } | null)?.code;
+  if (code && KNOWN.has(code)) return `auth.err.${code}`;
+  if (typeof navigator !== "undefined" && !navigator.onLine) return "auth.err.offline";
+  return "auth.error";
+}
+
 /** Google + email sign-in (accounts builds only). onBeforeSignIn runs first, e.g. to keep onboarding answers on the device. */
 export default function AuthForm({ onBeforeSignIn }: { onBeforeSignIn?: () => void }) {
   const { t } = useTranslation();
@@ -17,6 +26,7 @@ export default function AuthForm({ onBeforeSignIn }: { onBeforeSignIn?: () => vo
   const [status, setStatus] = useState<"idle" | "busy" | "sent" | "error">(
     "idle",
   );
+  const [errKey, setErrKey] = useState("auth.error");
 
   async function run(
     fn: () => Promise<unknown>,
@@ -26,7 +36,8 @@ export default function AuthForm({ onBeforeSignIn }: { onBeforeSignIn?: () => vo
     try {
       await fn();
       setStatus(after);
-    } catch {
+    } catch (e) {
+      setErrKey(authErrorKey(e));
       setStatus("error");
     }
   }
@@ -104,7 +115,7 @@ export default function AuthForm({ onBeforeSignIn }: { onBeforeSignIn?: () => vo
       )}
       {status === "error" && (
         <p className="rounded-2xl bg-pomegranate/10 p-3 text-pomegranate">
-          {t("auth.error")}
+          {t(errKey)}
         </p>
       )}
     </>

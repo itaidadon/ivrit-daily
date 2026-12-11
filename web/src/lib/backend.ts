@@ -470,15 +470,13 @@ export class SupabaseBackend implements Backend {
   }
   async signInWithPassword(email: string, password: string) {
     const { error } = await this.sb.auth.signInWithPassword({ email, password })
-    if (error) {
-      // First time with a password: create the account.
-      if (error.message.toLowerCase().includes('invalid login')) {
-        const { error: e2 } = await this.sb.auth.signUp({ email, password })
-        if (e2) throw e2
-        return
-      }
-      throw error
-    }
+    if (!error) return
+    if (error.code !== 'invalid_credentials') throw error
+    // First time with a password: create the account.
+    const { data, error: e2 } = await this.sb.auth.signUp({ email, password })
+    if (e2) throw e2.code === 'user_already_exists' ? Object.assign(new Error('wrong password'), { code: 'wrong_password' }) : e2
+    // No session means Supabase still wants the email confirmed (its default email can't reach testers).
+    if (!data.session) throw Object.assign(new Error('confirm email is on'), { code: 'confirm_required' })
   }
   startDemo() {
     return this.local.startDemo()

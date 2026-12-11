@@ -29,7 +29,19 @@
     "demoNote": "Mode démo : la progression reste sur cet appareil.",
     "error": "Un problème est survenu. Veuillez réessayer.",
     "passwordRequired": "Mot de passe (nouveau ? choisissez-en un, 6 caractères min.)",
-    "passwordGo": "Se connecter ou créer un compte"
+    "passwordGo": "Se connecter ou créer un compte",
+    "err": {
+      "wrong_password": "Ce mot de passe ne correspond pas à cet e-mail. Vérifiez-le et réessayez.",
+      "confirm_required": "Votre compte a été créé mais doit être confirmé par e-mail, ce qui n'est pas encore possible. Prévenez Itai.",
+      "email_provider_disabled": "La connexion par e-mail est désactivée pour le moment. Prévenez Itai.",
+      "weak_password": "Choisissez un mot de passe plus long (6 caractères minimum).",
+      "email_address_invalid": "Cette adresse e-mail ne semble pas valide.",
+      "over_request_rate_limit": "Trop d'essais. Attendez une minute et réessayez.",
+      "over_email_send_rate_limit": "Trop d'e-mails envoyés. Attendez un peu et réessayez.",
+      "email_address_not_authorized": "Nous ne pouvons pas encore envoyer d'e-mail à cette adresse. Utilisez un mot de passe.",
+      "signup_disabled": "La création de comptes est désactivée pour le moment. Prévenez Itai.",
+      "offline": "Vous êtes hors ligne. Connectez-vous à Internet et réessayez."
+    }
   },
   "onboarding": {
     "step": "Étape {{n}} sur {{total}}",
