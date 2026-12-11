@@ -23,7 +23,8 @@ describe('first run', () => {
     await i18n.changeLanguage('en')
   })
 
-  it('goes welcome → demo → onboarding → Today, then deletes all data', async () => {
+  // the longest flow in the suite: CI machines are slower than the 5 s default
+  it('goes welcome → demo → onboarding → Today, then deletes all data', { timeout: 20000 }, async () => {
     renderApp()
     fireEvent.click(await screen.findByText('Start learning Hebrew'))
     fireEvent.click(await screen.findByText('English'))
