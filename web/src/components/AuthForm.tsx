@@ -9,7 +9,7 @@ const GOOGLE_ON = import.meta.env.VITE_GOOGLE_AUTH === "1";
 const MAGIC_ON = import.meta.env.VITE_MAGIC_LINK !== "0";
 
 // Supabase error codes we explain; anything else gets the generic message.
-const KNOWN = new Set(["wrong_password", "confirm_required", "email_provider_disabled", "weak_password", "email_address_invalid", "over_request_rate_limit", "over_email_send_rate_limit", "email_address_not_authorized", "signup_disabled"]);
+const KNOWN = new Set(["wrong_password", "confirm_required", "email_provider_disabled", "weak_password", "email_address_invalid", "over_request_rate_limit", "over_email_send_rate_limit", "email_address_not_authorized", "signup_disabled", "email_not_confirmed"]);
 export function authErrorKey(e: unknown) {
   const code = (e as { code?: string } | null)?.code;
   if (code && KNOWN.has(code)) return `auth.err.${code}`;

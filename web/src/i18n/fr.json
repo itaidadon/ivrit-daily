@@ -40,7 +40,8 @@
       "over_email_send_rate_limit": "Trop d'e-mails envoyés. Attendez un peu et réessayez.",
       "email_address_not_authorized": "Nous ne pouvons pas encore envoyer d'e-mail à cette adresse. Utilisez un mot de passe.",
       "signup_disabled": "La création de comptes est désactivée pour le moment. Prévenez Itai.",
-      "offline": "Vous êtes hors ligne. Connectez-vous à Internet et réessayez."
+      "offline": "Vous êtes hors ligne. Connectez-vous à Internet et réessayez.",
+      "email_not_confirmed": "Ce compte attend une confirmation par e-mail. Prévenez Itai."
     }
   },
   "onboarding": {
