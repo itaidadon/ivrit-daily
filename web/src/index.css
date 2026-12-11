@@ -10,7 +10,7 @@
   --color-cream: #fff8f0;
   --color-ink: #2a1e3b;
   --font-ui: "Rubik", system-ui, sans-serif;
-  --font-print: "Frank Ruhl Libre", "Noto Serif Hebrew", serif;
+  --font-print: "Rubik", "Noto Sans Hebrew", system-ui, sans-serif;
   --font-cursive: "Playpen Sans Hebrew", "Rubik", cursive;
   --animate-solved-glow: solved-glow 1.4s ease-out;
   --animate-tour-glow: tour-glow 1.6s ease-in-out infinite;
