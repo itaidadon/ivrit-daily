@@ -4,7 +4,7 @@
 // Itamar speak it with word timings for karaoke (voice rule: only voices with timings).
 import Anthropic from 'npm:@anthropic-ai/sdk'
 import { zodOutputFormat } from 'npm:@anthropic-ai/sdk/helpers/zod'
-import { z } from 'npm:zod@3'
+import { z } from 'npm:zod@4'
 
 const VOICES: Record<string, string> = { dalit: 'MEuFCMd6dNJqQaLoEa8r', itamar: 'l7Q9rbdCC6j3J5dNlOOg' }
 const MODEL = 'claude-haiku-5-5'
@@ -102,7 +102,9 @@ Deno.serve(async (req) => {
     turn = r.parsed_output
   } catch (e) {
     console.error('claude', String(e).slice(0, 300))
-    return json({ error: 'tutor unavailable' }, 502)
+    // Status and error type only (never the key), so a bad secret is visible to the app/tests.
+    const err = e as { status?: number; error?: { error?: { type?: string } } }
+    return json({ error: 'tutor unavailable', status: err.status ?? null, type: err.error?.error?.type ?? null, message: String(e).slice(0, 160) }, 502)
   }
   const voiced = await speak(voice, turn.reply_he)
   return json({ ...turn, audio: voiced?.audio ?? null, timings: voiced?.timings ?? [] })
