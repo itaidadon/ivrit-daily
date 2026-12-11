@@ -27,7 +27,9 @@
     "sent": "Consultez votre boîte mail : un lien de connexion vous attend.",
     "demo": "Essayer sans compte",
     "demoNote": "Mode démo : la progression reste sur cet appareil.",
-    "error": "Un problème est survenu. Veuillez réessayer."
+    "error": "Un problème est survenu. Veuillez réessayer.",
+    "passwordRequired": "Mot de passe (nouveau ? choisissez-en un, 6 caractères min.)",
+    "passwordGo": "Se connecter ou créer un compte"
   },
   "onboarding": {
     "step": "Étape {{n}} sur {{total}}",

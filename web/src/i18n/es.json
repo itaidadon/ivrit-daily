@@ -27,7 +27,9 @@
     "sent": "Revisa tu correo: te enviamos un enlace de acceso.",
     "demo": "Probar sin cuenta",
     "demoNote": "Modo demo: el progreso se queda en este dispositivo.",
-    "error": "Algo salió mal. Inténtalo de nuevo."
+    "error": "Algo salió mal. Inténtalo de nuevo.",
+    "passwordRequired": "Contraseña (¿nuevo? elige una, mínimo 6 caracteres)",
+    "passwordGo": "Entrar o crear cuenta"
   },
   "onboarding": {
     "step": "Paso {{n}} de {{total}}",

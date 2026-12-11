@@ -27,7 +27,9 @@
     "sent": "Check your inbox: we sent you a sign-in link.",
     "demo": "Try it without an account",
     "demoNote": "Demo mode: progress stays on this device.",
-    "error": "Something went wrong. Please try again."
+    "error": "Something went wrong. Please try again.",
+    "passwordRequired": "Password (new? choose one, 6+ characters)",
+    "passwordGo": "Sign in or create account"
   },
   "onboarding": {
     "step": "Step {{n}} of {{total}}",

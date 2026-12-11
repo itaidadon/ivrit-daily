@@ -4,6 +4,9 @@ import { useApp } from "../state";
 
 // Google sign-in shows only once the Google provider is enabled in Supabase Auth (set VITE_GOOGLE_AUTH=1).
 const GOOGLE_ON = import.meta.env.VITE_GOOGLE_AUTH === "1";
+// Email sign-in links need our own email sender (Supabase's default only reaches the team); until then
+// VITE_MAGIC_LINK=0 makes the password required (Supabase "Confirm email" is off for the beta).
+const MAGIC_ON = import.meta.env.VITE_MAGIC_LINK !== "0";
 
 /** Google + email sign-in (accounts builds only). onBeforeSignIn runs first, e.g. to keep onboarding answers on the device. */
 export default function AuthForm({ onBeforeSignIn }: { onBeforeSignIn?: () => void }) {
@@ -83,13 +86,15 @@ export default function AuthForm({ onBeforeSignIn }: { onBeforeSignIn?: () => vo
         />
         <input
           type="password"
-          placeholder={t("auth.password")}
+          required={!MAGIC_ON}
+          minLength={MAGIC_ON ? undefined : 6}
+          placeholder={t(MAGIC_ON ? "auth.password" : "auth.passwordRequired")}
           value={password}
           onChange={(e) => setPassword(e.target.value)}
           className="w-full rounded-2xl bg-white px-4 py-3 ring-1 ring-ink/10 outline-none focus:ring-2 focus:ring-sea"
         />
         <button className="btn-primary w-full" disabled={status === "busy"}>
-          {password ? t("auth.withPassword") : t("auth.magic")}
+          {!MAGIC_ON ? t("auth.passwordGo") : password ? t("auth.withPassword") : t("auth.magic")}
         </button>
       </form>
       {status === "sent" && (
