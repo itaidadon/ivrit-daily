@@ -122,7 +122,7 @@ Hebrew rules:
 - No nikud at all. Use standard full spelling (ktiv male) as in Israeli newspapers: אוכל not אכל, מאוד, בינתיים.
 - Natural, correct modern Hebrew; check gender and number agreement.
 - Separate every word and punctuation mark normally; no hyphens joining words, no Latin letters, no digits written as words of another language (digits are fine).
-- Name the sources in the text itself when it is news, at the learner's level, e.g. "לפי ynet" -> write outlet names in Hebrew: "לפי וואלה", "לפי ידיעות אחרונות", "לפי כאן", "לפי מעריב", "לפי ישראל היום", "לפי גלובס", "לפי טיימס אוף ישראל", "לפי ג'רוזלם פוסט".
+- Name the sources in the text itself when it is news, at the learner's level, e.g. "לפי ynet" -> write outlet names in Hebrew: "לפי וואלה", "לפי ידיעות אחרונות", "לפי כאן", "לפי מעריב", "לפי ישראל היום", "לפי גלובס", "לפי טיימס אוף ישראל", "לפי ג'רוזלם פוסט", Ynet -> "לפי וויינט" (never Latin letters).
 - Warm, clear, adult tone. Short paragraphs; separate paragraphs with a blank line."""
 
 
@@ -150,7 +150,7 @@ def write_version(sheet: FactSheet, category: str, level: float, outlets: list[s
             "no more than one prefix on a word, no idioms. Repeat the key words of the story 2 or 3 times. Title: 2 or 3 easy words."
         )
     if category == "news" and outlets:
-        req.append("Credit these outlets in the text: " + ", ".join(outlets) + (" (at this level simply: \"לפי וואלה.\" as its own short sentence)" if level < 2 else ""))
+        req.append("Credit these outlets in the text: " + ", ".join(outlets) + (" (at this level: ONE short last line naming them all, e.g. \"לפי וואלה ומעריב.\")" if level < 2 else ""))
     if due_words:
         req.append("If they fit naturally, use these review words: " + ", ".join(due_words))
     if feedback:
