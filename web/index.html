@@ -10,8 +10,9 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&family=Playpen+Sans+Hebrew:wght@400;600&display=swap" rel="stylesheet" />
   </head>
-  <body>
-    <div id="root"></div>
+  <body style="background:#fff8f0">
+    <!-- Splash until the app knows which screen to open (same as Splash.tsx), so launch never flashes other screens. -->
+    <div id="root"><div style="position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#fff8f0" aria-busy="true"><img src="/favicon.svg" width="72" height="72" alt="" style="border-radius:18px" /><div style="font:800 22px Rubik,system-ui,sans-serif;color:#2a1e3b">Ivrit Daily</div></div></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

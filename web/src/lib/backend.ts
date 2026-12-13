@@ -124,6 +124,7 @@ const LS_LEVEL = 'ivrit.levelEvents'
 const LS_OUTBOX = 'ivrit.sync.outbox'
 const LS_LAST_PULL = 'ivrit.sync.lastPull'
 const LS_SYNC_OWNER = 'ivrit.sync.owner'
+const LS_CODE_CACHE = 'ivrit.learnerCodeCache'
 /** Device-only learner data: cleared when another learner signs in on this device. */
 export const LEARNER_KEYS = [LS_VAULT, LS_READS, LS_LEVEL]
 const levelKey = (e: LevelEvent, i: number) => e.at ?? `${e.date}|${e.articleId}|${e.source}|${i}`
@@ -438,11 +439,22 @@ export class SupabaseBackend implements Backend {
   }
 
   private async learnerCode(): Promise<string | null> {
-    const { data } = await this.sb.auth.getSession()
+    const { data, error: authError } = await this.sb.auth.getSession()
+    // A failed token refresh (offline, slow network) is an error, not "signed out": the caller keeps the last session.
+    if (authError) throw authError
     if (!data.session) return null
+    // The learner code never changes for an auth user, so it is cached: app start needs no round trip.
+    const uid = data.session.user.id
+    try {
+      const c = JSON.parse(localStorage.getItem(LS_CODE_CACHE) ?? 'null') as { uid: string; code: string } | null
+      if (c?.uid === uid && c.code) return c.code
+    } catch {
+      /* bad cache: ask the server */
+    }
     // my_learner_code() is a security-definer function; the identity mapping table itself is not readable.
     const { data: code, error } = await this.sb.rpc('my_learner_code')
     if (error) throw error
+    if (code) localStorage.setItem(LS_CODE_CACHE, JSON.stringify({ uid, code }))
     return code as string
   }
 

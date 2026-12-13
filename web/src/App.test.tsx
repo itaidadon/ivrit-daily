@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { beforeEach, describe, expect, it } from 'vitest'
 import './i18n'
@@ -77,5 +77,38 @@ describe('first run', () => {
     await waitFor(() => expect(screen.getByText('Start learning Hebrew')).toBeInTheDocument())
     expect(localStorage.getItem('ivrit.profile')).toBeNull()
     expect(localStorage.getItem('ivrit.nickname')).toBeNull()
+  })
+})
+
+describe('app start', () => {
+  beforeEach(async () => {
+    cleanup()
+    localStorage.clear()
+    await i18n.changeLanguage('en')
+  })
+
+  it('opens a returning learner straight on Today, even when the session check fails', async () => {
+    const api = new LocalBackend(localStorage)
+    await api.startDemo()
+    const s = (await api.getSession())!
+    const profile = { learnerCode: s.learnerCode, uiLang: 'en', packId: 'he', level: 1.5, selfReading: 1, selfSpeaking: 1, selfWriting: 1, nikudPref: 'on', scriptPref: 'print', voicePref: 'dalit', speed: 1, dailyGoal: 3, reminderTime: null, timezone: 'UTC', onboarded: true } as const
+    localStorage.setItem('ivrit.sessionCache', JSON.stringify(s))
+    localStorage.setItem('ivrit.profileCache', JSON.stringify(profile))
+    // network down: the session check throws
+    api.getSession = () => Promise.reject(new Error('offline'))
+    render(
+      <MemoryRouter>
+        <AppStateProvider api={api}>
+          <App />
+        </AppStateProvider>
+      </MemoryRouter>,
+    )
+    // no splash, no welcome or onboarding on the way
+    expect(screen.queryByTestId('splash')).toBeNull()
+    expect(screen.queryByText('Start learning Hebrew')).toBeNull()
+    expect(await screen.findByText(/read today/)).toBeInTheDocument()
+    await new Promise((r) => setTimeout(r, 1500)) // the failed check (with retries) must not sign the learner out
+    expect(screen.queryByText('Start learning Hebrew')).toBeNull()
+    expect(screen.getByText(/read today/)).toBeInTheDocument()
   })
 })

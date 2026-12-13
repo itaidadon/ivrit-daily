@@ -12,11 +12,12 @@ import Crossword from './pages/Crossword'
 import Review from './pages/Review'
 import Talk from './pages/Talk'
 import TabBar from './components/TabBar'
+import Splash from './components/Splash'
 
 export default function App() {
   const { ready, session, profile } = useApp()
-  // Same colour as the app background, so opening the app doesn't flash a different screen.
-  if (!ready) return <div className="h-full bg-cream" aria-busy="true" />
+  // Same as the static splash in index.html, so opening the app goes splash -> the right screen.
+  if (!ready) return <Splash />
 
   if (!session) {
     return (

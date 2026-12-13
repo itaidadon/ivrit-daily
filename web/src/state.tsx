@@ -45,17 +45,45 @@ function cacheProfile(p: Profile) {
   }
 }
 
+// Last known session, so a slow or failed network check at app start never shows the signed-out screens.
+const SESSION_CACHE = 'ivrit.sessionCache'
+function cachedSession(): Session | null {
+  try {
+    return JSON.parse(localStorage.getItem(SESSION_CACHE) ?? 'null') as Session | null
+  } catch {
+    return null
+  }
+}
+function cacheSession(s: Session | null) {
+  try {
+    if (s) localStorage.setItem(SESSION_CACHE, JSON.stringify(s))
+    else localStorage.removeItem(SESSION_CACHE)
+  } catch {
+    /* only a fallback */
+  }
+}
+
+/** What a returning learner saw last time, so the app can open straight on it while the network check runs. */
+function startState() {
+  const s = cachedSession()
+  const p = s ? cachedProfile(s.learnerCode) : null
+  return s && p?.onboarded ? { session: s, profile: p } : null
+}
+
 export function AppStateProvider({ children, api = backend() }: { children: ReactNode; api?: Backend }) {
-  const [ready, setReady] = useState(false)
-  const [session, setSession] = useState<Session | null>(null)
-  const [profile, setProfileState] = useState<Profile | null>(null)
+  const [start] = useState(startState)
+  const [ready, setReady] = useState(start !== null)
+  const [session, setSession] = useState<Session | null>(start?.session ?? null)
+  const [profile, setProfileState] = useState<Profile | null>(start?.profile ?? null)
   const [nickname, setNicknameState] = useState(() => getNickname())
 
   const seq = useRef(0)
   const refresh = useCallback(async () => {
     // Several refreshes can overlap (app start + auth events); only the latest one may set state.
     const mine = ++seq.current
-    const s = await retry(() => api.getSession()).catch(() => null)
+    // Error (offline, token refresh failed) is not "signed out": keep the last known session.
+    let sessionFailed = false
+    const s = await retry(() => api.getSession()).catch(() => ((sessionFailed = true), cachedSession()))
     let p: Profile | null = null
     let failed = false
     if (s) {
@@ -86,7 +114,9 @@ export function AppStateProvider({ children, api = backend() }: { children: Reac
     }
     if (mine !== seq.current) return
     setNicknameState(nick)
-    setSession(s)
+    if (!sessionFailed) cacheSession(s)
+    // Same learner and same state as shown: keep the objects, so screens don't re-render or redirect.
+    setSession((cur) => (cur && s && cur.kind === s.kind && cur.learnerCode === s.learnerCode ? cur : s))
     setProfileState(p)
     if (p) cacheProfile(p)
     setReady(true)
