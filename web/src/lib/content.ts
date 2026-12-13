@@ -151,8 +151,13 @@ export async function headwordsFor(sb: SupabaseClient | null, lemmas: string[]):
   return out
 }
 
-/** Full article with glossary (and audio for the voice, generated on first use if missing). */
-export async function loadArticle(sb: SupabaseClient | null, id: string, voice: 'dalit' | 'itamar'): Promise<Article | undefined> {
+/** Loads an article's text and glossary into the cache (never generates audio), so opening it is instant. */
+export function prefetchArticle(sb: SupabaseClient | null, id: string) {
+  return loadArticle(sb, id, null).catch(() => undefined)
+}
+
+/** Full article with glossary (and audio for the voice, generated on first use if missing; voice null = text only). */
+export async function loadArticle(sb: SupabaseClient | null, id: string, voice: 'dalit' | 'itamar' | null): Promise<Article | undefined> {
   const a = cache.get(id)
   if (!sb || !id.startsWith('v-')) return a
   const vid = Number(id.slice(2))
@@ -169,7 +174,7 @@ export async function loadArticle(sb: SupabaseClient | null, id: string, voice: 
     art.headwords = buildHeadwords((toks ?? []) as unknown as TokenRow[])
     cache.set(id, art)
   }
-  if (!art.audio?.[voice]) {
+  if (voice && !art.audio?.[voice]) {
     const { data } = await sb.functions.invoke('voice', { body: { version_id: vid, voice } })
     if (data?.url) {
       art = { ...art, audio: { ...art.audio, [voice]: data } }

@@ -3,7 +3,8 @@ import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { CATEGORY_STYLE, type Article } from '../lib/articles'
-import { loadTodayResult } from '../lib/content'
+import { loadTodayResult, prefetchArticle } from '../lib/content'
+import { useCached } from '../lib/useCached'
 import { milestoneFor } from '../lib/level'
 import { dueWords, isoDate } from '../lib/vault'
 import { firstSeen, talkUnlocked } from '../lib/talk'
@@ -19,9 +20,15 @@ export default function Today() {
   const { t, i18n } = useTranslation()
   const { profile, api, nickname } = useApp()
   const synced = useSyncTick()
-  const [due, setDue] = useState(0)
-  const [read, setRead] = useState<string[]>([])
-  const [savedLemmas, setSavedLemmas] = useState<Set<string>>(new Set())
+  const today = isoDate(new Date())
+  // Learner data comes from the device store; cached per screen so coming back shows it at once.
+  const mine = useCached(`today:${today}`, async () => {
+    const [r, v] = await Promise.all([api.readsOn(today), api.listVault()])
+    return { read: r, lemmas: v.map((w) => w.lemma), due: dueWords(v, today).length }
+  }, [api, synced])
+  const read = mine?.read ?? []
+  const due = mine?.due ?? 0
+  const savedLemmas = new Set(mine?.lemmas ?? [])
   const ms = milestoneFor(profile!.level)
   const lang = (i18n.resolvedLanguage ?? 'en') as 'en' | 'fr' | 'es'
   const key = `${isoDate(new Date())}:${profile!.level}`
@@ -43,7 +50,10 @@ export default function Today() {
         if (!live) return
         if (!r.failed || attempt === 2) {
           lastLoaded = { key, articles: r.articles }
-          setLoaded(r.articles)
+          // Same list as shown: keep it, so a background reload doesn't redraw the cards.
+          setLoaded((cur) => (cur && JSON.stringify(cur.map((a) => a.id)) === JSON.stringify(r.articles.map((a) => a.id)) ? cur : r.articles))
+          // Warm each article's text and glossary, so opening one shows it at once.
+          for (const a of r.articles) void prefetchArticle(api.client, a.id)
           return
         }
         await new Promise((res) => setTimeout(res, 800 * (attempt + 1)))
@@ -52,15 +62,8 @@ export default function Today() {
     return () => {
       live = false
     }
-  }, [api, profile, key])
+  }, [api, profile?.level, key])
 
-  useEffect(() => {
-    void api.readsOn(isoDate(new Date())).then(setRead)
-    void api.listVault().then((v) => {
-      setSavedLemmas(new Set(v.map((w) => w.lemma)))
-      setDue(dueWords(v, isoDate(new Date())).length)
-    })
-  }, [api, synced])
 
   const pct = total ? Math.round((read.length / total) * 100) : 0
   const readToday = articles.filter((a) => read.includes(a.id)).length

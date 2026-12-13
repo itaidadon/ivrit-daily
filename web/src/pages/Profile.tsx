@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { Profile as ProfileT } from '../lib/backend'
 import VoicePicker from '../components/VoicePicker'
@@ -6,12 +6,17 @@ import { MILESTONES, milestoneFor, milestoneProgress } from '../lib/level'
 import { streak } from '../lib/stats'
 import { isoDate } from '../lib/vault'
 import { useApp, useSyncTick } from '../state'
+import { useCached } from '../lib/useCached'
 
 export default function Profile() {
   const { t, i18n } = useTranslation()
   const { profile, api, refresh, setProfile, nickname, setNickname } = useApp()
   const synced = useSyncTick()
-  const [stats, setStats] = useState<{ streak: number; reads: number; words: number; known: number } | null>(null)
+  const stats = useCached('profile:stats', async () => {
+    const [dates, vault] = await Promise.all([api.readDates(), api.listVault()])
+    const reads = (await Promise.all(dates.map((d) => api.readsOn(d)))).reduce((n, r) => n + r.length, 0)
+    return { streak: streak(dates, isoDate(new Date())), reads, words: vault.length, known: vault.filter((w) => w.status === 'known').length }
+  }, [api, synced])
   const [confirm, setConfirm] = useState(0)
   const [typed, setTyped] = useState('')
   const [busy, setBusy] = useState(false)
@@ -20,13 +25,6 @@ export default function Profile() {
   const next = MILESTONES[ms.n] // undefined at the top milestone
   const pct = Math.round(milestoneProgress(p.level) * 100)
 
-  useEffect(() => {
-    void (async () => {
-      const [dates, vault] = await Promise.all([api.readDates(), api.listVault()])
-      const reads = (await Promise.all(dates.map((d) => api.readsOn(d)))).reduce((n, r) => n + r.length, 0)
-      setStats({ streak: streak(dates, isoDate(new Date())), reads, words: vault.length, known: vault.filter((w) => w.status === 'known').length })
-    })()
-  }, [api, synced])
 
   function set<K extends keyof ProfileT>(k: K, v: ProfileT[K]) {
     void setProfile({ ...p, [k]: v })

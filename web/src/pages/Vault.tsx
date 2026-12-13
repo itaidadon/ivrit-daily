@@ -1,9 +1,12 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { cachedArticle } from '../lib/content'
 import { stripNikud } from '../lib/hebrew'
 import { fastTrack, INTERVALS, isoDate, type VaultWord, type WordStatus } from '../lib/vault'
 import { useApp, useSyncTick } from '../state'
+import { useCached } from '../lib/useCached'
+
+const NONE: VaultWord[] = []
 
 const FILTERS: (WordStatus | 'all')[] = ['all', 'new', 'learning', 'known']
 const STATUS_COLOR: Record<WordStatus, string> = { new: 'bg-pomegranate', learning: 'bg-sunset', known: 'bg-sea' }
@@ -12,18 +15,14 @@ export default function Vault() {
   const { t } = useTranslation()
   const { api, profile } = useApp()
   const synced = useSyncTick()
-  const [words, setWords] = useState<VaultWord[]>([])
-  const [loadedOnce, setLoadedOnce] = useState(false)
+  const [bump, setBump] = useState(0)
+  const cachedWords = useCached<VaultWord[]>('vault:words', () => api.listVault(), [api, synced, bump])
+  const words = cachedWords ?? NONE
+  const loadedOnce = cachedWords !== undefined
   const [filter, setFilter] = useState<(typeof FILTERS)[number]>('all')
   const [q, setQ] = useState('')
   const audio = useRef<HTMLAudioElement | null>(null)
 
-  useEffect(() => {
-    void api.listVault().then((w) => {
-      setWords(w)
-      setLoadedOnce(true)
-    })
-  }, [api, synced])
 
   const shown = useMemo(() => {
     const query = stripNikud(q.trim().toLowerCase())
@@ -54,7 +53,7 @@ export default function Vault() {
   async function update(w: VaultWord | null, lemma: string) {
     if (w) await api.putVaultWord(w)
     else await api.removeVaultWord(lemma)
-    setWords(await api.listVault())
+    setBump((n) => n + 1)
   }
 
   return (

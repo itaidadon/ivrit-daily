@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { clearPending, readPending } from './lib/onboarding'
+import { clearCached } from './lib/useCached'
 import { cleanNickname, getNickname, setNicknameLocal } from './lib/nickname'
 import { backend, SYNCED_EVENT, type Backend, type Profile, type Session } from './lib/backend'
 
@@ -78,6 +79,7 @@ export function AppStateProvider({ children, api = backend() }: { children: Reac
   const [nickname, setNicknameState] = useState(() => getNickname())
 
   const seq = useRef(0)
+  const lastCode = useRef<string | null>(start?.session.learnerCode ?? null)
   const refresh = useCallback(async () => {
     // Several refreshes can overlap (app start + auth events); only the latest one may set state.
     const mine = ++seq.current
@@ -115,9 +117,12 @@ export function AppStateProvider({ children, api = backend() }: { children: Reac
     if (mine !== seq.current) return
     setNicknameState(nick)
     if (!sessionFailed) cacheSession(s)
+    // Another learner (or signed out): screens must not show the previous learner's cached data.
+    if ((s?.learnerCode ?? null) !== lastCode.current) clearCached()
+    lastCode.current = s?.learnerCode ?? null
     // Same learner and same state as shown: keep the objects, so screens don't re-render or redirect.
     setSession((cur) => (cur && s && cur.kind === s.kind && cur.learnerCode === s.learnerCode ? cur : s))
-    setProfileState(p)
+    setProfileState((cur) => (cur && p && JSON.stringify(cur) === JSON.stringify(p) ? cur : p))
     if (p) cacheProfile(p)
     setReady(true)
     if (s?.kind === 'account') void api.sync?.()
