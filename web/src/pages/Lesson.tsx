@@ -114,7 +114,9 @@ function StepView({ step, lang, tr, player, solved, onSolved }: { step: AlephSte
               <figcaption className="mt-2 text-xs text-ink/50">{t('aleph.handwritten')}</figcaption>
             </figure>
           </div>
-          <h1 className="text-3xl font-extrabold">{step.name}</h1>
+          <h1 className="text-3xl font-extrabold">
+            {step.name} · <span className="text-sunset">{step.sound === '—' ? t('aleph.silent') : step.sound}</span>
+          </h1>
           <Syllables list={step.syllables} tr={tr} player={player} />
           {step.final && (
             <p className="rounded-2xl bg-white px-4 py-2 ring-1 ring-ink/10">
@@ -130,9 +132,15 @@ function StepView({ step, lang, tr, player, solved, onSolved }: { step: AlephSte
     case 'vowel':
       return (
         <>
-          <p className="text-xs font-semibold uppercase tracking-wide text-sea">{t('aleph.vowel')}</p>
+          <p className="text-xs font-semibold uppercase tracking-wide text-sea">{t(step.sign ? 'aleph.sign' : 'aleph.vowel')}</p>
           <h1 className="text-3xl font-extrabold">
-            {step.name} · <span className="text-sea">{step.sound}</span>
+            {step.name}
+            {step.sound !== '—' && (
+              <>
+                {' '}
+                · <span className="text-sea">{step.sound}</span>
+              </>
+            )}
           </h1>
           <Syllables list={step.syllables} tr={tr} player={player} big />
           {step.note && <p className="text-ink/70">{step.note[lang]}</p>}

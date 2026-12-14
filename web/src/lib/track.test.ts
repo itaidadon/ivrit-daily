@@ -20,15 +20,28 @@ const later = (min: number) => new Date(t0.getTime() + min * 60_000)
 const doneAll = (ids: string[]) => ids.reduce((s, id, i) => completeLesson(s, id, later(i + 1)), startTrack(t0))
 
 describe('Aleph lesson content', () => {
-  it('uses only letters met earlier in the track (or earlier in the same lesson)', () => {
+  it('uses only official lesson letters and vowel signs that were taught earlier', () => {
     const known = new Set<string>()
+    const marks = new Set<string>()
     const letters = (w: string) => [...stripNikud(w)].filter((c) => /[א-ת]/.test(c))
+    // Vowel points, dagesh and sheva; the shin/sin dot belongs to the letter itself.
+    const signs = (w: string) => [...w].filter((c) => /[\u05b0-\u05bc\u05c7]/.test(c))
     for (const l of ALEPH_LESSONS) {
+      // A lesson may use its own letters from the start; nothing else that wasn't taught before.
+      for (const c of (l.letters ?? []).flatMap(letters)) known.add(c)
       for (const st of l.steps) {
-        if (st.kind === 'meet') [st.letter, st.final ?? ''].flatMap(letters).forEach((c) => known.add(c))
-        else if (st.kind === 'vowel') letters(st.mark).forEach((c) => known.add(c))
+        if (st.kind === 'meet') {
+          for (const c of [st.letter, st.final ?? ''].flatMap(letters)) {
+            expect(known.has(c), `${l.id}: meets ${c}, which is not in this lesson's letters or an earlier one`).toBe(true)
+          }
+          expect(st.sound.length, `${l.id}: ${st.name} has no sound`).toBeGreaterThan(0)
+        }
+        if (st.kind === 'vowel') signs(st.mark).forEach((m) => marks.add(m))
         const words = st.kind === 'read' || st.kind === 'done' ? [st.word] : st.kind === 'pick' ? st.options : st.syllables
-        for (const w of words) for (const c of letters(w)) expect(known.has(c), `${l.id}: ${w} uses ${c} before it is taught`).toBe(true)
+        for (const w of words) {
+          for (const c of letters(w)) expect(known.has(c), `${l.id}: ${w} uses the letter ${c} before it is taught`).toBe(true)
+          for (const m of signs(w)) expect(marks.has(m), `${l.id}: ${w} uses the sign U+${m.charCodeAt(0).toString(16)} before it is taught`).toBe(true)
+        }
       }
     }
   })
@@ -64,7 +77,7 @@ describe('Aleph progress', () => {
     expect(nextLesson(s)?.id).toBe('L2')
     expect(canOpen(s, LETTER_LESSONS[0])).toBe(true)
     expect(trackProgress(s)).toBe(Math.round((1 / 27) * 100) / 100)
-    expect(lettersKnown(s)).toEqual(new Set(['ש', 'ל', 'מ', 'ם', 'ה']))
+    expect(lettersKnown(s)).toEqual(new Set(['ש', 'ל', 'ו', 'מ', 'ם', 'ה']))
     expect(completeLesson(s, 'L1', later(9))).toBe(s)
   })
 

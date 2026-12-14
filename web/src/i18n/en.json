@@ -451,6 +451,8 @@
     "allLessons": "All lessons",
     "noArticles": "Daily articles start at Level 1. Finish Aleph to unlock them.",
     "stepOf": "Step {{n}} of {{total}}",
-    "listen": "Listen"
+    "listen": "Listen",
+    "sign": "New sign",
+    "silent": "silent"
   }
 }

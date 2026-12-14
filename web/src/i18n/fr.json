@@ -451,6 +451,8 @@
     "allLessons": "Toutes les leçons",
     "noArticles": "Les articles du jour commencent au niveau 1. Terminez Aleph pour les débloquer.",
     "stepOf": "Étape {{n}} sur {{total}}",
-    "listen": "Écouter"
+    "listen": "Écouter",
+    "sign": "Nouveau signe",
+    "silent": "muette"
   }
 }
