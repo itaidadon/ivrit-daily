@@ -453,6 +453,27 @@
     "stepOf": "Step {{n}} of {{total}}",
     "listen": "Listen",
     "sign": "New sign",
-    "silent": "silent"
+    "silent": "silent",
+    "write": "Write it",
+    "writeTitle": "Write {{name}} by hand",
+    "practice": "Practice",
+    "hearSound": "Which letter says \"{{sound}}\"?",
+    "hearName": "Which one is {{name}}?",
+    "matchTitle": "What does it mean?",
+    "buildTitle": "Build \"{{sound}}\" ({{meaning}})",
+    "trace": {
+      "watch": "Watch how it is written",
+      "guide": "Trace it: start at the dot, follow the arrow ({{n}} of {{total}})",
+      "faint": "Again, with a fainter guide ({{n}} of {{total}})",
+      "memory": "Now from memory ({{n}} of {{total}})",
+      "great": "Beautiful handwriting!",
+      "direction": "Other way round: start at the dot.",
+      "order": "Start with stroke {{n}}.",
+      "off": "Stay close to the letter and try again.",
+      "again": "Show me again",
+      "label": "Writing pad"
+    },
+    "moreWords_one": "+ 1 more word",
+    "moreWords_other": "+ {{count}} more words"
   }
 }

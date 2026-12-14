@@ -453,6 +453,27 @@
     "stepOf": "Paso {{n}} de {{total}}",
     "listen": "Escuchar",
     "sign": "Signo nuevo",
-    "silent": "muda"
+    "silent": "muda",
+    "write": "Escríbela",
+    "writeTitle": "Escribe {{name}} a mano",
+    "practice": "Práctica",
+    "hearSound": "¿Qué letra suena \"{{sound}}\"?",
+    "hearName": "¿Cuál es {{name}}?",
+    "matchTitle": "¿Qué significa?",
+    "buildTitle": "Forma \"{{sound}}\" ({{meaning}})",
+    "trace": {
+      "watch": "Mira cómo se escribe",
+      "guide": "Repásala: empieza en el punto y sigue la flecha ({{n}} de {{total}})",
+      "faint": "Otra vez, con una guía más suave ({{n}} de {{total}})",
+      "memory": "Ahora de memoria ({{n}} de {{total}})",
+      "great": "¡Qué buena letra!",
+      "direction": "Al revés: empieza en el punto.",
+      "order": "Empieza por el trazo {{n}}.",
+      "off": "Mantente cerca de la letra e inténtalo otra vez.",
+      "again": "Muéstramelo otra vez",
+      "label": "Zona de escritura"
+    },
+    "moreWords_one": "+ 1 palabra más",
+    "moreWords_other": "+ {{count}} palabras más"
   }
 }

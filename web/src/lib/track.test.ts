@@ -37,11 +37,16 @@ describe('Aleph lesson content', () => {
           expect(st.sound.length, `${l.id}: ${st.name} has no sound`).toBeGreaterThan(0)
         }
         if (st.kind === 'vowel') signs(st.mark).forEach((m) => marks.add(m))
-        const words = st.kind === 'read' || st.kind === 'done' ? [st.word] : st.kind === 'pick' ? st.options : st.syllables
+        const words = st.kind === 'read' || st.kind === 'done' ? [st.word] : st.kind === 'pick' ? st.options : st.kind === 'meet' || st.kind === 'vowel' ? st.syllables : []
         for (const w of words) {
           for (const c of letters(w)) expect(known.has(c), `${l.id}: ${w} uses the letter ${c} before it is taught`).toBe(true)
           for (const m of signs(w)) expect(marks.has(m), `${l.id}: ${w} uses the sign U+${m.charCodeAt(0).toString(16)} before it is taught`).toBe(true)
         }
+      }
+      // The optional extra words may use everything taught by the end of the lesson.
+      for (const { word } of l.bonus ?? []) {
+        for (const c of letters(word)) expect(known.has(c), `${l.id} bonus: ${word} uses the letter ${c}`).toBe(true)
+        for (const m of signs(word)) expect(marks.has(m), `${l.id} bonus: ${word} uses the sign U+${m.charCodeAt(0).toString(16)}`).toBe(true)
       }
     }
   })

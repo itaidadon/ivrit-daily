@@ -60,18 +60,21 @@ const reversed = (s: Stroke) => [...s].reverse()
 const isDot = (s: Stroke) => length(s) < 8
 
 /** Judge one drawn stroke against the letter's strokes, given how many were already drawn right. */
-export function checkStroke(model: Stroke[], doneCount: number, drawn: Stroke): StrokeResult {
+export function checkStroke(model: Stroke[], doneCount: number, drawn: Stroke, tol = TOLERANCE): StrokeResult {
   const want = model[doneCount]
   if (!want || drawn.length === 0) return 'off'
   if (isDot(want)) {
     const c = want[0]
-    if (drawn.every((p) => dist(p, c) <= TOLERANCE)) return 'ok'
+    if (drawn.every((p) => dist(p, c) <= tol)) return 'ok'
   } else {
-    if (strokeDistance(drawn, want) <= TOLERANCE) return 'ok'
-    if (strokeDistance(drawn, reversed(want)) <= TOLERANCE) return 'direction'
+    // Short strokes can sit within the tolerance both ways round: the closer way decides.
+    const fwd = strokeDistance(drawn, want)
+    const back = strokeDistance(drawn, reversed(want))
+    if (fwd <= tol && fwd <= back) return 'ok'
+    if (back <= tol) return 'direction'
   }
   const later = model.slice(doneCount + 1)
-  if (later.some((s) => strokeDistance(drawn, s) <= TOLERANCE || strokeDistance(drawn, reversed(s)) <= TOLERANCE)) return 'order'
+  if (later.some((s) => strokeDistance(drawn, s) <= tol || strokeDistance(drawn, reversed(s)) <= tol)) return 'order'
   return 'off'
 }
 
@@ -83,5 +86,22 @@ export function strokeStart(s: Stroke): { at: Point; angle: number } {
   return { at: a, angle: (Math.atan2(b.y - a.y, b.x - a.x) * 180) / Math.PI }
 }
 
-/** SVG path for a stroke, for drawing the guide and animating the pen. */
-export const strokePath = (s: Stroke) => s.map((p, i) => `${i ? 'L' : 'M'}${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(' ')
+const f = (n: number) => n.toFixed(1)
+
+/** SVG path for a stroke, for drawing the guide and animating the pen: a smooth curve through its points
+ *  (Catmull-Rom as cubic Béziers), so the guide looks handwritten rather than angular. */
+export function strokePath(s: Stroke): string {
+  if (s.length < 3) return s.map((p, i) => `${i ? 'L' : 'M'}${f(p.x)} ${f(p.y)}`).join(' ')
+  let d = `M${f(s[0].x)} ${f(s[0].y)}`
+  for (let i = 0; i < s.length - 1; i++) {
+    const p0 = s[Math.max(0, i - 1)]
+    const p1 = s[i]
+    const p2 = s[i + 1]
+    const p3 = s[Math.min(s.length - 1, i + 2)]
+    d += ` C${f(p1.x + (p2.x - p0.x) / 6)} ${f(p1.y + (p2.y - p0.y) / 6)} ${f(p2.x - (p3.x - p1.x) / 6)} ${f(p2.y - (p3.y - p1.y) / 6)} ${f(p2.x)} ${f(p2.y)}`
+  }
+  return d
+}
+
+/** Straight segments, for the learner's own ink (many close points, no smoothing needed). */
+export const inkPath = (s: Stroke) => s.map((p, i) => `${i ? 'L' : 'M'}${f(p.x)} ${f(p.y)}`).join(' ')

@@ -1,5 +1,5 @@
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
 import type { AlephStep, Gloss } from '../content/aleph'
@@ -9,6 +9,8 @@ import { useTrack } from '../lib/useTrack'
 import { isoDate } from '../lib/vault'
 import { useApp } from '../state'
 import { useAlephPlayer } from '../lib/alephPlayer'
+import { planBonus, planLesson, shuffle } from '../lib/lessonPlan'
+import TraceLetter from '../components/TraceLetter'
 
 type Player = ReturnType<typeof useAlephPlayer>
 
@@ -27,12 +29,14 @@ export default function Lesson() {
   const [solved, setSolved] = useState(false)
   const lang = (i18n.resolvedLanguage ?? 'en') as Lang
   const lesson = lessonById(id)
+  const [extra, setExtra] = useState(false)
+  const steps = useMemo(() => (lesson ? [...planLesson(lesson), ...(extra ? planBonus(lesson) : [])] : []), [lesson, extra])
+  const onSolved = useCallback(() => setSolved(true), [])
 
   if (track === undefined) return null
   if (!track || !lesson || !canOpen(track, lesson)) return <Navigate to="/today" replace />
   const state = track
 
-  const steps = lesson.steps
   const step = steps[at]
   const last = at === steps.length - 1
   // Phrases are transliterated word by word; a stress hint belongs to the first word.
@@ -41,7 +45,7 @@ export default function Lesson() {
       .split(/\s+/)
       .map((w, i) => transliterate('he', w, lang, i === 0 ? hint : undefined))
       .join(' ')
-  const needsAnswer = step.kind === 'pick' && !solved
+  const needsAnswer = ['pick', 'write', 'hear', 'match', 'build'].includes(step.kind) && !solved
 
   async function finish() {
     await saveTrack(completeLesson(state, lesson!.id, new Date()))
@@ -71,14 +75,28 @@ export default function Lesson() {
 
       <AnimatePresence mode="wait">
         <motion.div key={at} initial={reduce ? false : { opacity: 0, x: 30 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -30 }} className="flex flex-1 flex-col items-center justify-center gap-5 py-6 text-center">
-          <StepView step={step} lang={lang} tr={tr} player={player} onSolved={() => setSolved(true)} solved={solved} />
+          <StepView step={step} lang={lang} tr={tr} player={player} onSolved={onSolved} solved={solved} />
         </motion.div>
       </AnimatePresence>
 
       {last ? (
-        <button className="btn bg-joy py-4 text-white shadow-lg" onClick={() => void finish()}>
-          {t('aleph.finish')}
-        </button>
+        <div className="grid gap-3">
+          {!extra && lesson.bonus?.length ? (
+            <button
+              className="btn-ghost py-3"
+              onClick={() => {
+                setExtra(true)
+                setSolved(false)
+                setAt((i) => i + 1)
+              }}
+            >
+              {t('aleph.moreWords', { count: lesson.bonus.length })}
+            </button>
+          ) : null}
+          <button className="btn bg-joy py-4 text-white shadow-lg" disabled={needsAnswer} onClick={() => void finish()}>
+            {t('aleph.finish')}
+          </button>
+        </div>
       ) : (
         <button className="btn-primary py-4" disabled={needsAnswer} onClick={next}>
           {t('aleph.next')}
@@ -88,12 +106,81 @@ export default function Lesson() {
   )
 }
 
+function Choices<T>({ options, answer, solved, onSolved, keyOf, render }: { options: T[]; answer: T; solved: boolean; onSolved: () => void; keyOf: (o: T) => string; render: (o: T) => React.ReactNode }) {
+  const { t } = useTranslation()
+  const [wrong, setWrong] = useState<Set<string>>(new Set())
+  return (
+    <>
+      <div className="grid w-full gap-3" role="radiogroup">
+        {options.map((o) => {
+          const k = keyOf(o)
+          const right = solved && k === keyOf(answer)
+          const out = wrong.has(k)
+          return (
+            <button
+              key={k}
+              role="radio"
+              aria-checked={right}
+              disabled={solved || out}
+              onClick={() => (k === keyOf(answer) ? onSolved() : setWrong(new Set([...wrong, k])))}
+              className={`card py-3 transition ${right ? 'ring-2 ring-sea bg-sea/10' : ''} ${out ? 'opacity-40' : ''}`}
+            >
+              {render(o)}
+            </button>
+          )
+        })}
+      </div>
+      <p className="h-6 font-semibold" aria-live="polite">
+        {solved ? `✓ ${t('aleph.correct')}` : wrong.size ? t('aleph.tryAgain') : ''}
+      </p>
+    </>
+  )
+}
+
+/** Tap the word's letters in reading order (right to left). A wrong tile is refused; a right one joins the word. */
+function Build({ word, tiles, solved, onSolved }: { word: string; tiles: string[]; solved: boolean; onSolved: () => void }) {
+  const { t } = useTranslation()
+  const order = useMemo(() => {
+    const ix = shuffle(tiles.map((_, i) => i), word)
+    return ix.every((v, i) => v === i) ? ix.reverse() : ix
+  }, [tiles, word])
+  const [used, setUsed] = useState<number[]>([])
+  const [miss, setMiss] = useState(false)
+  function tap(i: number) {
+    // Two tiles may look the same (same letter and vowel): either one is right.
+    if (tiles[i] !== tiles[used.length]) return setMiss(true)
+    setMiss(false)
+    const next = [...used, i]
+    setUsed(next)
+    if (next.length === tiles.length) onSolved()
+  }
+  return (
+    <>
+      <p lang="he" dir="rtl" className="he he-print min-h-16 min-w-32 rounded-2xl bg-white px-4 py-2 text-5xl font-bold ring-1 ring-ink/10">
+        {tiles.slice(0, used.length).join('')}
+      </p>
+      <div className="flex flex-wrap justify-center gap-3" dir="rtl">
+        {order.map((i) => (
+          <button key={i} disabled={solved || used.includes(i)} onClick={() => tap(i)} className={`card px-4 py-2 transition ${used.includes(i) ? 'opacity-30' : ''}`}>
+            <span lang="he" dir="rtl" className="he he-print text-4xl font-bold">
+              {tiles[i]}
+            </span>
+          </button>
+        ))}
+      </div>
+      <p className="h-6 font-semibold" aria-live="polite">
+        {solved ? `✓ ${t('aleph.correct')}` : miss ? t('aleph.tryAgain') : ''}
+      </p>
+    </>
+  )
+}
+
 function StepView({ step, lang, tr, player, solved, onSolved }: { step: AlephStep; lang: Lang; tr: (w: string, hint?: string) => string; player: Player; solved: boolean; onSolved: () => void }) {
   const { t } = useTranslation()
   const [meaning, setMeaning] = useState(false)
   const [wrong, setWrong] = useState<Set<string>>(new Set())
   // Words, phrases and the sound to find play once when the step opens (and again on tap).
-  const auto = step.kind === 'read' || step.kind === 'done' ? step.word : step.kind === 'pick' ? step.answer : null
+  const auto = step.kind === 'read' || step.kind === 'done' || step.kind === 'match' || step.kind === 'build' ? step.word : step.kind === 'pick' ? step.answer : null
   const { ready, play } = player
   useEffect(() => {
     if (ready && auto) play(auto)
@@ -192,6 +279,54 @@ function StepView({ step, lang, tr, player, solved, onSolved }: { step: AlephSte
           <p className="h-6 font-semibold" aria-live="polite">
             {solved ? `✓ ${t('aleph.correct')}` : wrong.size ? t('aleph.tryAgain') : ''}
           </p>
+        </>
+      )
+    case 'write':
+      return (
+        <>
+          <p className="text-xs font-semibold uppercase tracking-wide text-grape">{t('aleph.write')}</p>
+          <h1 className="text-2xl font-extrabold">{t('aleph.writeTitle', { name: step.name })}</h1>
+          <TraceLetter letter={step.letter} onDone={onSolved} />
+        </>
+      )
+    case 'hear':
+      return (
+        <>
+          <p className="text-xs font-semibold uppercase tracking-wide text-sea">{t('aleph.practice')}</p>
+          <h1 className="text-2xl font-extrabold">{step.prompt.sound ? t('aleph.hearSound', { sound: step.prompt.sound }) : t('aleph.hearName', { name: step.prompt.name })}</h1>
+          <Choices
+            options={step.options}
+            answer={step.letter}
+            solved={solved}
+            onSolved={onSolved}
+            keyOf={(o) => o}
+            render={(o) => (
+              <span lang="he" dir="rtl" className="he he-print text-5xl font-bold">
+                {o}
+              </span>
+            )}
+          />
+        </>
+      )
+    case 'match':
+      return (
+        <>
+          <p className="text-xs font-semibold uppercase tracking-wide text-sea">{t('aleph.matchTitle')}</p>
+          <Word word={step.word} sub={solved ? tr(step.word, step.hint) : ''} player={player} />
+          <Choices options={step.options} answer={step.meaning} solved={solved} onSolved={onSolved} keyOf={(o) => o.en} render={(o) => <span className="text-xl font-bold">{o[lang]}</span>} />
+        </>
+      )
+    case 'build':
+      return (
+        <>
+          <p className="text-xs font-semibold uppercase tracking-wide text-sea">{t('aleph.practice')}</p>
+          <h1 className="text-2xl font-extrabold">{t('aleph.buildTitle', { sound: tr(step.word, step.hint), meaning: step.meaning[lang] })}</h1>
+          {player.has(step.word) && (
+            <button className="btn-ghost text-2xl" onClick={() => player.play(step.word)} aria-label={t('aleph.listen')}>
+              🔊
+            </button>
+          )}
+          <Build word={step.word} tiles={step.tiles} solved={solved} onSolved={onSolved} />
         </>
       )
     case 'done':
