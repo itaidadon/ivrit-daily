@@ -9,6 +9,9 @@ import { milestoneFor } from '../lib/level'
 import { dueWords, isoDate } from '../lib/vault'
 import { firstSeen, talkUnlocked } from '../lib/talk'
 import { useApp, useSyncTick } from '../state'
+import AlephToday from '../components/AlephToday'
+import { inTrack, isLessonRead } from '../lib/track'
+import { useTrack } from '../lib/useTrack'
 
 // Last loaded list, so coming back to Today doesn't show a skeleton again.
 // Each card gets its own colour, whatever the category (two news stories shouldn't both be blue).
@@ -24,11 +27,14 @@ export default function Today() {
   // Learner data comes from the device store; cached per screen so coming back shows it at once.
   const mine = useCached(`today:${today}`, async () => {
     const [r, v] = await Promise.all([api.readsOn(today), api.listVault()])
-    return { read: r, lemmas: v.map((w) => w.lemma), due: dueWords(v, today).length }
+    return { read: r.filter((id) => !isLessonRead(id)), lessons: r.filter(isLessonRead).length, lemmas: v.map((w) => w.lemma), due: dueWords(v, today).length }
   }, [api, synced])
   const read = mine?.read ?? []
   const due = mine?.due ?? 0
   const savedLemmas = new Set(mine?.lemmas ?? [])
+  const [track] = useTrack()
+  // undefined while the track state loads, so neither view flashes before the other
+  const aleph = track === undefined ? undefined : inTrack(track)
   const ms = milestoneFor(profile!.level)
   const lang = (i18n.resolvedLanguage ?? 'en') as 'en' | 'fr' | 'es'
   const key = `${isoDate(new Date())}:${profile!.level}`
@@ -41,6 +47,8 @@ export default function Today() {
   // the free tutor week counts from the first day the learner opened Today
   useEffect(() => void firstSeen(isoDate(new Date())), [])
   useEffect(() => {
+    // Daily articles start at level 1: learners in the Aleph track don't load them.
+    if (aleph !== false) return
     let live = true
     void (async () => {
       // A request can fail while sign-in is still settling (e.g. right after onboarding): retry before
@@ -62,13 +70,35 @@ export default function Today() {
     return () => {
       live = false
     }
-  }, [api, profile?.level, key])
+  }, [api, profile?.level, key, aleph])
 
 
   const pct = total ? Math.round((read.length / total) * 100) : 0
   const readToday = articles.filter((a) => read.includes(a.id)).length
   const canTalk = talkUnlocked(articles.map((a) => a.id), read)
   const [pickTalk, setPickTalk] = useState(false)
+
+  if (aleph !== false) {
+    const lessons = mine?.lessons ?? 0
+    return (
+      <div className="px-5 pt-8">
+        <header className="flex items-center justify-between">
+          <div>
+            <p lang="he" dir="rtl" className="he he-print text-3xl font-bold">שָׁלוֹם!</p>
+            <p className="text-sm text-ink/60">sha-LOM · {nickname ? t('today.greetingName', { name: nickname }) : t('today.greeting')}</p>
+          </div>
+          <div className="grid h-16 w-16 place-items-center rounded-full text-3xl" style={{ background: lessons ? 'var(--color-sea)' : '#0000000f' }}>
+            {lessons ? '✓' : '🌰'}
+          </div>
+        </header>
+        <p className="mt-2 text-sm text-ink/60">
+          🌰 {t('aleph.levelZero')} · {t('milestones.garin')}
+        </p>
+        {due > 0 && <ReviewCard due={due} />}
+        {track && <AlephToday track={track} />}
+      </div>
+    )
+  }
 
   return (
     <div className="px-5 pt-8">
@@ -87,16 +117,7 @@ export default function Today() {
         {ms.emoji} {t(`milestones.${ms.id}`)} · {t('today.progress', { read: read.length, total })}
       </p>
 
-      {due > 0 && (
-        <Link to="/review" className="mt-4 flex items-center gap-3 rounded-3xl bg-white p-4 shadow ring-2 ring-grape">
-          <span className="text-3xl">🧠</span>
-          <span className="flex-1">
-            <span className="block font-bold">{t('review.cta', { count: Math.min(due, 10) })}</span>
-            <span className="block text-sm text-ink/60">{t('review.ctaSub')}</span>
-          </span>
-          <span className="text-xl">→</span>
-        </Link>
-      )}
+      {due > 0 && <ReviewCard due={due} />}
 
       {!loaded && (
         <ul className="mt-6 space-y-4" aria-busy="true" aria-label={t('today.loading')}>
@@ -169,5 +190,19 @@ export default function Today() {
         ))}
       {isSeed && <p className="mt-6 text-center text-sm text-ink/50">{t('today.seedNote')}</p>}
     </div>
+  )
+}
+
+function ReviewCard({ due }: { due: number }) {
+  const { t } = useTranslation()
+  return (
+    <Link to="/review" className="mt-4 flex items-center gap-3 rounded-3xl bg-white p-4 shadow ring-2 ring-grape">
+      <span className="text-3xl">🧠</span>
+      <span className="flex-1">
+        <span className="block font-bold">{t('review.cta', { count: Math.min(due, 10) })}</span>
+        <span className="block text-sm text-ink/60">{t('review.ctaSub')}</span>
+      </span>
+      <span className="text-xl">→</span>
+    </Link>
   )
 }

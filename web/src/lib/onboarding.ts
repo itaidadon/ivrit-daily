@@ -16,11 +16,20 @@ export function helpFor(pains: Pain[]): Pain[] {
   return (picked.length ? picked : (['boring', 'forget', 'news'] as Pain[])).slice(0, 3)
 }
 
-export type Step = 'name' | 'why' | 'pains' | 'help' | 'self' | 'processing' | 'try' | 'result' | 'save'
+export type Step = 'name' | 'why' | 'pains' | 'help' | 'self' | 'letters' | 'processing' | 'try' | 'result' | 'save'
+
+export interface FlowOptions {
+  /** "I'm completely new to Hebrew": no calibration read, the result is Level 0 and the Aleph track. */
+  newbie?: boolean
+  /** Reading answered "I'm learning the letters": ask whether they can read the letters yet. */
+  askLetters?: boolean
+}
 
 /** The save step only shows to someone trying the app without an account, in a build that has accounts. */
-export function stepsFor(canSaveToAccount: boolean): Step[] {
-  const s: Step[] = ['name', 'why', 'pains', 'help', 'self', 'processing', 'try', 'result']
+export function stepsFor(canSaveToAccount: boolean, o: FlowOptions = {}): Step[] {
+  const head: Step[] = ['name', 'why', 'pains', 'help', 'self']
+  const mid: Step[] = o.newbie ? [] : [...(o.askLetters ? (['letters'] as Step[]) : []), 'processing', 'try']
+  const s: Step[] = [...head, ...mid, 'result']
   return canSaveToAccount ? [...s, 'save'] : s
 }
 

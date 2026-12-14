@@ -157,7 +157,14 @@
     "startLevelName": "{{name}}, vous commencez au niveau {{level}} : {{milestone}}",
     "pickOne": "Un seul choix",
     "pickMany": "Plusieurs choix possibles",
-    "assessHowTo": "Pour chaque compétence, touchez la phrase qui vous ressemble le plus. Commencez par la lecture, puis l'oral et l'écrit."
+    "assessHowTo": "Pour chaque compétence, touchez la phrase qui vous ressemble le plus. Commencez par la lecture, puis l'oral et l'écrit.",
+    "newToHebrew": "Je débute complètement en hébreu",
+    "newToHebrewSub": "Commencez par les lettres avec notre parcours Aleph gratuit.",
+    "lettersTitle": "Savez-vous déjà lire les lettres hébraïques ?",
+    "lettersNo": "Pas encore : apprenez-moi les lettres",
+    "lettersYes": "Oui, lentement : je veux essayer un article",
+    "alephResult": "{{name}}, vous commencez au niveau 0 : Gar'in (Graine). Votre première leçon vous apprend à lire שָׁלוֹם.",
+    "alephFree": "Aleph est gratuit : environ 4 semaines, une courte leçon par jour, des lettres jusqu'à votre premier vrai article."
   },
   "feedback": {
     "easy": "Trop facile",
@@ -172,7 +179,8 @@
     "headline": "Chasseur de Gros Titres",
     "kibbutz": "Orateur du Kibboutz",
     "sabraTraining": "Sabra en Herbe",
-    "sabra": "Sabra"
+    "sabra": "Sabra",
+    "garin": "Gar'in (Graine)"
   },
   "nav": {
     "today": "Aujourd’hui",
@@ -411,5 +419,37 @@
     "lockedSub": "Terminez les articles du jour pour débloquer une conversation avec votre tuteur ({{read}} sur {{total}} lus).",
     "cta": "Parlez d'un des articles du jour",
     "ctaSub": "Une courte conversation orale avec votre tuteur. Choisissez un article :"
+  },
+  "aleph": {
+    "name": "Aleph",
+    "free": "Parcours de départ gratuit",
+    "yourLesson": "Votre leçon",
+    "lessonN": "Leçon {{n}}",
+    "unitN": "Unité {{n}}",
+    "start": "Commencer",
+    "review": "Revoir",
+    "soon": "Vos prochaines leçons arrivent bientôt. Revenez vite !",
+    "levelZero": "Niveau 0",
+    "toNevet": "{{pct}} % du chemin vers Nevet (Pousse)",
+    "meet": "Nouvelle lettre",
+    "vowel": "Nouvelle voyelle",
+    "read": "Lisez",
+    "pick": "Lequel se lit « {{sound}} » ?",
+    "soundsLike": "Se lit",
+    "finalForm": "En fin de mot",
+    "printed": "Imprimé",
+    "handwritten": "Manuscrit",
+    "showMeaning": "Que veut dire ce mot ?",
+    "tryAgain": "Pas celui-ci. Réessayez !",
+    "correct": "Oui !",
+    "next": "Suivant",
+    "doneTitle": "Vous savez lire {{word}} !",
+    "finish": "Retour à Aujourd'hui",
+    "close": "Fermer",
+    "phase1": "Lettres et sons",
+    "phase2": "L'hébreu de survie",
+    "allLessons": "Toutes les leçons",
+    "noArticles": "Les articles du jour commencent au niveau 1. Terminez Aleph pour les débloquer.",
+    "stepOf": "Étape {{n}} sur {{total}}"
   }
 }

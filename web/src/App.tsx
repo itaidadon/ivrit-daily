@@ -11,6 +11,7 @@ import Vault from './pages/Vault'
 import Crossword from './pages/Crossword'
 import Review from './pages/Review'
 import Talk from './pages/Talk'
+import Lesson from './pages/Lesson'
 import TabBar from './components/TabBar'
 import Splash from './components/Splash'
 
@@ -45,6 +46,7 @@ export default function App() {
         <Route path="/crossword" element={<Crossword />} />
         <Route path="/review" element={<Review />} />
         <Route path="/talk/:id" element={<Talk />} />
+        <Route path="/lesson/:id" element={<Lesson />} />
         <Route path="/today" element={<Today />} />
         <Route path="/profile" element={<Profile />} />
         <Route path="*" element={<Navigate to="/today" replace />} />
@@ -52,6 +54,7 @@ export default function App() {
       <Routes>
         <Route path="/read/*" element={null} />
         <Route path="/talk/*" element={null} />
+        <Route path="/lesson/*" element={null} />
         <Route path="*" element={<TabBar />} />
       </Routes>
     </div>

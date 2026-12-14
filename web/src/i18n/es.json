@@ -157,7 +157,14 @@
     "startLevelName": "{{name}}, empiezas en el nivel {{level}}: {{milestone}}",
     "pickOne": "Elige una",
     "pickMany": "Elige todas las que quieras",
-    "assessHowTo": "Para cada habilidad, toca la frase que más se parezca a ti. Empieza por Lectura, luego Hablar y Escribir."
+    "assessHowTo": "Para cada habilidad, toca la frase que más se parezca a ti. Empieza por Lectura, luego Hablar y Escribir.",
+    "newToHebrew": "Empiezo el hebreo desde cero",
+    "newToHebrewSub": "Empieza por las letras con nuestro recorrido Aleph gratuito.",
+    "lettersTitle": "¿Ya sabes leer las letras hebreas?",
+    "lettersNo": "Todavía no: enséñame las letras",
+    "lettersYes": "Sí, despacio: quiero probar un artículo",
+    "alephResult": "{{name}}, empiezas en el nivel 0: Gar'in (Semilla). Tu primera lección te enseña a leer שָׁלוֹם.",
+    "alephFree": "Aleph es gratis: unas 4 semanas con una lección corta al día, de las letras a tu primer artículo de verdad."
   },
   "feedback": {
     "easy": "Demasiado fácil",
@@ -172,7 +179,8 @@
     "headline": "Cazador de Titulares",
     "kibbutz": "Debatiente del Kibutz",
     "sabraTraining": "Sabra en Formación",
-    "sabra": "Sabra"
+    "sabra": "Sabra",
+    "garin": "Gar'in (Semilla)"
   },
   "nav": {
     "today": "Hoy",
@@ -411,5 +419,37 @@
     "lockedSub": "Termina los artículos de hoy para desbloquear una charla con tu tutor ({{read}} de {{total}} leídos).",
     "cta": "Habla de uno de los artículos de hoy",
     "ctaSub": "Una breve charla hablada con tu tutor. Elige un artículo:"
+  },
+  "aleph": {
+    "name": "Aleph",
+    "free": "Recorrido inicial gratuito",
+    "yourLesson": "Tu lección",
+    "lessonN": "Lección {{n}}",
+    "unitN": "Unidad {{n}}",
+    "start": "Empezar",
+    "review": "Repasar",
+    "soon": "Tus próximas lecciones están en camino. ¡Vuelve pronto!",
+    "levelZero": "Nivel 0",
+    "toNevet": "{{pct}} % del camino hacia Nevet (Brote)",
+    "meet": "Letra nueva",
+    "vowel": "Vocal nueva",
+    "read": "Léela",
+    "pick": "¿Cuál se lee “{{sound}}”?",
+    "soundsLike": "Suena",
+    "finalForm": "Al final de una palabra",
+    "printed": "Imprenta",
+    "handwritten": "Manuscrita",
+    "showMeaning": "¿Qué significa?",
+    "tryAgain": "Esa no. ¡Prueba otra vez!",
+    "correct": "¡Sí!",
+    "next": "Siguiente",
+    "doneTitle": "¡Ya sabes leer {{word}}!",
+    "finish": "Volver a Hoy",
+    "close": "Cerrar",
+    "phase1": "Letras y sonidos",
+    "phase2": "Hebreo de supervivencia",
+    "allLessons": "Todas las lecciones",
+    "noArticles": "Los artículos del día empiezan en el nivel 1. Termina Aleph para desbloquearlos.",
+    "stepOf": "Paso {{n}} de {{total}}"
   }
 }

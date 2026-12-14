@@ -157,7 +157,14 @@
     "startLevelName": "{{name}}, you're starting at level {{level}}: {{milestone}}",
     "pickOne": "Pick one",
     "pickMany": "Pick as many as you like",
-    "assessHowTo": "For each skill, tap the sentence that sounds most like you. Start with Reading, then Speaking and Writing."
+    "assessHowTo": "For each skill, tap the sentence that sounds most like you. Start with Reading, then Speaking and Writing.",
+    "newToHebrew": "I'm completely new to Hebrew",
+    "newToHebrewSub": "Start with the letters in our free Aleph track.",
+    "lettersTitle": "Can you read the Hebrew letters yet?",
+    "lettersNo": "Not yet: teach me the letters",
+    "lettersYes": "Yes, slowly: let me try an article",
+    "alephResult": "{{name}}, you start at Level 0: Gar'in (Seed). Your first lesson teaches you to read שָׁלוֹם.",
+    "alephFree": "Aleph is free: about 4 weeks at one short lesson a day, from the letters to your first real article."
   },
   "feedback": {
     "easy": "Too easy",
@@ -172,7 +179,8 @@
     "headline": "Headline Hunter",
     "kibbutz": "Kibbutz Debater",
     "sabraTraining": "Sabra in Training",
-    "sabra": "Sabra"
+    "sabra": "Sabra",
+    "garin": "Gar'in (Seed)"
   },
   "nav": {
     "today": "Today",
@@ -411,5 +419,37 @@
     "lockedSub": "Finish today's articles to unlock a chat with your tutor ({{read}} of {{total}} read).",
     "cta": "Talk about one of today's articles",
     "ctaSub": "A short spoken chat with your tutor. Pick an article:"
+  },
+  "aleph": {
+    "name": "Aleph",
+    "free": "Free starter track",
+    "yourLesson": "Your lesson",
+    "lessonN": "Lesson {{n}}",
+    "unitN": "Unit {{n}}",
+    "start": "Start",
+    "review": "Again",
+    "soon": "Your next lessons are on their way. Come back soon!",
+    "levelZero": "Level 0",
+    "toNevet": "{{pct}}% of the way to Nevet (Sprout)",
+    "meet": "New letter",
+    "vowel": "New vowel",
+    "read": "Read it",
+    "pick": "Which one says “{{sound}}”?",
+    "soundsLike": "Sounds like",
+    "finalForm": "At the end of a word",
+    "printed": "Printed",
+    "handwritten": "Handwritten",
+    "showMeaning": "What does it mean?",
+    "tryAgain": "Not that one. Try again!",
+    "correct": "Yes!",
+    "next": "Next",
+    "doneTitle": "You can read {{word}}!",
+    "finish": "Back to Today",
+    "close": "Close",
+    "phase1": "Letters and sounds",
+    "phase2": "Survival Hebrew",
+    "allLessons": "All lessons",
+    "noArticles": "Daily articles start at Level 1. Finish Aleph to unlock them.",
+    "stepOf": "Step {{n}} of {{total}}"
   }
 }

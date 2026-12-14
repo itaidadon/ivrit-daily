@@ -7,6 +7,8 @@ import { streak } from '../lib/stats'
 import { isoDate } from '../lib/vault'
 import { useApp, useSyncTick } from '../state'
 import { useCached } from '../lib/useCached'
+import { inTrack, isLessonRead, trackProgress } from '../lib/track'
+import { useTrack } from '../lib/useTrack'
 
 export default function Profile() {
   const { t, i18n } = useTranslation()
@@ -14,7 +16,7 @@ export default function Profile() {
   const synced = useSyncTick()
   const stats = useCached('profile:stats', async () => {
     const [dates, vault] = await Promise.all([api.readDates(), api.listVault()])
-    const reads = (await Promise.all(dates.map((d) => api.readsOn(d)))).reduce((n, r) => n + r.length, 0)
+    const reads = (await Promise.all(dates.map((d) => api.readsOn(d)))).reduce((n, r) => n + r.filter((id) => !isLessonRead(id)).length, 0)
     return { streak: streak(dates, isoDate(new Date())), reads, words: vault.length, known: vault.filter((w) => w.status === 'known').length }
   }, [api, synced])
   const [confirm, setConfirm] = useState(0)
@@ -24,6 +26,9 @@ export default function Profile() {
   const ms = milestoneFor(p.level)
   const next = MILESTONES[ms.n] // undefined at the top milestone
   const pct = Math.round(milestoneProgress(p.level) * 100)
+  const [track] = useTrack()
+  const aleph = inTrack(track)
+  const alephPct = aleph ? Math.round(trackProgress(track) * 100) : 0
 
 
   function set<K extends keyof ProfileT>(k: K, v: ProfileT[K]) {
@@ -53,6 +58,19 @@ export default function Profile() {
 
   return (
     <div className="space-y-5 px-5 pt-8">
+      {aleph ? (
+        <section className="overflow-hidden rounded-3xl bg-joy p-6 text-white shadow-lg">
+          <div className="text-6xl">🌰</div>
+          <h1 className="mt-2 text-2xl font-extrabold">{t('milestones.garin')}</h1>
+          <p className="text-white/90">
+            {t('aleph.levelZero')} · {t('aleph.name')}
+          </p>
+          <div className="mt-4 h-3 overflow-hidden rounded-full bg-white/30">
+            <div className="h-full rounded-full bg-lemon" style={{ width: `${alephPct}%` }} />
+          </div>
+          <p className="mt-2 text-sm text-white/90">{t('aleph.toNevet', { pct: alephPct })}</p>
+        </section>
+      ) : (
       <section className="overflow-hidden rounded-3xl bg-joy p-6 text-white shadow-lg">
         <div className="text-6xl">{ms.emoji}</div>
         <h1 className="mt-2 text-2xl font-extrabold">{t(`milestones.${ms.id}`)}</h1>
@@ -62,6 +80,7 @@ export default function Profile() {
         </div>
         {next && <p className="mt-2 text-sm text-white/90">{t('profile.toNext', { pct, next: t(`milestones.${next.id}`) })}</p>}
       </section>
+      )}
 
       <section className="grid grid-cols-2 gap-3">
         <Stat emoji="🔥" value={stats?.streak} label={t('profile.streak', { count: stats?.streak ?? 0 })} />
