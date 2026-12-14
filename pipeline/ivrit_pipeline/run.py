@@ -221,6 +221,7 @@ def _main(argv):
     ap.add_argument("--revoice-hinted", action="store_true", help="with --add-voice: also redo versions that now get extra nikud hints")
     ap.add_argument("--refresh-forms", action="store_true", help="add plural/feminine markers to the date's word translations, then stop")
     ap.add_argument("--voice-samples", action="store_true", help="only (re)make the voice-picker clips, then stop")
+    ap.add_argument("--aleph-audio", action="store_true", help="voice the Aleph starter-track lesson texts (aleph_texts.json) that lack audio, then stop")
     a = ap.parse_args(argv)
 
     if a.refresh_lemmas:
@@ -286,6 +287,12 @@ def _main(argv):
                             changes.append(dict(version_id=r["version_id"], idx=r["idx"], ui_lang=lang, gloss=new.strip()))
         db.update_glosses(changes)
         log(f"updated {len(changes)} translations")
+        return
+
+    if a.aleph_audio:
+        from . import aleph_audio
+
+        aleph_audio.run(log)
         return
 
     if a.voice_samples:

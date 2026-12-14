@@ -450,6 +450,7 @@
     "phase2": "Hebreo de supervivencia",
     "allLessons": "Todas las lecciones",
     "noArticles": "Los artículos del día empiezan en el nivel 1. Termina Aleph para desbloquearlos.",
-    "stepOf": "Paso {{n}} de {{total}}"
+    "stepOf": "Paso {{n}} de {{total}}",
+    "listen": "Escuchar"
   }
 }

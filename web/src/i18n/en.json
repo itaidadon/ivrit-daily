@@ -450,6 +450,7 @@
     "phase2": "Survival Hebrew",
     "allLessons": "All lessons",
     "noArticles": "Daily articles start at Level 1. Finish Aleph to unlock them.",
-    "stepOf": "Step {{n}} of {{total}}"
+    "stepOf": "Step {{n}} of {{total}}",
+    "listen": "Listen"
   }
 }
