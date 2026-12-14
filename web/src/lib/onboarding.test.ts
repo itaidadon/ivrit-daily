@@ -9,6 +9,19 @@ describe('onboarding flow', () => {
     expect(stepsFor(false).indexOf('try')).toBeGreaterThan(stepsFor(false).indexOf('self'))
   })
 
+  it('sends complete beginners from the self-assessment straight to the result (Aleph track)', () => {
+    expect(stepsFor(false, { newbie: true })).toEqual(['name', 'why', 'pains', 'help', 'self', 'result'])
+    expect(stepsFor(true, { newbie: true }).at(-1)).toBe('save')
+  })
+
+  it('asks whether the learner can read the letters only when reading is at the first step', () => {
+    const s = stepsFor(false, { askLetters: true })
+    expect(s.indexOf('letters')).toBe(s.indexOf('self') + 1)
+    expect(stepsFor(false)).not.toContain('letters')
+    // choosing the track on that step drops it, so the same position shows the result
+    expect(stepsFor(false, { newbie: true, askLetters: true })[s.indexOf('letters')]).toBe('result')
+  })
+
   it('answers the learner’s own pains, at most 3, in list order', () => {
     expect(helpFor(['time', 'boring'])).toEqual(['boring', 'time'])
     expect(helpFor(['boring', 'nikud', 'forget', 'speak'])).toHaveLength(3)

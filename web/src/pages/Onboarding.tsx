@@ -11,6 +11,8 @@ import { cleanNickname, NICKNAME_MAX } from '../lib/nickname'
 import { GOAL_EMOJI, GOALS, helpFor, PAIN_EMOJI, PAINS, stepsFor, storePending, type Goal, type Pain } from '../lib/onboarding'
 import type { VaultWord } from '../lib/vault'
 import { useApp } from '../state'
+import { startTrack } from '../lib/track'
+import { MIN_LEVEL } from '../lib/level'
 
 const PROCESSING_MS = 1500
 
@@ -21,15 +23,19 @@ export default function Onboarding() {
   const { t, i18n } = useTranslation()
   const { session, profile, setProfile, api, nickname, setNickname } = useApp()
   const reduce = useReducedMotion()
-  const steps = useMemo(() => stepsFor(api.kind === 'supabase' && session?.kind === 'demo'), [api.kind, session?.kind])
+  const [self, setSelf] = useState({ reading: 2, speaking: 2, writing: 1 })
+  const [skill, setSkill] = useState(0)
+  const [answered, setAnswered] = useState<Set<string>>(new Set())
+  // "I'm completely new to Hebrew": Level 0 and the free Aleph track instead of the calibration read.
+  const [newbie, setNewbie] = useState(false)
+  const askLetters = answered.has('reading') && self.reading === 1
+  const canSave = api.kind === 'supabase' && session?.kind === 'demo'
+  const steps = useMemo(() => stepsFor(canSave, { newbie, askLetters }), [canSave, newbie, askLetters])
   const [at, setAt] = useState(0)
   const step = steps[at]
   const [name, setName] = useState(nickname)
   const [goal, setGoal] = useState<Goal | null>(null)
   const [pains, setPains] = useState<Pain[]>([])
-  const [self, setSelf] = useState({ reading: 2, speaking: 2, writing: 1 })
-  const [skill, setSkill] = useState(0)
-  const [answered, setAnswered] = useState<Set<string>>(new Set())
   const [taps, setTaps] = useState<Set<number>>(new Set())
   const [answer, setAnswer] = useState<Feedback | null>(null)
   const [daily, setDaily] = useState<1 | 3 | 5>(3)
@@ -40,7 +46,7 @@ export default function Onboarding() {
   // The calibration text is the sample article nearest the estimate, with its audio, timings and glossary.
   const sample = useMemo(() => SEED_ARTICLES.reduce((b, a) => (Math.abs(a.level - est) < Math.abs(b.level - est) ? a : b)), [est])
   const wordCount = useMemo(() => tokenize(sample.title).length + tokenize(sample.body).length, [sample])
-  const level = answer ? calibrate(est, answer, taps.size / wordCount) : est
+  const level = newbie ? MIN_LEVEL : answer ? calibrate(est, answer, taps.size / wordCount) : est
   const ms = milestoneFor(level)
   const lang = i18n.resolvedLanguage ?? 'en'
 
@@ -78,6 +84,12 @@ export default function Onboarding() {
     }
   }
 
+  /** Save the onboarding result; complete beginners also start the Aleph track (kept on the device, then synced). */
+  async function finish() {
+    if (newbie) await api.saveTrack(startTrack(new Date()))
+    await setProfile(result())
+  }
+
   async function saveWord(w: VaultWord) {
     await api.putVaultWord(w)
     setSaved((s) => [w, ...s.filter((x) => x.lemma !== w.lemma)])
@@ -89,7 +101,7 @@ export default function Onboarding() {
   }
   const canShare = typeof navigator !== 'undefined' && typeof navigator.share === 'function'
 
-  const canNext = step === 'name' ? !!cleanNickname(name) : step === 'why' ? !!goal : step === 'try' ? !!answer : step === 'self' ? answered.size === SKILLS.length : true
+  const canNext = step === 'name' ? !!cleanNickname(name) : step === 'why' ? !!goal : step === 'try' ? !!answer : step === 'self' ? answered.size === SKILLS.length : step === 'letters' ? false : true
   // Screens after the name address the learner by it.
   const who = { name: nickname }
   function onNext() {
@@ -188,6 +200,27 @@ export default function Onboarding() {
           {step === 'self' && (
             <>
               <h1 className="text-3xl font-extrabold">{t('onboarding.assessTitle', who)}</h1>
+              <button
+                role="checkbox"
+                aria-checked={newbie}
+                onClick={() => {
+                  const on = !newbie
+                  setNewbie(on)
+                  if (on) {
+                    setSelf({ reading: 1, speaking: 1, writing: 1 })
+                    setAnswered(new Set(SKILLS))
+                  } else setAnswered(new Set())
+                }}
+                className={`card flex w-full items-center gap-3 py-3 text-left transition ${newbie ? 'selected' : ''}`}
+              >
+                <span className="text-3xl">🌰</span>
+                <span className="flex-1">
+                  <span className="block font-bold">{t('onboarding.newToHebrew')}</span>
+                  <span className="block text-sm text-ink/60">{t('onboarding.newToHebrewSub')}</span>
+                </span>
+              </button>
+              {!newbie && (
+                <>
               <p className="text-ink/70">{t('onboarding.assessHowTo')}</p>
               <div role="tablist" className="flex gap-1 rounded-2xl bg-ink/5 p-1">
                 {SKILLS.map((k, i) => (
@@ -218,6 +251,24 @@ export default function Onboarding() {
                   )
                 })}
               </div>
+                </>
+              )}
+            </>
+          )}
+
+          {step === 'letters' && (
+            <>
+              <h1 className="text-3xl font-extrabold">{t('onboarding.lettersTitle')}</h1>
+              <p className="-mt-2 text-ink/70">{t('onboarding.alephFree')}</p>
+              <p className="-mt-2 text-xs font-semibold uppercase tracking-wide text-ink/50">{t('onboarding.pickOne')}</p>
+              <button className="card flex w-full items-center gap-3 py-3 text-left font-semibold" onClick={() => setNewbie(true)}>
+                <span className="text-2xl">🌰</span>
+                {t('onboarding.lettersNo')}
+              </button>
+              <button className="card flex w-full items-center gap-3 py-3 text-left font-semibold" onClick={next}>
+                <span className="text-2xl">📖</span>
+                {t('onboarding.lettersYes')}
+              </button>
             </>
           )}
 
@@ -256,9 +307,12 @@ export default function Onboarding() {
           {step === 'result' && (
             <>
               <motion.div initial={reduce ? false : { scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} className="rounded-3xl bg-joy p-5 text-white">
-                <div className="text-5xl">{ms.emoji}</div>
-                <p className="mt-2 text-lg font-bold">{t('onboarding.startLevelName', { ...who, level: level.toFixed(1), milestone: t(`milestones.${ms.id}`) })}</p>
+                <div className="text-5xl">{newbie ? '🌰' : ms.emoji}</div>
+                <p className="mt-2 text-lg font-bold">
+                  {newbie ? t('onboarding.alephResult', who) : t('onboarding.startLevelName', { ...who, level: level.toFixed(1), milestone: t(`milestones.${ms.id}`) })}
+                </p>
               </motion.div>
+              {newbie && <p className="text-ink/70">{t('onboarding.alephFree')}</p>}
               {saved.length > 0 && (
                 <div>
                   <h2 className="font-extrabold">{t('onboarding.savedTitle')}</h2>
@@ -271,6 +325,8 @@ export default function Onboarding() {
                   </div>
                 </div>
               )}
+              {!newbie && (
+              <>
               <h2 className="text-xl font-extrabold">
                 {t('onboarding.goalTitle')} <span className="text-xs font-semibold uppercase tracking-wide text-ink/50">· {t('onboarding.pickOne')}</span>
               </h2>
@@ -281,6 +337,8 @@ export default function Onboarding() {
                   </button>
                 ))}
               </div>
+              </>
+              )}
               {canShare && (
                 <button className="self-start text-sm font-semibold text-sea underline" onClick={() => void share()}>
                   {t('onboarding.share')}
@@ -294,8 +352,15 @@ export default function Onboarding() {
               <h1 className="text-3xl font-extrabold">{t('onboarding.saveTitle', who)}</h1>
               <p className="-mt-2 text-ink/70">{t('onboarding.saveHint')}</p>
               <p className="text-sm text-ink/60">{t('auth.subtitle')}</p>
-              <AuthForm initialMode="signup" onBeforeSignIn={() => storePending(result())} />
-              <button className="py-2 text-ink/60 underline" onClick={() => void setProfile(result())}>
+              <AuthForm
+                initialMode="signup"
+                onBeforeSignIn={() => {
+                  storePending(result())
+                  // the track lives on the device until the account's first sync adopts it
+                  if (newbie) void api.saveTrack(startTrack(new Date()))
+                }}
+              />
+              <button className="py-2 text-ink/60 underline" onClick={() => void finish()}>
                 {t('onboarding.keepOnDevice')}
               </button>
             </>
@@ -311,7 +376,7 @@ export default function Onboarding() {
             </button>
           )}
           {step === 'result' && at === steps.length - 1 ? (
-            <button className="btn flex-1 bg-joy text-white shadow-lg" onClick={() => void setProfile(result())}>
+            <button className="btn flex-1 bg-joy text-white shadow-lg" onClick={() => void finish()}>
               {t('onboarding.finish')}
             </button>
           ) : (

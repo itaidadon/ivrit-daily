@@ -6,6 +6,7 @@
 import { repairLemma } from './hebrew'
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import type { VaultWord } from './vault'
+import { newerTrack, TRACK_KEY, type TrackState } from './track'
 
 export type NikudPref = 'auto' | 'on' | 'off'
 export type ScriptPref = 'print' | 'cursive'
@@ -63,6 +64,9 @@ export interface Backend {
   readDates(): Promise<string[]>
   levelEvents(): Promise<LevelEvent[]>
   addLevelEvent(e: LevelEvent): Promise<void>
+  /** Progress in the Aleph starter track (null if the learner never started it). */
+  getTrack(): Promise<TrackState | null>
+  saveTrack(s: TrackState): Promise<void>
   /** Push device changes and pull other devices' changes (accounts only; no-op offline or in demo). */
   sync?(): Promise<void>
   /** Nickname kept with the sign-in account (identity side), never in learning data. Accounts only. */
@@ -70,9 +74,9 @@ export interface Backend {
   saveNickname?(nickname: string): Promise<void>
 }
 
-/** One synced learner item (vault word, read mark or level event). */
+/** One synced learner item (vault word, read mark, level event or starter-track progress). */
 export interface SyncItem {
-  kind: 'vault' | 'read' | 'level'
+  kind: 'vault' | 'read' | 'level' | 'track'
   key: string
   data: unknown
   deleted?: boolean
@@ -121,12 +125,13 @@ const LS_PROFILE = 'ivrit.profile'
 const LS_VAULT = 'ivrit.vault'
 const LS_READS = 'ivrit.reads'
 const LS_LEVEL = 'ivrit.levelEvents'
+const LS_TRACK = 'ivrit.track'
 const LS_OUTBOX = 'ivrit.sync.outbox'
 const LS_LAST_PULL = 'ivrit.sync.lastPull'
 const LS_SYNC_OWNER = 'ivrit.sync.owner'
 const LS_CODE_CACHE = 'ivrit.learnerCodeCache'
 /** Device-only learner data: cleared when another learner signs in on this device. */
-export const LEARNER_KEYS = [LS_VAULT, LS_READS, LS_LEVEL]
+export const LEARNER_KEYS = [LS_VAULT, LS_READS, LS_LEVEL, LS_TRACK]
 const levelKey = (e: LevelEvent, i: number) => e.at ?? `${e.date}|${e.articleId}|${e.source}|${i}`
 
 export class LocalBackend implements Backend {
@@ -184,7 +189,7 @@ export class LocalBackend implements Backend {
     this.store.setItem(LS_PROFILE, JSON.stringify(p))
   }
   async exportData() {
-    return { nickname: this.store.getItem('ivrit.nickname'), profile: await this.loadProfile(), vault: await this.listVault(), reads: this.json<Record<string, string[]>>(LS_READS, {}), levelEvents: await this.levelEvents() }
+    return { nickname: this.store.getItem('ivrit.nickname'), profile: await this.loadProfile(), vault: await this.listVault(), reads: this.json<Record<string, string[]>>(LS_READS, {}), levelEvents: await this.levelEvents(), track: await this.getTrack() }
   }
   private json<T>(k: string, fallback: T): T {
     const raw = this.store.getItem(k)
@@ -225,6 +230,13 @@ export class LocalBackend implements Backend {
     this.store.setItem(LS_LEVEL, JSON.stringify([...(await this.levelEvents()), ev].slice(-500)))
     this.onChange?.({ kind: 'level', key: ev.at, data: ev, updated_at: ev.at })
   }
+  async getTrack() {
+    return this.json<TrackState | null>(LS_TRACK, null)
+  }
+  async saveTrack(s: TrackState) {
+    this.store.setItem(LS_TRACK, JSON.stringify(s))
+    this.onChange?.({ kind: 'track', key: TRACK_KEY, data: s, updated_at: s.updatedAt })
+  }
 
   /** Every learner item on this device, as sync items (first sync of an account adopts them). */
   async allItems(): Promise<SyncItem[]> {
@@ -234,7 +246,9 @@ export class LocalBackend implements Backend {
       ids.map((articleId): SyncItem => ({ kind: 'read', key: `${date}|${articleId}`, data: { date, articleId }, updated_at: now })),
     )
     const levels = (await this.levelEvents()).map((e, i): SyncItem => ({ kind: 'level', key: levelKey(e, i), data: e, updated_at: e.at ?? now }))
-    return [...vault, ...reads, ...levels]
+    const track = await this.getTrack()
+    const tracks = track ? [{ kind: 'track', key: TRACK_KEY, data: track, updated_at: track.updatedAt } as SyncItem] : []
+    return [...vault, ...reads, ...levels, ...tracks]
   }
 
   /** Merge items from the server; the newer copy of a vault word wins. Returns whether anything changed. */
@@ -245,8 +259,16 @@ export class LocalBackend implements Backend {
     const reads = this.json<Record<string, string[]>>(LS_READS, {})
     const levels = this.json<LevelEvent[]>(LS_LEVEL, [])
     const levelKeys = new Set(levels.map(levelKey))
+    let track = this.json<TrackState | null>(LS_TRACK, null)
     for (const it of items) {
-      if (it.kind === 'vault') {
+      if (it.kind === 'track') {
+        const remote = { ...(it.data as TrackState), updatedAt: it.updated_at }
+        if (!it.deleted && newerTrack(track, remote) === remote && remote !== track) {
+          track = remote
+          this.store.setItem(LS_TRACK, JSON.stringify(track))
+          changed = true
+        }
+      } else if (it.kind === 'vault') {
         const local = byLemma.get(it.key)
         if (local?.updatedAt && local.updatedAt >= it.updated_at) continue
         if (it.deleted) {
@@ -571,6 +593,12 @@ export class SupabaseBackend implements Backend {
   }
   addLevelEvent(e: LevelEvent) {
     return this.local.addLevelEvent(e)
+  }
+  async getTrack() {
+    return this.local.getTrack()
+  }
+  async saveTrack(s: TrackState) {
+    return this.local.saveTrack(s)
   }
   async deleteAllData() {
     if (!(await this.isAccount())) return this.local.deleteAllData()

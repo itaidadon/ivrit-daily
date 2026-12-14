@@ -27,3 +27,8 @@ export function useCached<T>(key: string, load: () => Promise<T>, deps: unknown[
 export function clearCached() {
   cache.clear()
 }
+
+/** Put a value we just saved into the cache, so the next screen shows it without a stale copy first. */
+export function primeCached<T>(key: string, value: T) {
+  cache.set(key, value)
+}
