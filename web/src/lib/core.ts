@@ -153,14 +153,116 @@ export function translitText(text: string, lang: string, hint?: string): string 
 }
 
 /** Vowelled words the letter lessons and units up to n teach, for the role-play's word list. */
-function vowelledUpTo(n: number): string[] {
+function vowelledUpTo(n: number, split = true): string[] {
   const out: string[] = []
+  const put = (x: string) => out.push(...(split ? x.split(/\s+/) : [x]))
   for (const l of LETTER_LESSONS) {
-    for (const s of l.steps) if (s.kind === 'read' || s.kind === 'done') out.push(...s.word.split(/\s+/))
-    for (const b of l.bonus ?? []) out.push(...b.word.split(/\s+/))
+    for (const s of l.steps) if (s.kind === 'read' || s.kind === 'done') put(s.word)
+    for (const b of l.bonus ?? []) put(b.word)
   }
-  for (const u of Object.values(CORE).slice(0, n + 1)) for (const w of u.words) out.push(...[w.he, ...(w.forms ?? [])].flatMap((x) => x.split(/\s+/)))
+  for (const u of Object.values(CORE).slice(0, n + 1)) for (const w of u.words) [w.he, ...(w.forms ?? [])].forEach(put)
   return out
+}
+
+/** Single-word core overrides of the full spelling (אמא, שתיים, ...), vowelled word -> full spelling. */
+function fullOverrides(n: number): [string, string][] {
+  const out: [string, string][] = []
+  for (const u of Object.values(CORE).slice(0, n + 1)) for (const w of u.words) if (w.full && !w.he.includes(' ')) out.push([w.he, w.full])
+  return out
+}
+
+/** Unpointed spelling (full or defective) -> the vowelled words taught up to unit n (0-based) with that spelling, so
+ *  a role-play reply, which the tutor writes without nikud, can be shown with nikud and transliteration. */
+export function roleplayLexicon(n: number): Map<string, string[]> {
+  const m = new Map<string, string[]>()
+  const add = (key: string, v: string) => {
+    if (!key) return
+    const list = m.get(key) ?? []
+    if (!list.includes(v)) m.set(key, [...list, v])
+  }
+  for (const [v, full] of fullOverrides(n)) add(full, v)
+  // single taught words first, so מָה wins over the מַה of מַה נִּשְׁמָע
+  const all = [...vowelledUpTo(n, false), ...NAMES]
+  for (const v of [...all.filter((x) => !x.includes(' ')), ...all.flatMap((x) => (x.includes(' ') ? x.split(/\s+/) : []))]) {
+    // a word lifted from a phrase (מַה נִּשְׁמָע) can carry a joining dagesh on its first letter: only בגדכפת keep it
+    const clean = v.replace(/[^֑-ׇא-ת]/g, '').replace(/^([^בגדכפת])([ְ-ׇ]*?)ּ/, '$1$2')
+    if (!clean) continue
+    add(plain(fullSpelling(clean)), clean)
+    add(plain(clean), clean)
+  }
+  return m
+}
+
+type G = 'm' | 'f'
+/** The gender a vowelled form marks, when it marks one: רוֹצָה / לָךְ are feminine, רוֹצֶה / לְךָ masculine. */
+function genderOf(v: string): G | null {
+  const w = v.replace(/[^ְ-ׇא-ת]/g, '')
+  if (plain(w).length < 3) return null // מָה, פֹּה
+  if (/ָה$|ךְ$|^אַתְּ$/.test(w)) return 'f'
+  if (/ֶה$|ךָ$/.test(w)) return 'm'
+  return null
+}
+
+/** "and" before a taught word: וּ before ב, מ, פ and before a shva; וַ / וֶ before a hataf; a בגדכפת letter after it
+ *  loses its dagesh (וְתוֹדָה, וּבַיִת). */
+function withAnd(w: string): string {
+  const soft = w.replace(/^([בגדכפת])([ְ-ׇ]*?)ּ/, '$1$2')
+  const first = w.match(/^.[ְ-ׇ]*/)?.[0] ?? ''
+  const vav = /^[במפ]/.test(w) || /ְ/.test(first) ? 'וּ' : /ֲ/.test(first) ? 'וַ' : /ֱ/.test(first) ? 'וֶ' : 'וְ'
+  return vav + soft
+}
+
+/** "the" before a taught word: הָ before א, ע, ר; הַ before ה, ח; otherwise הַ with a dagesh in the letter. */
+function withThe(w: string): string {
+  if (/^[אער]/.test(w)) return 'הָ' + w
+  if (/^[הח]/.test(w) || /^.[ְ-ׇ]*ּ/.test(w)) return 'הַ' + w
+  return 'הַ' + w.replace(/^(.)/, '$1ּ')
+}
+
+/** "in" / "to" before a taught word: בְּ / לְ, בִּ / לִ before a shva, the hataf's vowel before a hataf; a בגדכפת
+ *  letter after it loses its dagesh (בְּשַׁבָּת, לְתַחֲנָה, בְּכַרְטִיס). */
+function withPrep(p: 'ב' | 'ל', w: string): string {
+  const soft = w.replace(/^([בגדכפת])([ְ-ׇ]*?)ּ/, '$1$2')
+  const first = w.match(/^.[ְ-ׇ]*/)?.[0] ?? ''
+  const head = p === 'ב' ? 'בּ' : 'ל'
+  const vowel = /ְ/.test(first) ? 'ִ' : /ֲ/.test(first) ? 'ַ' : /ֱ/.test(first) ? 'ֶ' : /ֳ/.test(first) ? 'ָ' : 'ְ'
+  return head + vowel + soft
+}
+
+const PREFIX_FNS: Record<string, (w: string) => string> = { ו: withAnd, ה: withThe, ב: (w) => withPrep('ב', w), ל: (w) => withPrep('ל', w) }
+
+export interface PointedToken {
+  /** As the tutor wrote it (punctuation kept). */
+  raw: string
+  /** With nikud and the punctuation, when the word was taught; otherwise undefined. */
+  he?: string
+}
+
+/** Point a line the tutor wrote, word by word, from the words taught so far. Where a spelling has a masculine and a
+ *  feminine form, a word after אֲנִי takes the speaker's gender and any other the listener's. */
+export function pointLine(text: string, lex: Map<string, string[]>, g: { speaker: G; listener: G } = { speaker: 'm', listener: 'm' }): PointedToken[] {
+  let prev = ''
+  return text
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((raw) => {
+      const m = raw.match(/^([^א-ת]*)([א-ת֑-ׇ"'׳״-]+?)([^א-ת֑-ׇ]*)$/)
+      if (!m) return { raw }
+      const [, pre, word, post] = m
+      const key = plain(word)
+      const want = prev === 'אני' ? g.speaker : g.listener
+      prev = key
+      const choose = (list?: string[]) => list && (list.find((v) => genderOf(v) === want) ?? list[0])
+      // the word itself, or up to two glued prefixes (וְ, הַ, בְּ, לְ: וְהָעוּגָה, בְּשַׁבָּת) before a taught word
+      const find = (k: string, depth: number): string | undefined => {
+        const v = choose(lex.get(k))
+        if (v || depth === 0 || k.length < 3 || !PREFIX_FNS[k[0]]) return v
+        const rest = find(k.slice(1), depth - 1)
+        return rest && PREFIX_FNS[k[0]](rest)
+      }
+      const v = find(key, 2)
+      return v ? { raw, he: pre + v + post } : { raw }
+    })
 }
 
 /** The tutor request for a unit's role-play: the learner plays one speaker of the scene, the tutor the other,
@@ -171,7 +273,7 @@ export function roleplayFor(unit: AlephLesson, as: 'a' | 'b'): Roleplay | null {
   const n = Object.values(CORE).indexOf(core)
   const other = as === 'a' ? 'b' : 'a'
   const gender = (who: 'a' | 'b') => (who === 'a' ? 'a woman' : 'a man')
-  const words = [...new Set([...vowelledUpTo(n), ...NAMES].map(fullSpelling).filter(Boolean))]
+  const words = [...new Set([...[...vowelledUpTo(n), ...NAMES].map(fullSpelling), ...fullOverrides(n).map(([, f]) => f)].filter(Boolean))]
   return {
     setting: core.scene.setting.en,
     scene: core.scene.lines.map((l) => `${SPEAKERS[l.who].latin}: ${l.he.replace(MARKS, '')}`).join('\n'),

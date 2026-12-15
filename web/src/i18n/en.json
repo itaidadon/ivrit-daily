@@ -492,6 +492,21 @@
     "skip": "Skip",
     "roleplayOffer": "Act out the scene with the tutor (3 short turns)",
     "playAs": "Be {{name}}",
-    "roleplayTitle": "Role-play: you are {{name}}"
+    "roleplayTitle": "Role-play: you are {{name}}",
+    "check": {
+      "offerTitle": "Can you already read Hebrew letters?",
+      "offerBody": "Take the 1-minute letter check to skip straight to the survival units.",
+      "offerCta": "Take the letter check",
+      "title": "Letter check",
+      "intro": "Find {{count}} words by their sound. Get {{pass}} right and the letter lessons count as done.",
+      "passTitle": "You can read Hebrew!",
+      "passBody": "{{right}} of {{total}} right. The letter lessons are marked done and the survival units are open.",
+      "failTitle": "No rush: the letter lessons are for you",
+      "failBody": "{{right}} of {{total}} right. The letter lessons will get you there quickly, or try again.",
+      "again": "Try again",
+      "toUnits": "Start the survival units",
+      "itWas": "Not quite: it was {{word}}"
+    },
+    "lockedUnits": "Finish the letter lessons first, or take the letter check to skip them."
   }
 }

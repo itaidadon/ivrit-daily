@@ -12,6 +12,7 @@ import Crossword from './pages/Crossword'
 import Review from './pages/Review'
 import Talk from './pages/Talk'
 import Lesson from './pages/Lesson'
+import LetterCheck from './pages/LetterCheck'
 import TabBar from './components/TabBar'
 import Splash from './components/Splash'
 
@@ -48,6 +49,7 @@ export default function App() {
         <Route path="/talk/:id" element={<Talk />} />
         <Route path="/roleplay/:unit" element={<Talk />} />
         <Route path="/lesson/:id" element={<Lesson />} />
+        <Route path="/letter-check" element={<LetterCheck />} />
         <Route path="/today" element={<Today />} />
         <Route path="/profile" element={<Profile />} />
         <Route path="*" element={<Navigate to="/today" replace />} />
@@ -57,6 +59,7 @@ export default function App() {
         <Route path="/talk/*" element={null} />
         <Route path="/roleplay/*" element={null} />
         <Route path="/lesson/*" element={null} />
+        <Route path="/letter-check" element={null} />
         <Route path="*" element={<TabBar />} />
       </Routes>
     </div>

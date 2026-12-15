@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { CORE_UNITS } from '../content/aleph'
-import { fullSpelling, isKnown, knownTokens, plain, roleplayFor, translitText, unitVaultWords, unknownIn } from './core'
+import { fullSpelling, isKnown, knownTokens, plain, pointLine, roleplayFor, roleplayLexicon, translitText, unitVaultWords, unknownIn } from './core'
 import { markRoleplay, roleplaysDone } from './talk'
 import { planUnit } from './lessonPlan'
 
@@ -139,5 +139,34 @@ describe('end of unit: Say it back and the role-play', () => {
     markRoleplay('U2', s)
     markRoleplay('U2', s)
     expect(roleplaysDone(s)).toEqual(['U2'])
+  })
+})
+
+describe('role-play pointing', () => {
+  const lex = roleplayLexicon(0)
+  it('gives the tutor\'s unpointed words their nikud back, keeping punctuation', () => {
+    const out = pointLine('בוקר טוב, יוני! מה נשמע?', lex)
+    expect(out.map((t) => t.he!.normalize())).toEqual(['בֹּקֶר', 'טוֹב,', 'יוֹנִי!', 'מָה', 'נִשְׁמָע?'].map((x) => x.normalize()))
+    expect(translitText(out.map((t) => t.he).join(' '), 'en')).toBe('BO-ker tov yo-NI ma nish-MA')
+  })
+  it('handles full spelling overrides and a glued "and"', () => {
+    expect(pointLine('אמא', roleplayLexicon(1))[0].he).toBe('אִמָּא')
+    expect(pointLine('ותודה', lex)[0].he).toBe('וְתוֹדָה')
+  })
+  it('adds glued prefixes with their vowels', () => {
+    const lex9 = roleplayLexicon(9)
+    expect(pointLine('בשבת', lex9)[0].he!.normalize()).toBe('בְּשַׁבָּת'.normalize())
+    expect(pointLine('והעוגה', lex9)[0].he!.normalize()).toBe('וְהָעוּגָה'.normalize())
+  })
+  it('picks the form for the speaker or the listener', () => {
+    const lex9 = roleplayLexicon(9)
+    expect(pointLine('אני רוצה', lex9, { speaker: 'f', listener: 'm' })[1].he).toBe('רוֹצָה')
+    expect(pointLine('אתה רוצה', lex9, { speaker: 'f', listener: 'm' })[1].he).toBe('רוֹצֶה')
+  })
+  it('leaves a word it was never taught unpointed', () => {
+    expect(pointLine('מחשב', lex)[0].he).toBeUndefined()
+  })
+  it('sends the tutor the crossword spelling of overridden words', () => {
+    expect(roleplayFor(CORE_UNITS[1], 'a')!.words).toContain('אמא')
   })
 })
