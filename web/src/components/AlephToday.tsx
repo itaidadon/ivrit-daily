@@ -2,7 +2,7 @@ import { motion } from 'framer-motion'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { CORE_UNITS, LETTER_LESSONS, type AlephLesson, type Gloss } from '../content/aleph'
-import { canOpen, isDone, nextLesson, trackProgress, type TrackState } from '../lib/track'
+import { canOpen, hasContent, isDone, nextLesson, trackProgress, type TrackState } from '../lib/track'
 
 /** Today during the Aleph starter track: the next lesson on top, then the whole path. */
 export default function AlephToday({ track }: { track: TrackState }) {
@@ -14,7 +14,7 @@ export default function AlephToday({ track }: { track: TrackState }) {
 
   return (
     <section className="mt-4 space-y-4" aria-label={t('aleph.name')}>
-      {next && next.steps.length > 0 ? (
+      {next && hasContent(next) ? (
         <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }}>
           <Link to={`/lesson/${next.id}`} className="block rounded-3xl bg-gradient-to-br from-sunset to-pomegranate p-5 text-white shadow-lg transition hover:-translate-y-0.5">
             <p className="text-xs font-semibold uppercase tracking-wide text-white/90">

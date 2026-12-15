@@ -42,8 +42,11 @@ export function nextLesson(s: TrackState): AlephLesson | null {
 }
 
 /** A lesson can be opened when it has content and every lesson before it is done (or it is done itself). */
+/** A lesson has content once its steps (phase 1) or its words and scene (phase 2) are written. */
+export const hasContent = (l: AlephLesson) => l.steps.length > 0 || !!l.core
+
 export function canOpen(s: TrackState, l: AlephLesson): boolean {
-  if (!l.steps.length) return false
+  if (!hasContent(l)) return false
   if (isDone(s, l)) return true
   return nextLesson(s)?.id === l.id
 }

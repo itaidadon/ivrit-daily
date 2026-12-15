@@ -474,6 +474,13 @@
       "label": "Zona de escritura"
     },
     "moreWords_one": "+ 1 palabra más",
-    "moreWords_other": "+ {{count}} palabras más"
+    "moreWords_other": "+ {{count}} palabras más",
+    "newWord": "Palabra nueva",
+    "scene": "Escucha la escena",
+    "playScene": "Escuchar otra vez",
+    "showMeanings": "Ver significados",
+    "hideMeanings": "Ocultar significados",
+    "unitDone_one": "¡Aprendiste {{count}} palabra! Ya está en tu baúl.",
+    "unitDone_other": "¡Aprendiste {{count}} palabras y frases! Ya están en tu baúl, listas para repasar."
   }
 }

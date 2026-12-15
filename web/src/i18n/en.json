@@ -474,6 +474,13 @@
       "label": "Writing pad"
     },
     "moreWords_one": "+ 1 more word",
-    "moreWords_other": "+ {{count}} more words"
+    "moreWords_other": "+ {{count}} more words",
+    "newWord": "New word",
+    "scene": "Listen to the scene",
+    "playScene": "Play again",
+    "showMeanings": "Show meanings",
+    "hideMeanings": "Hide meanings",
+    "unitDone_one": "You learned {{count}} word! It’s in your vault now.",
+    "unitDone_other": "You learned {{count}} words and phrases! They’re in your vault now, ready for review."
   }
 }

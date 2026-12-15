@@ -39,19 +39,28 @@ export function useAlephPlayer(voice: string) {
   }, [])
 
   const has = useCallback((text: string) => !!pickClip(m, text, voice), [m, voice])
+  /** Play a text in the learner's voice, or in another one (a scene's other speaker); onEnd runs when it finishes. */
   const play = useCallback(
-    (text: string) => {
-      const clip = pickClip(m, text, voice)
-      if (!clip) return
+    (text: string, opts: { voice?: string; onEnd?: () => void } = {}) => {
+      const clip = pickClip(m, text, opts.voice ?? voice)
+      if (!clip) return opts.onEnd?.()
       audio.current?.pause()
       const a = new Audio(clip.url)
       audio.current = a
       a.ontimeupdate = () => setPlaying({ text, word: wordAt(clip.timings, a.currentTime) })
-      a.onended = a.onerror = () => setPlaying(null)
+      a.onended = () => {
+        setPlaying(null)
+        opts.onEnd?.()
+      }
+      a.onerror = () => setPlaying(null)
       setPlaying({ text, word: 0 })
       void a.play().catch(() => setPlaying(null))
     },
     [m, voice],
   )
-  return { ready: Object.keys(m).length > 0, has, play, playing }
+  const stop = useCallback(() => {
+    audio.current?.pause()
+    setPlaying(null)
+  }, [])
+  return { ready: Object.keys(m).length > 0, has, play, stop, playing }
 }

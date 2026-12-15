@@ -4,13 +4,14 @@ import { useTranslation } from 'react-i18next'
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
 import type { AlephStep, Gloss } from '../content/aleph'
 import { canOpen, completeLesson, LESSON_READ_PREFIX, lessonById } from '../lib/track'
-import { transliterate } from '../lib/translit'
 import { useTrack } from '../lib/useTrack'
 import { isoDate } from '../lib/vault'
 import { useApp } from '../state'
 import { useAlephPlayer } from '../lib/alephPlayer'
 import { planBonus, planLesson, shuffle } from '../lib/lessonPlan'
 import TraceLetter from '../components/TraceLetter'
+import { SPEAKERS, type Scene } from '../content/alephCore'
+import { translitText, unitVaultWords } from '../lib/core'
 
 type Player = ReturnType<typeof useAlephPlayer>
 
@@ -39,15 +40,17 @@ export default function Lesson() {
 
   const step = steps[at]
   const last = at === steps.length - 1
-  // Phrases are transliterated word by word; a stress hint belongs to the first word.
-  const tr = (word: string, hint?: string) =>
-    word
-      .split(/\s+/)
-      .map((w, i) => transliterate('he', w, lang, i === 0 ? hint : undefined))
-      .join(' ')
+  // Phrases and scene lines are transliterated word by word, each with its stress hint (given, or the taught word's).
+  const tr = (word: string, hint?: string) => translitText(word, lang, hint)
   const needsAnswer = ['pick', 'write', 'hear', 'match', 'build'].includes(step.kind) && !solved
 
   async function finish() {
+    // A survival-core unit puts its words in the vault as New, for the review and the crossword.
+    if (lesson!.core) {
+      const today = isoDate(new Date())
+      const have = new Set((await api.listVault()).map((w) => w.lemma))
+      for (const w of unitVaultWords(lesson!, lang, today)) if (!have.has(w.lemma)) await api.putVaultWord(w)
+    }
     await saveTrack(completeLesson(state, lesson!.id, new Date()))
     // A lesson is the day's activity too: it keeps the streak going.
     await api.markRead(`${LESSON_READ_PREFIX}${lesson!.id}`, isoDate(new Date()))
@@ -75,7 +78,7 @@ export default function Lesson() {
 
       <AnimatePresence mode="wait">
         <motion.div key={at} initial={reduce ? false : { opacity: 0, x: 30 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -30 }} className="flex flex-1 flex-col items-center justify-center gap-5 py-6 text-center">
-          <StepView step={step} lang={lang} tr={tr} player={player} onSolved={onSolved} solved={solved} />
+          <StepView step={step} lang={lang} tr={tr} player={player} onSolved={onSolved} solved={solved} unitWords={lesson.core?.words.length} />
         </motion.div>
       </AnimatePresence>
 
@@ -175,12 +178,12 @@ function Build({ word, tiles, solved, onSolved }: { word: string; tiles: string[
   )
 }
 
-function StepView({ step, lang, tr, player, solved, onSolved }: { step: AlephStep; lang: Lang; tr: (w: string, hint?: string) => string; player: Player; solved: boolean; onSolved: () => void }) {
+function StepView({ step, lang, tr, player, solved, onSolved, unitWords }: { step: AlephStep; lang: Lang; tr: (w: string, hint?: string) => string; player: Player; solved: boolean; onSolved: () => void; unitWords?: number }) {
   const { t } = useTranslation()
   const [meaning, setMeaning] = useState(false)
   const [wrong, setWrong] = useState<Set<string>>(new Set())
   // Words, phrases and the sound to find play once when the step opens (and again on tap).
-  const auto = step.kind === 'read' || step.kind === 'done' || step.kind === 'match' || step.kind === 'build' ? step.word : step.kind === 'pick' ? step.answer : null
+  const auto = step.kind === 'read' || step.kind === 'word' || step.kind === 'done' || step.kind === 'match' || step.kind === 'build' ? step.word : step.kind === 'pick' ? step.answer : null
   const { ready, play } = player
   useEffect(() => {
     if (ready && auto) play(auto)
@@ -329,11 +332,21 @@ function StepView({ step, lang, tr, player, solved, onSolved }: { step: AlephSte
           <Build word={step.word} tiles={step.tiles} solved={solved} onSolved={onSolved} />
         </>
       )
+    case 'word':
+      return (
+        <>
+          <p className="text-xs font-semibold uppercase tracking-wide text-sunset">{t('aleph.newWord')}</p>
+          <Word word={step.word} sub={tr(step.word, step.hint)} player={player} />
+          <p className="text-2xl font-bold">{step.meaning[lang]}</p>
+        </>
+      )
+    case 'scene':
+      return <SceneView scene={step.scene} lang={lang} tr={tr} player={player} />
     case 'done':
       return (
         <>
           <div className="text-6xl">🎉</div>
-          <h1 className="text-3xl font-extrabold">{t('aleph.doneTitle', { word: tr(step.word) })}</h1>
+          <h1 className="text-3xl font-extrabold">{unitWords ? t('aleph.unitDone', { count: unitWords }) : t('aleph.doneTitle', { word: tr(step.word) })}</h1>
           <Word word={step.word} sub={tr(step.word)} player={player} />
           <p className="text-xl text-ink/70">{step.meaning[lang]}</p>
         </>
@@ -347,7 +360,7 @@ function Word({ word, sub, player }: { word: string; sub: string; player: Player
   const on = player.playing?.text === word ? player.playing.word : -1
   return (
     <div>
-      <p lang="he" dir="rtl" className="he he-print text-6xl font-bold">
+      <p lang="he" dir="rtl" className={`he he-print font-bold ${word.length > 18 ? 'text-3xl' : word.length > 9 ? 'text-5xl' : 'text-6xl'}`}>
         {words.map((w, i) => (
           <span key={i} className={`rounded-xl px-1 transition-colors ${i === on ? 'bg-lemon/70' : ''}`}>
             {w}
@@ -386,5 +399,84 @@ function Syllables({ list, tr, player, big }: { list: string[]; tr: (w: string) 
         </li>
       ))}
     </ul>
+  )
+}
+
+/** The unit's scene: a short dialogue between Noa (Dalit's voice) and Yoni (Itamar's), played line by line with the
+ *  spoken word highlighted. Tap a line to hear it again and see what it means. */
+function SceneView({ scene, lang, tr, player }: { scene: Scene; lang: Lang; tr: (w: string) => string; player: Player }) {
+  const { t } = useTranslation()
+  const [shown, setShown] = useState<Set<number>>(new Set())
+  const [all, setAll] = useState(false)
+  const [line, setLine] = useState(-1)
+  const { ready, play, stop } = player
+  const playFrom = useCallback(
+    (i: number, chain: boolean) => {
+      const l = scene.lines[i]
+      if (!l) return setLine(-1)
+      setLine(i)
+      play(l.he, { voice: SPEAKERS[l.who].voice, onEnd: () => (chain ? playFrom(i + 1, true) : setLine(-1)) })
+    },
+    [scene, play],
+  )
+  // The whole scene plays once when it opens.
+  useEffect(() => {
+    if (ready) playFrom(0, true)
+    return () => stop()
+  }, [ready, playFrom, stop])
+
+  return (
+    <div className="w-full text-start">
+      <p className="text-center text-xs font-semibold uppercase tracking-wide text-grape">{t('aleph.scene')}</p>
+      <p className="mt-1 text-center text-ink/70">{scene.setting[lang]}</p>
+      <ol className="mt-4 space-y-3">
+        {scene.lines.map((l, i) => {
+          const sp = SPEAKERS[l.who]
+          const words = l.he.split(/\s+/)
+          const on = player.playing?.text === l.he && line === i ? player.playing.word : -1
+          const open = all || shown.has(i)
+          return (
+            <li key={i} className={`flex ${l.who === 'a' ? 'justify-start' : 'justify-end'}`} dir="rtl">
+              <button
+                className={`max-w-[85%] rounded-3xl px-4 py-2 text-start shadow-sm ring-1 transition ${l.who === 'a' ? 'bg-white ring-ink/10' : 'bg-sea/10 ring-sea/20'} ${line === i ? 'ring-2 ring-lemon' : ''}`}
+                onClick={() => {
+                  setShown(new Set(shown).add(i))
+                  playFrom(i, false)
+                }}
+              >
+                <span className="block text-xs font-semibold text-ink/50" dir="ltr">
+                  {sp.latin}
+                </span>
+                <span lang="he" className="he he-print block text-2xl font-bold">
+                  {words.map((w, k) => (
+                    <span key={k} className={`rounded-lg px-0.5 transition-colors ${k === on ? 'bg-lemon/70' : ''}`}>
+                      {w}{' '}
+                    </span>
+                  ))}
+                </span>
+                <span className="block font-mono text-sm text-ink/60" dir="ltr">
+                  {tr(l.he)}
+                </span>
+                {open && (
+                  <span className="mt-1 block text-ink/80" dir="ltr">
+                    {l.gloss[lang]}
+                  </span>
+                )}
+              </button>
+            </li>
+          )
+        })}
+      </ol>
+      <div className="mt-4 flex justify-center gap-3">
+        {player.has(scene.lines[0].he) && (
+          <button className="btn-ghost" onClick={() => playFrom(0, true)}>
+            🔊 {t('aleph.playScene')}
+          </button>
+        )}
+        <button className="btn-ghost" onClick={() => setAll(!all)}>
+          {t(all ? 'aleph.hideMeanings' : 'aleph.showMeanings')}
+        </button>
+      </div>
+    </div>
   )
 }
