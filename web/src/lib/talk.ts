@@ -69,7 +69,9 @@ export const IS_PLUS = false
 export function tutorClient(sb: SupabaseClient | null) {
   if (!sb) return null
   return async (body: {
-    article: { title: string; text: string }
+    article?: { title: string; text: string }
+    /** Aleph end-of-unit role-play (instead of an article): see lib/core.ts roleplayFor. */
+    roleplay?: Roleplay
     level: number
     ui_lang: string
     voice: string
@@ -85,4 +87,31 @@ export function tutorClient(sb: SupabaseClient | null) {
 /** Talk about it opens once every article on Today has been read (then the learner picks one). */
 export function talkUnlocked(todayIds: string[], readIds: string[]): boolean {
   return todayIds.length > 0 && todayIds.every((id) => readIds.includes(id))
+}
+
+export interface Roleplay {
+  setting: string
+  scene: string
+  tutor_role: string
+  learner_role: string
+  tutor_gender: string
+  learner_gender: string
+  words: string[]
+}
+
+/** Learner answers in an Aleph role-play (the tutor closes after the third). */
+export const ROLEPLAY_TURNS = 3
+const ROLEPLAYS = 'ivrit.roleplay.done'
+
+/** Units whose role-play this learner already did on this device (it is free, once per unit). */
+export function roleplaysDone(store: Storage = localStorage): string[] {
+  try {
+    return JSON.parse(store.getItem(ROLEPLAYS) ?? '[]') as string[]
+  } catch {
+    return []
+  }
+}
+export function markRoleplay(unit: string, store: Storage = localStorage) {
+  const d = roleplaysDone(store)
+  if (!d.includes(unit)) store.setItem(ROLEPLAYS, JSON.stringify([...d, unit]))
 }

@@ -12,6 +12,9 @@ import { planBonus, planLesson, shuffle } from '../lib/lessonPlan'
 import TraceLetter from '../components/TraceLetter'
 import { SPEAKERS, type Scene } from '../content/alephCore'
 import { translitText, unitVaultWords } from '../lib/core'
+import ShadowSheet from '../components/ShadowSheet'
+import { transcriber } from '../lib/stt'
+import { roleplaysDone } from '../lib/talk'
 
 type Player = ReturnType<typeof useAlephPlayer>
 
@@ -44,7 +47,11 @@ export default function Lesson() {
   const tr = (word: string, hint?: string) => translitText(word, lang, hint)
   const needsAnswer = ['pick', 'write', 'hear', 'match', 'build'].includes(step.kind) && !solved
 
-  async function finish() {
+  const transcribe = transcriber(api.client)
+  // The end-of-unit role-play with the tutor: free, once per unit, online with a backend only.
+  const canRoleplay = !!lesson.core && !!api.client && navigator.onLine !== false && !roleplaysDone().includes(lesson.id)
+
+  async function finish(to = '/today') {
     // A survival-core unit puts its words in the vault as New, for the review and the crossword.
     if (lesson!.core) {
       const today = isoDate(new Date())
@@ -54,7 +61,7 @@ export default function Lesson() {
     await saveTrack(completeLesson(state, lesson!.id, new Date()))
     // A lesson is the day's activity too: it keeps the streak going.
     await api.markRead(`${LESSON_READ_PREFIX}${lesson!.id}`, isoDate(new Date()))
-    nav('/today')
+    nav(to)
   }
 
   function next() {
@@ -78,7 +85,7 @@ export default function Lesson() {
 
       <AnimatePresence mode="wait">
         <motion.div key={at} initial={reduce ? false : { opacity: 0, x: 30 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -30 }} className="flex flex-1 flex-col items-center justify-center gap-5 py-6 text-center">
-          <StepView step={step} lang={lang} tr={tr} player={player} onSolved={onSolved} solved={solved} unitWords={lesson.core?.words.length} />
+          <StepView step={step} lang={lang} tr={tr} player={player} onSolved={onSolved} solved={solved} unitWords={lesson.core?.words.length} transcribe={transcribe} />
         </motion.div>
       </AnimatePresence>
 
@@ -96,7 +103,19 @@ export default function Lesson() {
               {t('aleph.moreWords', { count: lesson.bonus.length })}
             </button>
           ) : null}
-          <button className="btn bg-joy py-4 text-white shadow-lg" disabled={needsAnswer} onClick={() => void finish()}>
+          {canRoleplay && (
+            <div className="rounded-3xl bg-white p-4 text-center shadow ring-1 ring-ink/10">
+              <p className="font-bold">💬 {t('aleph.roleplayOffer')}</p>
+              <div className="mt-3 grid grid-cols-2 gap-3">
+                {(['a', 'b'] as const).map((who) => (
+                  <button key={who} className="btn-primary py-3" onClick={() => void finish(`/roleplay/${lesson.id}?as=${who}`)}>
+                    {t('aleph.playAs', { name: SPEAKERS[who].latin })}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+          <button className={canRoleplay ? 'btn-ghost py-3' : 'btn bg-joy py-4 text-white shadow-lg'} disabled={needsAnswer} onClick={() => void finish()}>
             {t('aleph.finish')}
           </button>
         </div>
@@ -178,7 +197,7 @@ function Build({ word, tiles, solved, onSolved }: { word: string; tiles: string[
   )
 }
 
-function StepView({ step, lang, tr, player, solved, onSolved, unitWords }: { step: AlephStep; lang: Lang; tr: (w: string, hint?: string) => string; player: Player; solved: boolean; onSolved: () => void; unitWords?: number }) {
+function StepView({ step, lang, tr, player, solved, onSolved, unitWords, transcribe }: { step: AlephStep; lang: Lang; tr: (w: string, hint?: string) => string; player: Player; solved: boolean; onSolved: () => void; unitWords?: number; transcribe: ((b: Blob) => Promise<string>) | null }) {
   const { t } = useTranslation()
   const [meaning, setMeaning] = useState(false)
   const [wrong, setWrong] = useState<Set<string>>(new Set())
@@ -342,6 +361,8 @@ function StepView({ step, lang, tr, player, solved, onSolved, unitWords }: { ste
       )
     case 'scene':
       return <SceneView scene={step.scene} lang={lang} tr={tr} player={player} />
+    case 'say':
+      return <SayBack scene={step.scene} lines={step.lines} lang={lang} tr={tr} player={player} transcribe={transcribe} />
     case 'done':
       return (
         <>
@@ -402,7 +423,7 @@ function Syllables({ list, tr, player, big }: { list: string[]; tr: (w: string) 
   )
 }
 
-/** The unit's scene: a short dialogue between Noa (Dalit's voice) and Yoni (Itamar's), played line by line with the
+/** The unit's scene: a short dialogue between Maayane (Dalit's voice) and Yoni (Itamar's), played line by line with the
  *  spoken word highlighted. Tap a line to hear it again and see what it means. */
 function SceneView({ scene, lang, tr, player }: { scene: Scene; lang: Lang; tr: (w: string) => string; player: Player }) {
   const { t } = useTranslation()
@@ -478,5 +499,71 @@ function SceneView({ scene, lang, tr, player }: { scene: Scene; lang: Lang; tr: 
         </button>
       </div>
     </div>
+  )
+}
+
+/** Say it back on a few scene lines: hear each line in its speaker's voice, say it, see which words came through.
+ *  Skippable (Next stays on); needs the speech-to-text function, so it is offline-aware. */
+function SayBack({ scene, lines, lang, tr, player, transcribe }: { scene: Scene; lines: number[]; lang: Lang; tr: (w: string) => string; player: Player; transcribe: ((b: Blob) => Promise<string>) | null }) {
+  const { t } = useTranslation()
+  const [open, setOpen] = useState(false)
+  const [scores, setScores] = useState<number[] | null>(null)
+  // The chosen lines as one token list, with each line's token range.
+  const { tokens, ranges } = useMemo(() => {
+    const tk: string[] = []
+    const rs: [number, number][] = []
+    for (const i of lines) {
+      const ws = scene.lines[i].he.split(/\s+/)
+      rs.push([tk.length, tk.length + ws.length - 1])
+      tk.push(...ws)
+    }
+    return { tokens: tk, ranges: rs }
+  }, [scene, lines])
+  const avg = scores?.length ? Math.round((scores.reduce((a, b) => a + b, 0) / scores.length) * 100) : null
+  return (
+    <>
+      <p className="text-xs font-semibold uppercase tracking-wide text-grape">{t('aleph.sayTitle')}</p>
+      <h1 className="text-2xl font-extrabold">{t('aleph.sayIntro', { count: lines.length })}</h1>
+      <ul className="w-full space-y-2 text-start">
+        {lines.map((i) => (
+          <li key={i} className="rounded-2xl bg-white px-4 py-2 ring-1 ring-ink/10">
+            <span className="block text-xs font-semibold text-ink/50">{SPEAKERS[scene.lines[i].who].latin}</span>
+            <span lang="he" dir="rtl" className="he he-print block text-xl font-bold">
+              {scene.lines[i].he}
+            </span>
+            <span className="block font-mono text-sm text-ink/60">{tr(scene.lines[i].he)}</span>
+            <span className="block text-sm text-ink/70">{scene.lines[i].gloss[lang]}</span>
+          </li>
+        ))}
+      </ul>
+      {avg != null ? <p className="text-xl font-bold text-sea">{t('aleph.sayScore', { pct: avg })}</p> : null}
+      {transcribe ? (
+        <button className="btn-primary px-6 py-3" onClick={() => setOpen(true)}>
+          🎤 {t(scores ? 'aleph.sayAgain' : 'aleph.sayStart')}
+        </button>
+      ) : (
+        <p className="text-sm text-ink/60">{t('aleph.sayOffline')}</p>
+      )}
+      {open && (
+        <ShadowSheet
+          tokens={tokens}
+          titleCount={0}
+          nikud
+          script="print"
+          ranges={ranges}
+          playRange={(a) => {
+            const k = ranges.findIndex(([x]) => x === a)
+            const l = scene.lines[lines[k]]
+            if (l) player.play(l.he, { voice: SPEAKERS[l.who].voice })
+          }}
+          transcribe={transcribe}
+          closeLabel={t('aleph.skip')}
+          onClose={(s) => {
+            setOpen(false)
+            if (s.length) setScores(s)
+          }}
+        />
+      )}
+    </>
   )
 }

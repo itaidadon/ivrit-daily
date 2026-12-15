@@ -481,6 +481,17 @@
     "showMeanings": "Ver significados",
     "hideMeanings": "Ocultar significados",
     "unitDone_one": "¡Aprendiste {{count}} palabra! Ya está en tu baúl.",
-    "unitDone_other": "¡Aprendiste {{count}} palabras y frases! Ya están en tu baúl, listas para repasar."
+    "unitDone_other": "¡Aprendiste {{count}} palabras y frases! Ya están en tu baúl, listas para repasar.",
+    "sayTitle": "Dilo tú",
+    "sayIntro_one": "Ahora tú: {{count}} frase de la escena",
+    "sayIntro_other": "Ahora tú: {{count}} frases de la escena",
+    "sayStart": "Empezar",
+    "sayAgain": "Otra vez",
+    "sayScore": "Se entendió el {{pct}} % de las palabras",
+    "sayOffline": "La práctica oral necesita conexión. Puedes saltarla por ahora.",
+    "skip": "Saltar",
+    "roleplayOffer": "Representa la escena con el tutor (3 turnos cortos)",
+    "playAs": "Ser {{name}}",
+    "roleplayTitle": "Juego de rol: eres {{name}}"
   }
 }

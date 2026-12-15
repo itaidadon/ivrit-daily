@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { CORE_UNITS } from '../content/aleph'
-import { fullSpelling, isKnown, knownTokens, plain, translitText, unitVaultWords, unknownIn } from './core'
+import { fullSpelling, isKnown, knownTokens, plain, roleplayFor, translitText, unitVaultWords, unknownIn } from './core'
+import { markRoleplay, roleplaysDone } from './talk'
 import { planUnit } from './lessonPlan'
 
 const units = CORE_UNITS.map((u) => u.core!)
@@ -103,5 +104,40 @@ describe('transliteration of core words and scene lines', () => {
     expect(translitText('הָרְחוֹב', 'en')).toBe('ha-re-KHOV')
     expect(translitText('הַתְּעוּפָה', 'en')).toBe('ha-te-u-FA')
     expect(translitText('וְיוֹרֵד', 'en')).toBe('ve-yo-RED')
+  })
+})
+
+describe('end of unit: Say it back and the role-play', () => {
+  it('asks to say three short scene lines before the celebration', () => {
+    for (const u of CORE_UNITS) {
+      const steps = planUnit(u)
+      const say = steps.find((s) => s.kind === 'say')
+      expect(say, u.id).toBeTruthy()
+      if (say?.kind !== 'say') continue
+      expect(say.lines.length).toBeLessThanOrEqual(3)
+      for (const i of say.lines) expect(u.core!.scene.lines[i].he.split(/\s+/).length).toBeLessThanOrEqual(8)
+      expect(steps.at(-2)!.kind).toBe('say')
+    }
+  })
+
+  it('gives the tutor the scene, both roles and only the words taught so far', () => {
+    const rp = roleplayFor(CORE_UNITS[3], 'a')!
+    expect(rp.learner_role).toBe('Maayane')
+    expect(rp.tutor_role).toBe('Yoni')
+    expect(rp.tutor_gender).toBe('a man')
+    expect(rp.scene).toContain('Yoni: שלום, מה את רוצה?')
+    expect(rp.words).toContain('קפה')
+    expect(rp.words).toContain('שלום')
+    expect(rp.words).not.toContain('רופא') // unit 15
+    expect(roleplayFor(CORE_UNITS[0], 'b')!.learner_gender).toBe('a man')
+  })
+
+  it('remembers which units were role-played (free, once per unit)', () => {
+    const store = new Map<string, string>()
+    const s = { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => void store.set(k, v) } as unknown as Storage
+    expect(roleplaysDone(s)).toEqual([])
+    markRoleplay('U2', s)
+    markRoleplay('U2', s)
+    expect(roleplaysDone(s)).toEqual(['U2'])
   })
 })

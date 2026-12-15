@@ -31,6 +31,8 @@ export type AlephStep =
   | { kind: 'word'; word: string; hint?: string; meaning: Gloss }
   /** Phase 2: the unit's scene, a short dialogue voiced by two speakers with karaoke highlighting. */
   | { kind: 'scene'; scene: Scene }
+  /** Phase 2: Say it back on a few lines of the scene (by index), skippable. */
+  | { kind: 'say'; scene: Scene; lines: number[] }
 
 export interface AlephLesson {
   id: string

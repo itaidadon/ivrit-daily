@@ -131,6 +131,10 @@ export function planUnit(unit: AlephLesson): AlephStep[] {
   const lines = core.scene.lines.filter((l) => l.he.split(/\s+/).length >= 2)
   const linePool = core.scene.lines.map((l) => l.gloss)
   for (const l of shuffle(lines, seed + 'lines').slice(0, 2)) out.push(match({ kind: 'read', word: l.he, meaning: l.gloss }, linePool, seed + l.he))
+  // Say it back on three lines of 3 to 8 words, in scene order.
+  const sayable = core.scene.lines.map((l, i) => ({ i, n: l.he.split(/\s+/).length })).filter((x) => x.n >= 3 && x.n <= 8)
+  const say = shuffle(sayable, seed + 'say').slice(0, 3).map((x) => x.i).sort((a, b) => a - b)
+  if (say.length) out.push({ kind: 'say', scene: core.scene, lines: say })
   const first = core.scene.lines[0]
   out.push({ kind: 'done', word: first.he, meaning: first.gloss })
   return out

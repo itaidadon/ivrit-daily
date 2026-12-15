@@ -481,6 +481,17 @@
     "showMeanings": "Afficher le sens",
     "hideMeanings": "Masquer le sens",
     "unitDone_one": "Vous avez appris {{count}} mot ! Il est dans votre coffre.",
-    "unitDone_other": "Vous avez appris {{count}} mots et expressions ! Ils sont dans votre coffre, prêts à être révisés."
+    "unitDone_other": "Vous avez appris {{count}} mots et expressions ! Ils sont dans votre coffre, prêts à être révisés.",
+    "sayTitle": "À vous de le dire",
+    "sayIntro_one": "À vous : {{count}} réplique de la scène",
+    "sayIntro_other": "À vous : {{count}} répliques de la scène",
+    "sayStart": "Commencer",
+    "sayAgain": "Réessayer",
+    "sayScore": "{{pct}} % des mots sont passés",
+    "sayOffline": "L’entraînement à l’oral demande une connexion. Vous pouvez le passer pour l’instant.",
+    "skip": "Passer",
+    "roleplayOffer": "Jouez la scène avec le tuteur (3 courtes répliques)",
+    "playAs": "Jouer {{name}}",
+    "roleplayTitle": "Jeu de rôle : vous êtes {{name}}"
   }
 }
