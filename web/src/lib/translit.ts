@@ -37,6 +37,8 @@ const VOWELS: Record<string, string> = {
 }
 const SEGOL = 'ֶ'
 const PATAH = 'ַ'
+const HIRIQ = '\u05B4'
+const QAMATS = '\u05B8'
 const GERESH = /[׳'`’]/
 
 /** Sounds whose spelling depends on the reader's language. */
@@ -163,7 +165,9 @@ function segments(ls: Letter[], sp: Record<string, string>): Seg[] {
       if (!vOnly && segs[segs.length - 1]?.v && (lastVowel() === 'o' || lastVowel() === sp.u)) continue
     }
 
-    if (l.ch === 'י' && !v && !sheva && !l.marks.includes(DAGESH)) {
+    // a yod before a vowel vav (וֹ, וּ) is a consonant: בְּיוֹם be-YOM
+    const nextVav = ls[i + 1]?.ch === 'ו' && ['\u05B9', '\u05BA', '\u05BC'].includes(ls[i + 1].marks.replace(/[^\u05B0-\u05BC]/g, ''))
+    if (l.ch === 'י' && !v && !sheva && !l.marks.includes(DAGESH) && !nextVav) {
       const lv = segs[segs.length - 1]?.v
       // yod as a vowel letter after i/e, and the silent yod of the suffix ָיו (-av)
       if (lv === 'i' || lv === 'e' || (lv === 'a' && ls[i + 1]?.ch === 'ו' && i + 1 === ls.length - 1)) continue
@@ -186,7 +190,10 @@ function segments(ls: Letter[], sp: Record<string, string>): Seg[] {
     }
     if (sheva && !last) {
       const prevSheva = !!prev && prev.marks.includes(SHEVA) && i > 1
-      const vocal = i === 0 || prevSheva || ls[i + 1]?.ch === l.ch
+      // also vocal: under the letter the article doubles (הַתְּעוּפָה ha-te-u-FA, בַּקְּבוּצָה) and after הָ (הָרְחוֹב ha-re-KHOV)
+      const doubled = i === 1 && l.marks.includes(DAGESH) && 'הבלכ'.includes(prev.ch) && prev.marks.includes(PATAH)
+      const afterArticle = i === 1 && prev.ch === 'ה' && prev.marks.includes(QAMATS)
+      const vocal = i === 0 || prevSheva || ls[i + 1]?.ch === l.ch || doubled || afterArticle
       if (vocal) {
         segs.push({ c, v: 'e' })
         continue
@@ -239,8 +246,11 @@ function hebrewWord(word: string, ui: string, hint?: string): string {
     const n = syl.length
     const plain = word.replace(/[֑-ׇ]/g, '')
     // segolates (NE-ged, BO-ker) and -ayim duals take penultimate stress; everything else final
-    const segolate = syl[n - 1].segol && /[eo]$/.test(syl[n - 2].text)
-    const dual = plain.endsWith('יים') || (plain.endsWith('ים') && syl[n - 2].text.endsWith('a'))
+    // (but not a word ending in a vowel + silent he: רוֹצֶה ro-TSE, שְׁמוֹנֶה shmo-NE)
+    const segolate = syl[n - 1].segol && /[eo]$/.test(syl[n - 2].text) && !(plain.endsWith('ה') && /[aeiou]$/.test(syl[n - 1].text))
+    // a dual has a yod with hiriq before the final mem (מַיִם MA-yim); נָעִים (na-IM) does not
+    const yim = ls.length > 2 && ls[ls.length - 2].ch === 'י' && ls[ls.length - 2].marks.includes(HIRIQ)
+    const dual = plain.endsWith('יים') || yim
     fromEnd = segolate || dual ? 1 : 0
   }
   const at = syl.length - 1 - fromEnd

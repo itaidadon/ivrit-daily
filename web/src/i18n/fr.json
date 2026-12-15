@@ -474,6 +474,13 @@
       "label": "Zone d’écriture"
     },
     "moreWords_one": "+ 1 mot de plus",
-    "moreWords_other": "+ {{count}} mots de plus"
+    "moreWords_other": "+ {{count}} mots de plus",
+    "newWord": "Nouveau mot",
+    "scene": "Écoutez la scène",
+    "playScene": "Réécouter",
+    "showMeanings": "Afficher le sens",
+    "hideMeanings": "Masquer le sens",
+    "unitDone_one": "Vous avez appris {{count}} mot ! Il est dans votre coffre.",
+    "unitDone_other": "Vous avez appris {{count}} mots et expressions ! Ils sont dans votre coffre, prêts à être révisés."
   }
 }

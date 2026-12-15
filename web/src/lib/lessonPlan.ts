@@ -52,6 +52,7 @@ function match(r: Read, pool: Gloss[], seed: string): AlephStep {
 }
 
 export function planLesson(lesson: AlephLesson, all: AlephLesson[] = ALEPH_LESSONS): AlephStep[] {
+  if (lesson.core) return planUnit(lesson)
   if (!lesson.steps.length || lesson.phase !== 1) return lesson.steps
   const earlier = all.slice(0, all.indexOf(lesson))
   const seed = lesson.id
@@ -97,4 +98,40 @@ export function planBonus(lesson: AlephLesson): AlephStep[] {
     .slice(0, 2)
     .map((b) => match({ kind: 'read', word: b.word, meaning: b.meaning, hint: b.hint }, pool, lesson.id + 'x' + b.word))
   return [...read, ...quiz]
+}
+
+/** Words a unit teaches between two practice rounds. */
+export const UNIT_CHUNK = 5
+
+/** A survival-core unit: its words in groups of five, each group followed by a short practice round (meaning,
+ *  listening, building a word), then the scene, two questions on what was said, and the celebration. */
+export function planUnit(unit: AlephLesson): AlephStep[] {
+  const core = unit.core
+  if (!core) return []
+  const seed = unit.id
+  const pool = core.words.map((w) => w.gloss)
+  const out: AlephStep[] = []
+  for (let i = 0; i < core.words.length; i += UNIT_CHUNK) {
+    const chunk = core.words.slice(i, i + UNIT_CHUNK)
+    for (const w of chunk) out.push({ kind: 'word', word: w.he, hint: w.hint, meaning: w.gloss })
+    const s = seed + i
+    const [m, p] = shuffle(chunk, s)
+    if (m) out.push(match({ kind: 'read', word: m.he, hint: m.hint, meaning: m.gloss }, pool, s + 'm'))
+    if (p && chunk.length >= 3) {
+      const others = shuffle(chunk.filter((x) => x !== p), s + 'p').slice(0, 2)
+      out.push({ kind: 'pick', answer: p.he, hint: p.hint, options: shuffle([p, ...others], s + 'po').map((x) => x.he) })
+    }
+    // Build a word not already asked about in this round, when there is one.
+    const fits = chunk.filter((w) => !/\s/.test(w.he) && tiles(w.he).length >= 2 && tiles(w.he).length <= 5)
+    const buildable = fits.filter((w) => w !== m && w !== p).length ? fits.filter((w) => w !== m && w !== p) : fits
+    for (const w of shuffle(buildable, s + 'b').slice(0, 1)) out.push({ kind: 'build', word: w.he, hint: w.hint, meaning: w.gloss, tiles: tiles(w.he) })
+  }
+  out.push({ kind: 'scene', scene: core.scene })
+  // What was said: two lines of the scene, matched to their meaning.
+  const lines = core.scene.lines.filter((l) => l.he.split(/\s+/).length >= 2)
+  const linePool = core.scene.lines.map((l) => l.gloss)
+  for (const l of shuffle(lines, seed + 'lines').slice(0, 2)) out.push(match({ kind: 'read', word: l.he, meaning: l.gloss }, linePool, seed + l.he))
+  const first = core.scene.lines[0]
+  out.push({ kind: 'done', word: first.he, meaning: first.gloss })
+  return out
 }

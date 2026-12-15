@@ -12,6 +12,9 @@ export function alephClipTexts(lessons: AlephLesson[] = ALEPH_LESSONS): string[]
       for (const x of texts) if (!out.includes(x)) out.push(x)
     }
   for (const l of lessons) for (const b of l.bonus ?? []) if (!out.includes(b.word)) out.push(b.word)
+  // Survival core: every word and phrase, then every scene line.
+  for (const l of lessons) for (const w of l.core?.words ?? []) if (!out.includes(w.he)) out.push(w.he)
+  for (const l of lessons) for (const x of l.core?.scene.lines ?? []) if (!out.includes(x.he)) out.push(x.he)
   return out
 }
 

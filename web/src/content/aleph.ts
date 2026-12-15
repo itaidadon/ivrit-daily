@@ -3,6 +3,7 @@
 // Lessons without steps yet are listed so the track can show what comes next; they unlock as content ships.
 
 import { BONUS_WORDS, type BonusWord } from './alephBonus'
+import { CORE, type CoreUnit, type Scene } from './alephCore'
 
 export type Gloss = { en: string; fr: string; es: string }
 
@@ -26,6 +27,10 @@ export type AlephStep =
   | { kind: 'match'; word: string; hint?: string; meaning: Gloss; options: Gloss[] }
   /** Build a word from its letters (each with its vowel), in reading order. */
   | { kind: 'build'; word: string; hint?: string; meaning: Gloss; tiles: string[] }
+  /** Phase 2: meet a core word or phrase (Hebrew, transliteration, meaning, audio). */
+  | { kind: 'word'; word: string; hint?: string; meaning: Gloss }
+  /** Phase 2: the unit's scene, a short dialogue voiced by two speakers with karaoke highlighting. */
+  | { kind: 'scene'; scene: Scene }
 
 export interface AlephLesson {
   id: string
@@ -39,10 +44,12 @@ export interface AlephLesson {
   steps: AlephStep[]
   /** Optional "5 more words" offered at the end of the lesson. */
   bonus?: BonusWord[]
+  /** Phase 2: the unit's core words and scene (content/alephCore.ts); its steps are planned from them. */
+  core?: CoreUnit
 }
 
 const L = (n: number, letters: string[], title: Gloss, steps: AlephStep[] = []): AlephLesson => ({ id: `L${n}`, phase: 1, n, title, letters, steps, bonus: BONUS_WORDS[`L${n}`] })
-const U = (n: number, title: Gloss, steps: AlephStep[] = []): AlephLesson => ({ id: `U${n}`, phase: 2, n, title, steps })
+const U = (n: number, title: Gloss): AlephLesson => ({ id: `U${n}`, phase: 2, n, title, steps: [], core: CORE[`U${n}`] })
 
 export const LETTER_LESSONS: AlephLesson[] = [
   L(1, ['ש', 'ל', 'ו', 'מ', 'ם', 'ה'], { en: 'Your first word: shalom', fr: 'Votre premier mot : shalom', es: 'Tu primera palabra: shalom' }, [
