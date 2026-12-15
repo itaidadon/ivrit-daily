@@ -122,7 +122,7 @@ describe('end of unit: Say it back and the role-play', () => {
 
   it('gives the tutor the scene, both roles and only the words taught so far', () => {
     const rp = roleplayFor(CORE_UNITS[3], 'a')!
-    expect(rp.learner_role).toBe('Noa')
+    expect(rp.learner_role).toBe('Maayane')
     expect(rp.tutor_role).toBe('Yoni')
     expect(rp.tutor_gender).toBe('a man')
     expect(rp.scene).toContain('Yoni: שלום, מה את רוצה?')

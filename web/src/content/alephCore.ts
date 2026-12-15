@@ -3,7 +3,7 @@ import type { Gloss } from './aleph'
 // Phase 2 of Aleph, the survival core (spec: "Phase 2: survival core"): about 300 everyday words and phrases in
 // 15 units, each built around a short scene voiced by two speakers. A scene only uses words from its own unit,
 // earlier units, the letter lessons and the names below (alephCore.test.ts checks every line).
-// Speaker a is Noa (voiced by Dalit), speaker b is Yoni (voiced by Itamar); verbs agree with who is speaking.
+// Speaker a is Maayane (voiced by Dalit), speaker b is Yoni (voiced by Itamar); verbs agree with who is speaking.
 
 export interface CoreWord {
   /** The word or phrase as taught, with nikud. */
@@ -34,11 +34,11 @@ export interface CoreUnit {
   scene: Scene
 }
 
-/** Speakers: a is Noa (Dalit's voice), b is Yoni (Itamar's voice). */
-export const SPEAKERS = { a: { name: 'נוֹעָה', latin: 'Noa', voice: 'dalit' }, b: { name: 'יוֹנִי', latin: 'Yoni', voice: 'itamar' } } as const
+/** Speakers: a is Maayane (Dalit's voice), b is Yoni (Itamar's voice). */
+export const SPEAKERS = { a: { name: 'מַעְיָן', latin: 'Maayane', voice: 'dalit' }, b: { name: 'יוֹנִי', latin: 'Yoni', voice: 'itamar' } } as const
 
 /** Names of people and places the scenes may use without teaching them. */
-export const NAMES = ['נוֹעָה', 'יוֹנִי', 'חֵיפָה', 'תֵּל', 'אָבִיב', 'יְרוּשָׁלַיִם']
+export const NAMES = ['מַעְיָן', 'יוֹנִי', 'חֵיפָה', 'תֵּל', 'אָבִיב', 'יְרוּשָׁלַיִם']
 
 const w = (he: string, en: string, fr: string, es: string, o: { hint?: string; forms?: string; full?: string } = {}): CoreWord => ({
   he,
@@ -84,10 +84,10 @@ export const CORE: Record<string, CoreUnit> = {
         b('בֹּקֶר טוֹב! מָה נִשְׁמַע?', 'Good morning! How’s it going?', 'Bonjour ! Ça va ?', '¡Buenos días! ¿Qué tal?'),
         a('בְּסֵדֶר, תּוֹדָה. מָה שְׁלוֹמְךָ?', 'Fine, thanks. How are you?', 'Bien, merci. Et toi, comment vas-tu ?', 'Bien, gracias. ¿Cómo estás?'),
         b('טוֹב, תּוֹדָה. מָה הַשֵּׁם שֶׁלָּךְ?', 'Good, thanks. What’s your name?', 'Bien, merci. Comment tu t’appelles ?', 'Bien, gracias. ¿Cómo te llamas?'),
-        a('קוֹרְאִים לִי נוֹעָה. וְאַתָּה?', 'My name is Noa. And you?', 'Je m’appelle Noa. Et toi ?', 'Me llamo Noa. ¿Y tú?'),
+        a('קוֹרְאִים לִי מַעְיָן. וְאַתָּה?', 'My name is Maayane. And you?', 'Je m’appelle Maayane. Et toi ?', 'Me llamo Maayane. ¿Y tú?'),
         b('אֲנִי יוֹנִי. נָעִים מְאוֹד!', 'I’m Yoni. Nice to meet you!', 'Moi, c’est Yoni. Enchanté !', 'Soy Yoni. ¡Encantado!'),
         a('נָעִים מְאוֹד, יוֹנִי. לְהִתְרָאוֹת!', 'Nice to meet you, Yoni. See you!', 'Enchantée, Yoni. À bientôt !', 'Encantada, Yoni. ¡Hasta luego!'),
-        b('לְהִתְרָאוֹת, נוֹעָה!', 'See you, Noa!', 'À bientôt, Noa !', '¡Hasta luego, Noa!'),
+        b('לְהִתְרָאוֹת, מַעְיָן!', 'See you, Maayane!', 'À bientôt, Maayane !', '¡Hasta luego, Maayane!'),
       ],
     },
   },
@@ -119,7 +119,7 @@ export const CORE: Record<string, CoreUnit> = {
       w('קָטָן', 'small, little', 'petit', 'pequeño', { forms: 'קְטַנָּה' }),
     ],
     scene: {
-      setting: at('Noa shows Yoni a family photo.', 'Noa montre une photo de famille à Yoni.', 'Noa le enseña a Yoni una foto de familia.'),
+      setting: at('Maayane shows Yoni a family photo.', 'Maayane montre une photo de famille à Yoni.', 'Maayane le enseña a Yoni una foto de familia.'),
       lines: [
         b('מִי זֹאת?', 'Who is this?', 'C’est qui ?', '¿Quién es ella?'),
         a('זֹאת אִמָּא שֶׁלִּי, וְזֶה אַבָּא שֶׁלִּי.', 'This is my mum, and this is my dad.', 'C’est ma mère, et ça, c’est mon père.', 'Esta es mi mamá, y este es mi papá.'),
@@ -154,7 +154,7 @@ export const CORE: Record<string, CoreUnit> = {
       w('בֶּן כַּמָּה אַתָּה', 'how old are you? (to a man)', 'quel âge as-tu ? (à un homme)', '¿cuántos años tienes? (a un hombre)', { hint: 'ben KA-ma' }),
     ],
     scene: {
-      setting: at('Noa and Yoni swap phone numbers.', 'Noa et Yoni échangent leurs numéros.', 'Noa y Yoni intercambian sus números.'),
+      setting: at('Maayane and Yoni swap phone numbers.', 'Maayane et Yoni échangent leurs numéros.', 'Maayane y Yoni intercambian sus números.'),
       lines: [
         a('יוֹנִי, מָה הַמִּסְפָּר שֶׁלְּךָ?', 'Yoni, what’s your number?', 'Yoni, c’est quoi ton numéro ?', 'Yoni, ¿cuál es tu número?'),
         b('אֶפֶס, חָמֵשׁ, אַרְבַּע… שֶׁבַע, שְׁמוֹנֶה, אַחַת.', 'Zero, five, four… seven, eight, one.', 'Zéro, cinq, quatre… sept, huit, un.', 'Cero, cinco, cuatro… siete, ocho, uno.'),
@@ -192,7 +192,7 @@ export const CORE: Record<string, CoreUnit> = {
       w('הַחֶשְׁבּוֹן', 'the bill', 'l’addition', 'la cuenta'),
     ],
     scene: {
-      setting: at('Noa orders at a café. Yoni is the waiter.', 'Noa commande dans un café. Yoni est le serveur.', 'Noa pide en una cafetería. Yoni es el camarero.'),
+      setting: at('Maayane orders at a café. Yoni is the waiter.', 'Maayane commande dans un café. Yoni est le serveur.', 'Maayane pide en una cafetería. Yoni es el camarero.'),
       lines: [
         b('שָׁלוֹם, מָה אַתְּ רוֹצָה?', 'Hello, what would you like?', 'Bonjour, qu’est-ce que tu veux ?', 'Hola, ¿qué quieres?'),
         a('אֲנִי רוֹצָה קָפֶה עִם חָלָב, בְּבַקָּשָׁה.', 'I’d like a coffee with milk, please.', 'Je voudrais un café au lait, s’il te plaît.', 'Quiero un café con leche, por favor.'),
@@ -229,7 +229,7 @@ export const CORE: Record<string, CoreUnit> = {
       w('שַׂקִּית', 'bag', 'sac (plastique)', 'bolsa'),
     ],
     scene: {
-      setting: at('Noa shops at the market. Yoni sells vegetables.', 'Noa fait ses courses au marché. Yoni vend des légumes.', 'Noa compra en el mercado. Yoni vende verduras.'),
+      setting: at('Maayane shops at the market. Yoni sells vegetables.', 'Maayane fait ses courses au marché. Yoni vend des légumes.', 'Maayane compra en el mercado. Yoni vende verduras.'),
       lines: [
         b('עַגְבָנִיּוֹת! מְלָפְפוֹנִים! הַכֹּל טָרִי!', 'Tomatoes! Cucumbers! Everything’s fresh!', 'Tomates ! Concombres ! Tout est frais !', '¡Tomates! ¡Pepinos! ¡Todo fresco!'),
         a('כַּמָּה עוֹלֶה קִילוֹ עַגְבָנִיּוֹת?', 'How much is a kilo of tomatoes?', 'Combien coûte un kilo de tomates ?', '¿Cuánto cuesta un kilo de tomates?'),
@@ -266,7 +266,7 @@ export const CORE: Record<string, CoreUnit> = {
       w('דַּקָּה', 'minute', 'minute', 'minuto', { forms: 'דַּקּוֹת' }),
     ],
     scene: {
-      setting: at('Noa asks Yoni the way on the street.', 'Dans la rue, Noa demande son chemin à Yoni.', 'En la calle, Noa le pregunta el camino a Yoni.'),
+      setting: at('Maayane asks Yoni the way on the street.', 'Dans la rue, Maayane demande son chemin à Yoni.', 'En la calle, Maayane le pregunta el camino a Yoni.'),
       lines: [
         a('סְלִיחָה, אֵיפֹה הַתַּחֲנָה?', 'Excuse me, where’s the station?', 'Pardon, où est la gare ?', 'Perdón, ¿dónde está la estación?'),
         b('הַתַּחֲנָה? הִיא לֹא רְחוֹקָה.', 'The station? It’s not far.', 'La gare ? Elle n’est pas loin.', '¿La estación? No está lejos.'),
@@ -303,9 +303,9 @@ export const CORE: Record<string, CoreUnit> = {
       w('פָּנוּי', 'free (not busy)', 'libre', 'libre', { forms: 'פְּנוּיָה' }),
     ],
     scene: {
-      setting: at('Yoni wants to meet Noa at the weekend.', 'Yoni veut voir Noa ce week-end.', 'Yoni quiere quedar con Noa el fin de semana.'),
+      setting: at('Yoni wants to meet Maayane at the weekend.', 'Yoni veut voir Maayane ce week-end.', 'Yoni quiere quedar con Maayane el fin de semana.'),
       lines: [
-        b('נוֹעָה, אַתְּ פְּנוּיָה מָחָר?', 'Noa, are you free tomorrow?', 'Noa, tu es libre demain ?', 'Noa, ¿estás libre mañana?'),
+        b('מַעְיָן, אַתְּ פְּנוּיָה מָחָר?', 'Maayane, are you free tomorrow?', 'Maayane, tu es libre demain ?', 'Maayane, ¿estás libre mañana?'),
         a('מָחָר יוֹם שִׁשִּׁי? לֹא, אֲנִי עֲסוּקָה.', 'Tomorrow is Friday? No, I’m busy.', 'Demain, c’est vendredi ? Non, je suis occupée.', '¿Mañana es viernes? No, estoy ocupada.'),
         b('וּבְשַׁבָּת?', 'And on Shabbat?', 'Et samedi ?', '¿Y el sábado?'),
         a('בְּשַׁבָּת כֵּן. מָתַי?', 'On Shabbat, yes. When?', 'Samedi, oui. À quelle heure ?', 'El sábado, sí. ¿Cuándo?'),
@@ -340,7 +340,7 @@ export const CORE: Record<string, CoreUnit> = {
       w('יֵשׁ', 'there is, there are', 'il y a', 'hay'),
     ],
     scene: {
-      setting: at('Noa takes a taxi. Yoni is the driver.', 'Noa prend un taxi. Yoni est le chauffeur.', 'Noa toma un taxi. Yoni es el conductor.'),
+      setting: at('Maayane takes a taxi. Yoni is the driver.', 'Maayane prend un taxi. Yoni est le chauffeur.', 'Maayane toma un taxi. Yoni es el conductor.'),
       lines: [
         b('שָׁלוֹם, לְאָן?', 'Hello, where to?', 'Bonjour, vous allez où ?', 'Hola, ¿adónde?'),
         a('לִשְׂדֵה הַתְּעוּפָה, בְּבַקָּשָׁה.', 'To the airport, please.', 'À l’aéroport, s’il vous plaît.', 'Al aeropuerto, por favor.'),
@@ -377,7 +377,7 @@ export const CORE: Record<string, CoreUnit> = {
       w('אֲבָל', 'but', 'mais', 'pero'),
     ],
     scene: {
-      setting: at('Yoni shows Noa his new apartment.', 'Yoni fait visiter son nouvel appartement à Noa.', 'Yoni le enseña a Noa su piso nuevo.'),
+      setting: at('Yoni shows Maayane his new apartment.', 'Yoni fait visiter son nouvel appartement à Maayane.', 'Yoni le enseña a Maayane su piso nuevo.'),
       lines: [
         b('זֹאת הַדִּירָה הַחֲדָשָׁה שֶׁלִּי.', 'This is my new apartment.', 'Voici mon nouvel appartement.', 'Este es mi piso nuevo.'),
         a('יָפָה מְאוֹד! כַּמָּה חֲדָרִים?', 'Very nice! How many rooms?', 'Très joli ! Combien de pièces ?', '¡Muy bonito! ¿Cuántas habitaciones?'),
@@ -412,7 +412,7 @@ export const CORE: Record<string, CoreUnit> = {
       w('יוֹפִי', 'great!', 'super !', '¡genial!', { hint: 'YO-fi' }),
     ],
     scene: {
-      setting: at('Noa calls Yoni before going out.', 'Noa appelle Yoni avant de sortir.', 'Noa llama a Yoni antes de salir.'),
+      setting: at('Maayane calls Yoni before going out.', 'Maayane appelle Yoni avant de sortir.', 'Maayane llama a Yoni antes de salir.'),
       lines: [
         a('מָה מֶזֶג הָאֲוִיר הַיּוֹם?', 'What’s the weather like today?', 'Quel temps fait-il aujourd’hui ?', '¿Qué tiempo hace hoy?'),
         b('קַר, וְיוֹרֵד גֶּשֶׁם.', 'Cold, and it’s raining.', 'Il fait froid, et il pleut.', 'Hace frío y llueve.'),
@@ -447,7 +447,7 @@ export const CORE: Record<string, CoreUnit> = {
       w('מְשַׁעֲמֵם', 'boring', 'ennuyeux', 'aburrido'),
     ],
     scene: {
-      setting: at('Noa sees that Yoni looks down.', 'Noa voit que Yoni n’a pas le moral.', 'Noa ve a Yoni desanimado.'),
+      setting: at('Maayane sees that Yoni looks down.', 'Maayane voit que Yoni n’a pas le moral.', 'Maayane ve a Yoni desanimado.'),
       lines: [
         a('יוֹנִי, אַתָּה עָצוּב?', 'Yoni, are you sad?', 'Yoni, tu es triste ?', 'Yoni, ¿estás triste?'),
         b('לֹא עָצוּב, רַק עָיֵף.', 'Not sad, just tired.', 'Pas triste, juste fatigué.', 'Triste no, solo cansado.'),
@@ -482,7 +482,7 @@ export const CORE: Record<string, CoreUnit> = {
       w('מְצֻיָּן', 'excellent', 'excellent', 'excelente'),
     ],
     scene: {
-      setting: at('Noa tries on a dress. Yoni works in the shop.', 'Noa essaie une robe. Yoni travaille dans le magasin.', 'Noa se prueba un vestido. Yoni trabaja en la tienda.'),
+      setting: at('Maayane tries on a dress. Yoni works in the shop.', 'Maayane essaie une robe. Yoni travaille dans le magasin.', 'Maayane se prueba un vestido. Yoni trabaja en la tienda.'),
       lines: [
         a('סְלִיחָה, אֶפְשָׁר לִמְדֹּד אֶת הַשִּׂמְלָה הַזֹּאת?', 'Excuse me, can I try on this dress?', 'Pardon, je peux essayer cette robe ?', 'Perdón, ¿me puedo probar este vestido?'),
         b('כֵּן. מָה הַמִּדָּה שֶׁלָּךְ?', 'Yes. What’s your size?', 'Oui. Quelle est ta taille ?', 'Sí. ¿Cuál es tu talla?'),
@@ -515,9 +515,9 @@ export const CORE: Record<string, CoreUnit> = {
       w('הַלּוֹ', 'hello (on the phone)', 'allô', '¿diga? (al teléfono)'),
     ],
     scene: {
-      setting: at('Yoni calls Noa.', 'Yoni appelle Noa.', 'Yoni llama a Noa.'),
+      setting: at('Yoni calls Maayane.', 'Yoni appelle Maayane.', 'Yoni llama a Maayane.'),
       lines: [
-        b('הַלּוֹ? נוֹעָה? אַתְּ שׁוֹמַעַת?', 'Hello? Noa? Can you hear me?', 'Allô ? Noa ? Tu m’entends ?', '¿Diga? ¿Noa? ¿Me oyes?'),
+        b('הַלּוֹ? מַעְיָן? אַתְּ שׁוֹמַעַת?', 'Hello? Maayane? Can you hear me?', 'Allô ? Maayane ? Tu m’entends ?', '¿Diga? ¿Maayane? ¿Me oyes?'),
         a('רֶגַע… עַכְשָׁו אֲנִי שׁוֹמַעַת.', 'Wait… now I can hear you.', 'Attends… maintenant je t’entends.', 'Un momento… ahora te oigo.'),
         b('אֲנִי שׁוֹלֵחַ לָךְ תְּמוּנָה בַּקְּבוּצָה.', 'I’m sending you a photo in the group.', 'Je t’envoie une photo dans le groupe.', 'Te mando una foto en el grupo.'),
         a('אֲנִי לֹא רוֹאָה. הָאִינְטֶרְנֶט לֹא עוֹבֵד.', 'I can’t see it. The internet isn’t working.', 'Je ne la vois pas. Internet ne marche pas.', 'No la veo. Internet no funciona.'),
@@ -583,7 +583,7 @@ export const CORE: Record<string, CoreUnit> = {
       w('רְפוּאָה שְׁלֵמָה', 'get well soon', 'bon rétablissement', 'que te mejores', { hint: 're-fu-A shle-MA' }),
     ],
     scene: {
-      setting: at('Noa is ill. Yoni is the doctor.', 'Noa est malade. Yoni est le médecin.', 'Noa está enferma. Yoni es el médico.'),
+      setting: at('Maayane is ill. Yoni is the doctor.', 'Maayane est malade. Yoni est le médecin.', 'Maayane está enferma. Yoni es el médico.'),
       lines: [
         b('שָׁלוֹם, מָה כּוֹאֵב לָךְ?', 'Hello, what hurts?', 'Bonjour, où avez-vous mal ?', 'Hola, ¿qué te duele?'),
         a('כּוֹאֵב לִי הָרֹאשׁ וְהַגָּרוֹן.', 'My head and my throat hurt.', 'J’ai mal à la tête et à la gorge.', 'Me duele la cabeza y la garganta.'),

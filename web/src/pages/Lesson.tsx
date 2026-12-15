@@ -423,7 +423,7 @@ function Syllables({ list, tr, player, big }: { list: string[]; tr: (w: string) 
   )
 }
 
-/** The unit's scene: a short dialogue between Noa (Dalit's voice) and Yoni (Itamar's), played line by line with the
+/** The unit's scene: a short dialogue between Maayane (Dalit's voice) and Yoni (Itamar's), played line by line with the
  *  spoken word highlighted. Tap a line to hear it again and see what it means. */
 function SceneView({ scene, lang, tr, player }: { scene: Scene; lang: Lang; tr: (w: string) => string; player: Player }) {
   const { t } = useTranslation()
