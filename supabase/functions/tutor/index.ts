@@ -128,7 +128,7 @@ Deno.serve(async (req) => {
     const r = await client.messages.parse({
       model: MODEL,
       max_tokens: 1500,
-      system: rp ? roleplaySystem(ui_lang, { ...rp, words: (rp.words ?? []).slice(0, 400) }) : system(Number(level), ui_lang, due_words.slice(0, 8)),
+      system: rp ? roleplaySystem(ui_lang, { ...rp, words: (rp.words ?? []).slice(-800) }) : system(Number(level), ui_lang, due_words.slice(0, 8)),
       messages: [{ role: 'user', content: user }],
       output_config: { format: zodOutputFormat(Turn), effort: 'low' },
     })
