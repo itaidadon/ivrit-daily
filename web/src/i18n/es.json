@@ -492,6 +492,21 @@
     "skip": "Saltar",
     "roleplayOffer": "Representa la escena con el tutor (3 turnos cortos)",
     "playAs": "Ser {{name}}",
-    "roleplayTitle": "Juego de rol: eres {{name}}"
+    "roleplayTitle": "Juego de rol: eres {{name}}",
+    "check": {
+      "offerTitle": "¿Ya sabes leer las letras hebreas?",
+      "offerBody": "Haz la prueba de letras (1 minuto) para pasar directamente a las unidades de supervivencia.",
+      "offerCta": "Hacer la prueba de letras",
+      "title": "Prueba de letras",
+      "intro": "Encuentra {{count}} palabras por su sonido. Con {{pass}} aciertos, las lecciones de letras cuentan como hechas.",
+      "passTitle": "¡Sabes leer hebreo!",
+      "passBody": "{{right}} de {{total}} aciertos. Las lecciones de letras quedan hechas y las unidades de supervivencia, abiertas.",
+      "failTitle": "Sin prisa: las lecciones de letras son para ti",
+      "failBody": "{{right}} de {{total}} aciertos. Las lecciones de letras te llevarán rápido, o inténtalo de nuevo.",
+      "again": "Intentar de nuevo",
+      "toUnits": "Empezar las unidades de supervivencia",
+      "itWas": "No exactamente: era {{word}}"
+    },
+    "lockedUnits": "Termina primero las lecciones de letras, o haz la prueba de letras para saltarlas."
   }
 }

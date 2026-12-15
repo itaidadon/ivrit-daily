@@ -492,6 +492,21 @@
     "skip": "Passer",
     "roleplayOffer": "Jouez la scène avec le tuteur (3 courtes répliques)",
     "playAs": "Jouer {{name}}",
-    "roleplayTitle": "Jeu de rôle : vous êtes {{name}}"
+    "roleplayTitle": "Jeu de rôle : vous êtes {{name}}",
+    "check": {
+      "offerTitle": "Vous savez déjà lire les lettres hébraïques ?",
+      "offerBody": "Passez le test des lettres (1 minute) pour aller directement aux unités de survie.",
+      "offerCta": "Passer le test des lettres",
+      "title": "Test des lettres",
+      "intro": "Trouvez {{count}} mots d’après leur son. Avec {{pass}} bonnes réponses, les leçons de lettres sont validées.",
+      "passTitle": "Vous savez lire l’hébreu !",
+      "passBody": "{{right}} sur {{total}}. Les leçons de lettres sont validées et les unités de survie sont ouvertes.",
+      "failTitle": "Pas de souci : les leçons de lettres sont faites pour vous",
+      "failBody": "{{right}} sur {{total}}. Les leçons de lettres vous y mèneront vite, ou réessayez.",
+      "again": "Réessayer",
+      "toUnits": "Commencer les unités de survie",
+      "itWas": "Pas tout à fait : c’était {{word}}"
+    },
+    "lockedUnits": "Terminez d’abord les leçons de lettres, ou passez le test des lettres pour les sauter."
   }
 }

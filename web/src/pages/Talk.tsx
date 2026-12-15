@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { activeTokenAt } from '../lib/articles'
@@ -7,7 +7,8 @@ import { stripNikud } from '../lib/hebrew'
 import { startRecording, transcriber } from '../lib/stt'
 import { firstSeen, IS_PLUS, markRoleplay, markUsed, MAX_LEARNER_TURNS, ROLEPLAY_TURNS, talkAllowance, talkUnlocked, tutorClient, usedDays, type HistoryItem, type Roleplay, type TutorTurn } from '../lib/talk'
 import { SPEAKERS } from '../content/alephCore'
-import { roleplayFor } from '../lib/core'
+import { pointLine, roleplayFor, roleplayLexicon, translitText, type PointedToken } from '../lib/core'
+import { CORE } from '../content/alephCore'
 import { lessonById } from '../lib/track'
 import { applyEncounter, dueWords, isoDate, type VaultWord } from '../lib/vault'
 import { recalled } from './Review'
@@ -45,6 +46,8 @@ export default function Talk() {
   const [showTr, setShowTr] = useState<Set<number>>(new Set())
   const [playing, setPlaying] = useState<{ i: number; word: number } | null>(null)
   const [typed, setTyped] = useState('')
+  const [typing, setTyping] = useState(false)
+  const input = useRef<HTMLInputElement>(null)
   const audio = useRef<HTMLAudioElement | null>(null)
   const rec = useRef<{ stop: () => Promise<Blob> } | null>(null)
   const vault = useRef<VaultWord[]>([])
@@ -53,7 +56,18 @@ export default function Talk() {
   const tutor = tutorClient(api.client)
   const transcribe = transcriber(api.client)
 
+  // Role-play replies come without nikud: point them from the words taught so far, for a Level 0 learner.
+  const other = as === 'a' ? 'b' : 'a'
+  const lex = useMemo(() => {
+    const core = unit ? lessonById(unit)?.core : undefined
+    return core ? roleplayLexicon(Object.values(CORE).indexOf(core)) : null
+  }, [unit])
+  const genders = { speaker: other === 'a' ? 'f' : 'm', listener: as === 'a' ? 'f' : 'm' } as const
+  const point = (he: string): PointedToken[] => (lex ? pointLine(he, lex, genders) : he.split(/\s+/).filter(Boolean).map((raw) => ({ raw })))
+  const sound = (toks: PointedToken[]) => toks.map((x) => (x.he ? translitText(x.he, lang) : '…')).join(' ')
+
   const learnerTurns = msgs.filter((m) => m.role === 'learner').length
+  const lastMsg = msgs[msgs.length - 1]
   const lastTutor = [...msgs].reverse().find((m) => m.role === 'tutor')?.turn
 
   useEffect(() => {
@@ -231,13 +245,9 @@ export default function Talk() {
         {msgs.map((m, i) =>
           m.role === 'tutor' ? (
             <div key={i} className="max-w-[88%] self-start rounded-3xl rounded-tl-md bg-white p-4 shadow">
-              <p dir="rtl" lang="he" className="he he-print text-2xl leading-relaxed">
-                {m.he.split(/\s+/).map((w, j) => (
-                  <span key={j} className={`rounded-md px-0.5 ${playing?.i === i && playing.word === j ? 'bg-lemon' : ''}`}>
-                    {w}{' '}
-                  </span>
-                ))}
-              </p>
+              {unit && <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-ink/50">{SPEAKERS[other].latin}</p>}
+              <TutorLine toks={point(m.he)} playing={playing?.i === i ? playing.word : -1} />
+              {lex && <p className="mt-1 text-sm text-grape">{sound(point(m.he))}</p>}
               {showTr.has(i) && <p className="mt-1 text-sm text-ink/60">{m.tr}</p>}
               <div className="mt-2 flex gap-3 text-sm text-ink/60">
                 {m.turn?.audio && (
@@ -259,7 +269,7 @@ export default function Talk() {
                 <div className="mt-1 rounded-2xl bg-lemon/40 px-3 py-2 text-sm">
                   <span className="font-bold">{t('talk.better')}</span>{' '}
                   <span dir="rtl" lang="he" className="he text-base">
-                    {m.recast.he}
+                    {point(m.recast.he).map((x) => x.he ?? x.raw).join(' ')}
                   </span>
                   {m.recast.note && <span className="block text-ink/60">{m.recast.note}</span>}
                 </div>
@@ -273,8 +283,9 @@ export default function Talk() {
           <div className="self-end rounded-2xl border-2 border-dashed border-grape/40 bg-white p-3 text-sm">
             <p className="text-ink/60">{t('talk.youCouldSay')}</p>
             <p dir="rtl" lang="he" className="he mt-1 text-xl">
-              {lastTutor.suggestion_he}
+              {point(lastTutor.suggestion_he).map((x) => x.he ?? x.raw).join(' ')}
             </p>
+            {lex && <p className="text-grape">{sound(point(lastTutor.suggestion_he))}</p>}
             <p className="text-ink/60">{lastTutor.suggestion_tr}</p>
           </div>
         )}
@@ -298,6 +309,17 @@ export default function Talk() {
 
       {(phase === 'ready' || phase === 'recording' || phase === 'transcribing') && (
         <div className="fixed inset-x-0 bottom-0 z-30 mx-auto max-w-xl rounded-t-3xl bg-white p-4 pb-[calc(env(safe-area-inset-bottom)+1rem)] shadow-2xl">
+          {typing ? (
+            // The keyboard covers the chat on a phone: keep the line being answered in view above the input.
+            lastMsg?.role === 'tutor' && (
+              <div className="max-h-40 overflow-y-auto rounded-2xl bg-cream p-3" data-testid="answering">
+                <TutorLine toks={point(lastMsg.he)} playing={-1} small />
+                {lex && <p className="text-sm text-grape">{sound(point(lastMsg.he))}</p>}
+                {showTr.has(msgs.length - 1) && <p className="text-sm text-ink/60">{lastMsg.tr}</p>}
+              </div>
+            )
+          ) : (
+          <>
           <p className="text-center text-sm text-ink/60">
             {phase === 'recording' ? t('shadow.recording') : phase === 'transcribing' ? t('shadow.checking') : t('talk.hint')}
           </p>
@@ -315,20 +337,56 @@ export default function Talk() {
               </button>
             )}
           </div>
+          </>
+          )}
           <form
             className="mt-3 flex gap-2"
             onSubmit={(e) => {
               e.preventDefault()
-              void send(typed)
+              // Read the box itself: on iOS the last state update can lag behind the text (autocorrect, predictive
+              // text), which once sent only the first two letters.
+              const text = input.current?.value ?? typed
+              input.current?.blur()
+              void send(text)
             }}
           >
-            <input dir="rtl" lang="he" value={typed} onChange={(e) => setTyped(e.target.value)} placeholder={t('talk.typeInstead')} className="flex-1 rounded-2xl border border-ink/15 px-3 py-2" disabled={phase !== 'ready'} />
-            <button className="btn-ghost px-3 py-2 text-sm" disabled={phase !== 'ready' || !typed.trim()}>
+            <input
+              ref={input}
+              name="answer"
+              dir="auto"
+              lang="he"
+              value={typed}
+              onChange={(e) => setTyped(e.target.value)}
+              onFocus={() => setTyping(true)}
+              onBlur={() => setTyping(false)}
+              autoComplete="off"
+              autoCorrect="off"
+              autoCapitalize="off"
+              spellCheck={false}
+              enterKeyHint="send"
+              placeholder={t('talk.typeInstead')}
+              className="min-w-0 flex-1 rounded-2xl border border-ink/15 px-3 py-2 text-base"
+              disabled={phase !== 'ready'}
+            />
+            <button className="btn-ghost px-3 py-2 text-sm" onMouseDown={(e) => e.preventDefault()} disabled={phase !== 'ready' || !typed.trim()}>
               {t('talk.send')}
             </button>
           </form>
         </div>
       )}
     </div>
+  )
+}
+
+/** A tutor line word by word (pointed where the words were taught), with the word being spoken highlighted. */
+function TutorLine({ toks, playing, small }: { toks: PointedToken[]; playing: number; small?: boolean }) {
+  return (
+    <p dir="rtl" lang="he" className={`he he-print leading-relaxed ${small ? 'text-xl' : 'text-2xl'}`}>
+      {toks.map((w, j) => (
+        <span key={j} className={`rounded-md px-0.5 ${playing === j ? 'bg-lemon' : ''}`}>
+          {w.he ?? w.raw}{' '}
+        </span>
+      ))}
+    </p>
   )
 }

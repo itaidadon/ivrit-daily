@@ -12,6 +12,7 @@ import { GOAL_EMOJI, GOALS, helpFor, PAIN_EMOJI, PAINS, stepsFor, storePending, 
 import type { VaultWord } from '../lib/vault'
 import { useApp } from '../state'
 import { startTrack } from '../lib/track'
+import ActionBar from '../components/ActionBar'
 import { MIN_LEVEL } from '../lib/level'
 
 const PROCESSING_MS = 1500
@@ -368,8 +369,20 @@ export default function Onboarding() {
         </motion.div>
       </AnimatePresence>
 
+      {step === 'save' && (
+        <button className="btn-ghost mt-4 self-start" onClick={back}>
+          {t('onboarding.back')}
+        </button>
+      )}
+      <div className="mt-6 flex items-center justify-between text-xs text-ink/40">
+        <button className="underline" onClick={() => void api.signOut()}>
+          {session?.kind === 'demo' ? t('onboarding.startOver') : t('profile.signOut')}
+        </button>
+        <span className="font-mono">{__BUILD__}</span>
+      </div>
       {step !== 'processing' && step !== 'save' && (
-        <div className="mt-6 flex gap-3">
+        <ActionBar>
+        <div className="flex gap-3">
           {at > 0 && (
             <button className="btn-ghost" onClick={back}>
               {t('onboarding.back')}
@@ -385,18 +398,8 @@ export default function Onboarding() {
             </button>
           )}
         </div>
+        </ActionBar>
       )}
-      {step === 'save' && (
-        <button className="btn-ghost mt-4 self-start" onClick={back}>
-          {t('onboarding.back')}
-        </button>
-      )}
-      <div className="mt-6 flex items-center justify-between text-xs text-ink/40">
-        <button className="underline" onClick={() => void api.signOut()}>
-          {session?.kind === 'demo' ? t('onboarding.startOver') : t('profile.signOut')}
-        </button>
-        <span className="font-mono">{__BUILD__}</span>
-      </div>
     </div>
   )
 }

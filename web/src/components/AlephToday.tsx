@@ -1,4 +1,5 @@
 import { motion } from 'framer-motion'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { CORE_UNITS, LETTER_LESSONS, type AlephLesson, type Gloss } from '../content/aleph'
@@ -10,6 +11,9 @@ export default function AlephToday({ track }: { track: TrackState }) {
   const lang = (i18n.resolvedLanguage ?? 'en') as keyof Gloss
   const next = nextLesson(track)
   const pct = Math.round(trackProgress(track) * 100)
+  const [lockedHint, setLockedHint] = useState(false)
+  // Someone who can already read is offered the letter check until they have finished the letters phase.
+  const inLetters = next?.phase === 1
   const label = (l: AlephLesson) => t(l.phase === 1 ? 'aleph.lessonN' : 'aleph.unitN', { n: l.n })
 
   return (
@@ -29,6 +33,14 @@ export default function AlephToday({ track }: { track: TrackState }) {
           <p className="text-3xl">🌱</p>
           <p className="mt-2 font-bold">{t('aleph.soon')}</p>
         </div>
+      )}
+
+      {inLetters && (
+        <Link to="/letter-check" className="block rounded-3xl bg-white p-4 shadow ring-1 ring-ink/10 transition hover:-translate-y-0.5">
+          <p className="font-bold">📖 {t('aleph.check.offerTitle')}</p>
+          <p className="mt-1 text-sm text-ink/60">{t('aleph.check.offerBody')}</p>
+          <span className="mt-2 inline-block text-sm font-bold text-sea">{t('aleph.check.offerCta')} →</span>
+        </Link>
       )}
 
       <div className="rounded-3xl bg-white p-4 shadow ring-1 ring-ink/10">
@@ -56,14 +68,22 @@ export default function AlephToday({ track }: { track: TrackState }) {
                         {done ? '✓' : l.n}
                       </Link>
                     ) : (
-                      <span className={cls} aria-label={`${label(l)} · ${l.title[lang]}`}>
+                      <button type="button" className={cls} aria-label={`${label(l)} · ${l.title[lang]}`} onClick={() => setLockedHint(l.phase === 2 && inLetters)}>
                         {l.n}
-                      </span>
+                      </button>
                     )}
                   </li>
                 )
               })}
             </ol>
+            {lockedHint && title === 'aleph.phase2' && (
+              <p className="mt-2 text-sm text-ink/60" role="status">
+                {t('aleph.lockedUnits')}{' '}
+                <Link to="/letter-check" className="font-bold text-sea underline">
+                  {t('aleph.check.offerCta')}
+                </Link>
+              </p>
+            )}
           </div>
         ))}
       </div>

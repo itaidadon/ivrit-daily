@@ -13,6 +13,7 @@ import TraceLetter from '../components/TraceLetter'
 import { SPEAKERS, type Scene } from '../content/alephCore'
 import { translitText, unitVaultWords } from '../lib/core'
 import ShadowSheet from '../components/ShadowSheet'
+import ActionBar from '../components/ActionBar'
 import { transcriber } from '../lib/stt'
 import { roleplaysDone } from '../lib/talk'
 
@@ -89,6 +90,7 @@ export default function Lesson() {
         </motion.div>
       </AnimatePresence>
 
+      <ActionBar>
       {last ? (
         <div className="grid gap-3">
           {!extra && lesson.bonus?.length ? (
@@ -120,10 +122,11 @@ export default function Lesson() {
           </button>
         </div>
       ) : (
-        <button className="btn-primary py-4" disabled={needsAnswer} onClick={next}>
+        <button className="btn-primary w-full py-4" disabled={needsAnswer} onClick={next}>
           {t('aleph.next')}
         </button>
       )}
+      </ActionBar>
     </div>
   )
 }
