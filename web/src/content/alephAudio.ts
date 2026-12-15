@@ -8,9 +8,10 @@ export function alephClipTexts(lessons: AlephLesson[] = ALEPH_LESSONS): string[]
   const out: string[] = []
   for (const l of lessons)
     for (const st of l.steps) {
-      const texts = st.kind === 'meet' || st.kind === 'vowel' ? st.syllables : st.kind === 'pick' ? st.options : [st.word]
+      const texts = st.kind === 'meet' || st.kind === 'vowel' ? st.syllables : st.kind === 'pick' ? st.options : st.kind === 'read' || st.kind === 'done' ? [st.word] : []
       for (const x of texts) if (!out.includes(x)) out.push(x)
     }
+  for (const l of lessons) for (const b of l.bonus ?? []) if (!out.includes(b.word)) out.push(b.word)
   return out
 }
 

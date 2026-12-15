@@ -453,6 +453,27 @@
     "stepOf": "Étape {{n}} sur {{total}}",
     "listen": "Écouter",
     "sign": "Nouveau signe",
-    "silent": "muette"
+    "silent": "muette",
+    "write": "Écrivez-la",
+    "writeTitle": "Écrivez {{name}} à la main",
+    "practice": "Entraînement",
+    "hearSound": "Quelle lettre se lit « {{sound}} » ?",
+    "hearName": "Laquelle est {{name}} ?",
+    "matchTitle": "Qu’est-ce que ça veut dire ?",
+    "buildTitle": "Formez « {{sound}} » ({{meaning}})",
+    "trace": {
+      "watch": "Regardez comment elle s’écrit",
+      "guide": "Suivez le tracé : partez du point, suivez la flèche ({{n}} sur {{total}})",
+      "faint": "Encore, avec un guide plus léger ({{n}} sur {{total}})",
+      "memory": "Maintenant de mémoire ({{n}} sur {{total}})",
+      "great": "Belle écriture !",
+      "direction": "Dans l’autre sens : partez du point.",
+      "order": "Commencez par le trait {{n}}.",
+      "off": "Restez près de la lettre et réessayez.",
+      "again": "Montrez-moi encore",
+      "label": "Zone d’écriture"
+    },
+    "moreWords_one": "+ 1 mot de plus",
+    "moreWords_other": "+ {{count}} mots de plus"
   }
 }

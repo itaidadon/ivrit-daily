@@ -2,6 +2,8 @@
 // Phase 1 teaches the letters and vowels in 12 lessons, phase 2 the survival core in 15 units.
 // Lessons without steps yet are listed so the track can show what comes next; they unlock as content ships.
 
+import { BONUS_WORDS, type BonusWord } from './alephBonus'
+
 export type Gloss = { en: string; fr: string; es: string }
 
 export type AlephStep =
@@ -15,6 +17,15 @@ export type AlephStep =
   | { kind: 'pick'; answer: string; options: string[]; hint?: string }
   /** End of the lesson: the word the learner can now read. */
   | { kind: 'done'; word: string; meaning: Gloss }
+  // The kinds below are generated from the lesson (lib/lessonPlan.ts), not written by hand.
+  /** Watch a cursive letter being written, then trace it with a finger (stroke order and direction checked). */
+  | { kind: 'write'; letter: string; name: string }
+  /** Find the printed letter for a sound (or, for silent letters and letters with two sounds, its name). */
+  | { kind: 'hear'; letter: string; prompt: { sound?: string; name: string }; options: string[] }
+  /** Pick what a word means. */
+  | { kind: 'match'; word: string; hint?: string; meaning: Gloss; options: Gloss[] }
+  /** Build a word from its letters (each with its vowel), in reading order. */
+  | { kind: 'build'; word: string; hint?: string; meaning: Gloss; tiles: string[] }
 
 export interface AlephLesson {
   id: string
@@ -26,9 +37,11 @@ export interface AlephLesson {
    *  an earlier lesson, and vowel signs taught in an earlier step (both enforced by track.test.ts). */
   letters?: string[]
   steps: AlephStep[]
+  /** Optional "5 more words" offered at the end of the lesson. */
+  bonus?: BonusWord[]
 }
 
-const L = (n: number, letters: string[], title: Gloss, steps: AlephStep[] = []): AlephLesson => ({ id: `L${n}`, phase: 1, n, title, letters, steps })
+const L = (n: number, letters: string[], title: Gloss, steps: AlephStep[] = []): AlephLesson => ({ id: `L${n}`, phase: 1, n, title, letters, steps, bonus: BONUS_WORDS[`L${n}`] })
 const U = (n: number, title: Gloss, steps: AlephStep[] = []): AlephLesson => ({ id: `U${n}`, phase: 2, n, title, steps })
 
 export const LETTER_LESSONS: AlephLesson[] = [

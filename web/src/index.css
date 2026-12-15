@@ -63,3 +63,13 @@ body {
 
 /* One look for "this option is chosen": blue, never red (red reads as an error). */
 .selected { @apply ring-2 ring-sky bg-sky/10; }
+
+/* Aleph letter tracing: a pen writes a stroke (path with pathLength=1, dasharray 1 1). */
+@keyframes trace-pen {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
