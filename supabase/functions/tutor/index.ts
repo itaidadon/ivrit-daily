@@ -2,6 +2,8 @@
 // The learner's speech arrives as text (stt function; recordings are never stored). Claude writes the
 // tutor's reply at the learner's level, recasting mistakes and slipping in due vault words; Dalit or
 // Itamar speak it with word timings for karaoke (voice rule: only voices with timings).
+// With `roleplay` set, it is instead the end-of-unit role-play of the Aleph starter track: the tutor plays one
+// character of the unit's scene, using only the words the learner has been taught, for three short exchanges.
 import Anthropic from 'npm:@anthropic-ai/sdk'
 import { zodOutputFormat } from 'npm:@anthropic-ai/sdk/helpers/zod'
 import { z } from 'npm:zod@4'
@@ -49,6 +51,33 @@ Rules:
 - After the learner's ${MAX_TURNS / 2}rd answer (or if they ask to stop), close warmly with a one-line compliment on something specific they said, and set done=true.`
 }
 
+function roleplaySystem(uiLang: string, rp: Roleplay) {
+  return `You are a warm Israeli Hebrew tutor acting out a tiny SPOKEN role-play with an adult who started Hebrew from zero a few weeks ago.
+The scene the learner just studied (${rp.setting}):
+${rp.scene}
+You play ${rp.tutor_role}; the learner plays ${rp.learner_role}. Replay the same situation with small changes (another item, number, time or place), not the exact lines.
+Rules:
+- reply_he: ONE or TWO very short sentences, at most 10 words, present tense, ending with ONE simple question or prompt for the learner, except in the closing turn.
+- Use ONLY these words (any prefix like ו/ה/ב/ל/מ/ש is fine) and the names in the scene: ${rp.words.join(', ')}.
+- Speak as ${rp.tutor_role} would; verbs agree: you are ${rp.tutor_gender}, the learner is ${rp.learner_gender}.
+- If the learner made a mistake, put the corrected sentence in recast_he and reuse it naturally; never lecture.
+- If the learner answered in ${LANG[uiLang] ?? 'English'} or does not know, give the Hebrew words for it and ask again more simply.
+- suggestion_he: a 2 to 5 word answer the learner could say, from the allowed words only.
+- Write reply_he in plain full spelling (ktiv male) with no nikud, no emojis, no Latin letters.
+- Interface language for translations and notes: ${LANG[uiLang] ?? 'English'}.
+- After the learner's 3rd answer (or if they ask to stop), close in character with a short friendly line (for example thanks or goodbye) and set done=true.`
+}
+
+interface Roleplay {
+  setting: string
+  scene: string
+  tutor_role: string
+  learner_role: string
+  tutor_gender: string
+  learner_gender: string
+  words: string[]
+}
+
 async function speak(voice: string, text: string) {
   const r = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${VOICES[voice] ?? VOICES.dalit}/with-timestamps?output_format=mp3_44100_64`, {
     method: 'POST',
@@ -73,7 +102,8 @@ async function speak(voice: string, text: string) {
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors })
   const body = await req.json().catch(() => null)
-  if (!body?.article?.text) return json({ error: 'bad request' }, 400)
+  const rp = body?.roleplay as Roleplay | undefined
+  if (!body?.article?.text && !rp?.scene) return json({ error: 'bad request' }, 400)
   const { article, level = 2, ui_lang = 'en', voice = 'dalit', due_words = [], history = [] } = body as {
     article: { title: string; text: string }
     level: number
@@ -82,11 +112,15 @@ Deno.serve(async (req) => {
     due_words: string[]
     history: { role: 'tutor' | 'learner'; he: string }[]
   }
-  if (history.filter((h) => h.role === 'learner').length > MAX_TURNS) return json({ error: 'session over' }, 429)
+  if (history.filter((h) => h.role === 'learner').length > (rp ? 3 : MAX_TURNS)) return json({ error: 'session over' }, 429)
 
   const transcript = history.map((h) => `${h.role === 'tutor' ? 'Tutor' : 'Learner'}: ${h.he}`).join('\n')
-  const user = `Article (as the learner read it):\n${article.title}\n${article.text.slice(0, 3000)}\n\n` +
-    (transcript ? `Conversation so far:\n${transcript}\n\nWrite the tutor's next turn.` : 'Open the conversation: greet the learner by reacting to the article in one sentence, then ask your first question.')
+  const user = rp
+    ? transcript
+      ? `Role-play so far:\n${transcript}\n\nWrite your next turn.`
+      : 'Open the role-play in character with one short line and a simple question.'
+    : `Article (as the learner read it):\n${article.title}\n${article.text.slice(0, 3000)}\n\n` +
+      (transcript ? `Conversation so far:\n${transcript}\n\nWrite the tutor's next turn.` : 'Open the conversation: greet the learner by reacting to the article in one sentence, then ask your first question.')
 
   const client = new Anthropic({ apiKey: Deno.env.get('ANTHROPIC_API_KEY') })
   let turn: z.infer<typeof Turn>
@@ -94,7 +128,7 @@ Deno.serve(async (req) => {
     const r = await client.messages.parse({
       model: MODEL,
       max_tokens: 1500,
-      system: system(Number(level), ui_lang, due_words.slice(0, 8)),
+      system: rp ? roleplaySystem(ui_lang, { ...rp, words: (rp.words ?? []).slice(0, 400) }) : system(Number(level), ui_lang, due_words.slice(0, 8)),
       messages: [{ role: 'user', content: user }],
       output_config: { format: zodOutputFormat(Turn), effort: 'low' },
     })

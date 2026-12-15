@@ -1,11 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { activeTokenAt } from '../lib/articles'
 import { cachedArticle, loadArticle, loadToday } from '../lib/content'
 import { stripNikud } from '../lib/hebrew'
 import { startRecording, transcriber } from '../lib/stt'
-import { firstSeen, IS_PLUS, markUsed, MAX_LEARNER_TURNS, talkAllowance, talkUnlocked, tutorClient, usedDays, type HistoryItem, type TutorTurn } from '../lib/talk'
+import { firstSeen, IS_PLUS, markRoleplay, markUsed, MAX_LEARNER_TURNS, ROLEPLAY_TURNS, talkAllowance, talkUnlocked, tutorClient, usedDays, type HistoryItem, type Roleplay, type TutorTurn } from '../lib/talk'
+import { SPEAKERS } from '../content/alephCore'
+import { roleplayFor } from '../lib/core'
+import { lessonById } from '../lib/track'
 import { applyEncounter, dueWords, isoDate, type VaultWord } from '../lib/vault'
 import { recalled } from './Review'
 import { useApp } from '../state'
@@ -21,10 +24,15 @@ interface Msg {
 
 type Phase = 'loading' | 'blocked' | 'thinking' | 'ready' | 'recording' | 'transcribing' | 'done' | 'error'
 
-/** Talk about it: a short spoken chat with the tutor about the article just read. */
+/** Talk about it: a short spoken chat with the tutor about the article just read. On /roleplay/:unit it is the
+ *  Aleph end-of-unit role-play instead: the learner plays one speaker of the unit's scene (?as=a|b), the tutor the
+ *  other, in that speaker's voice, for three exchanges (free, once per unit). */
 export default function Talk() {
   const { t, i18n } = useTranslation()
-  const { id } = useParams()
+  const { id, unit } = useParams()
+  const [search] = useSearchParams()
+  const as = search.get('as') === 'b' ? 'b' : 'a'
+  const rp = useRef<Roleplay | null>(null)
   const { profile, api } = useApp()
   const p = profile!
   const lang = (i18n.resolvedLanguage ?? 'en') as 'en' | 'fr' | 'es'
@@ -63,6 +71,22 @@ export default function Talk() {
       setPhase('blocked')
       return
     }
+    if (unit) {
+      const lesson = lessonById(unit)
+      rp.current = lesson ? roleplayFor(lesson, as) : null
+      if (!rp.current) {
+        setErr(t('talk.failed'))
+        setPhase('error')
+        return
+      }
+      void (async () => {
+        vault.current = await api.listVault()
+        if (live) await ask([])
+      })()
+      return () => {
+        live = false
+      }
+    }
     if (allowance !== 'ok') {
       setBlocked(allowance)
       setPhase('blocked')
@@ -91,29 +115,32 @@ export default function Talk() {
       live = false
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [id])
+  }, [id, unit])
 
   async function ask(base: Msg[]) {
     const history: HistoryItem[] = base.map((m) => ({ role: m.role, he: m.he }))
-    if (!tutor || !article.current) return
+    if (!tutor || (!article.current && !rp.current)) return
+    const other = as === 'a' ? 'b' : 'a'
     setPhase('thinking')
     setHelp(false)
     try {
       const turn = await tutor({
-        article: article.current,
-        level: p.level,
+        ...(rp.current ? { roleplay: rp.current } : { article: article.current! }),
+        level: rp.current ? 0.5 : p.level,
         ui_lang: lang,
-        voice: p.voicePref,
+        voice: rp.current ? SPEAKERS[other].voice : p.voicePref,
         due_words: dueWords(vault.current, today).map((w) => stripNikud(w.lemma)),
         history,
       })
-      if (!history.length) markUsed(today)
+      if (!history.length && !rp.current) markUsed(today)
       const next = [...base]
       const last = next[next.length - 1]
       if (last?.role === 'learner' && turn.recast_he) next[next.length - 1] = { ...last, recast: { he: turn.recast_he, note: turn.recast_note } }
       next.push({ role: 'tutor', he: turn.reply_he, tr: turn.reply_tr, turn })
       setMsgs(next)
-      setPhase(turn.done || history.filter((h) => h.role === 'learner').length >= MAX_LEARNER_TURNS ? 'done' : 'ready')
+      const over = turn.done || history.filter((h) => h.role === 'learner').length >= (rp.current ? ROLEPLAY_TURNS : MAX_LEARNER_TURNS)
+      if (over && unit) markRoleplay(unit)
+      setPhase(over ? 'done' : 'ready')
       play(turn, next.length - 1)
     } catch {
       setErr(t('talk.failed'))
@@ -183,10 +210,10 @@ export default function Talk() {
   return (
     <div className="flex min-h-full flex-col pb-[calc(env(safe-area-inset-bottom)+11rem)]">
       <header className="sticky top-0 z-20 flex items-center gap-2 bg-cream/90 px-4 py-3 backdrop-blur">
-        <Link to={`/read/${id}`} className="btn-ghost px-3 py-2" aria-label={t('reader.back')}>
+        <Link to={unit ? '/today' : `/read/${id}`} className="btn-ghost px-3 py-2" aria-label={t('reader.back')}>
           ←
         </Link>
-        <p className="flex-1 text-lg font-extrabold">💬 {t('talk.title')}</p>
+        <p className="flex-1 text-lg font-extrabold">💬 {unit ? t('aleph.roleplayTitle', { name: SPEAKERS[as].latin }) : t('talk.title')}</p>
       </header>
 
       {phase === 'blocked' && (

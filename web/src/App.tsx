@@ -46,6 +46,7 @@ export default function App() {
         <Route path="/crossword" element={<Crossword />} />
         <Route path="/review" element={<Review />} />
         <Route path="/talk/:id" element={<Talk />} />
+        <Route path="/roleplay/:unit" element={<Talk />} />
         <Route path="/lesson/:id" element={<Lesson />} />
         <Route path="/today" element={<Today />} />
         <Route path="/profile" element={<Profile />} />
@@ -54,6 +55,7 @@ export default function App() {
       <Routes>
         <Route path="/read/*" element={null} />
         <Route path="/talk/*" element={null} />
+        <Route path="/roleplay/*" element={null} />
         <Route path="/lesson/*" element={null} />
         <Route path="*" element={<TabBar />} />
       </Routes>

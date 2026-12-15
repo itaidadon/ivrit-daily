@@ -1,6 +1,7 @@
 // Aleph phase 2, the survival core: which words a scene may use, and the vault words a finished unit adds.
 import { LETTER_LESSONS, type AlephLesson, type Gloss } from '../content/aleph'
-import { CORE, NAMES, type CoreUnit } from '../content/alephCore'
+import { CORE, NAMES, SPEAKERS, type CoreUnit } from '../content/alephCore'
+import type { Roleplay } from './talk'
 import { transliterate } from './translit'
 import { newWord, type VaultWord } from './vault'
 
@@ -149,4 +150,35 @@ export function translitText(text: string, lang: string, hint?: string): string 
     .split(/\s+/)
     .map((w, i) => transliterate('he', w, lang, hs[i] ?? hintFor(w)))
     .join(' ')
+}
+
+/** Vowelled words the letter lessons and units up to n teach, for the role-play's word list. */
+function vowelledUpTo(n: number): string[] {
+  const out: string[] = []
+  for (const l of LETTER_LESSONS) {
+    for (const s of l.steps) if (s.kind === 'read' || s.kind === 'done') out.push(...s.word.split(/\s+/))
+    for (const b of l.bonus ?? []) out.push(...b.word.split(/\s+/))
+  }
+  for (const u of Object.values(CORE).slice(0, n + 1)) for (const w of u.words) out.push(...[w.he, ...(w.forms ?? [])].flatMap((x) => x.split(/\s+/)))
+  return out
+}
+
+/** The tutor request for a unit's role-play: the learner plays one speaker of the scene, the tutor the other,
+ *  using only words taught up to this unit (in full spelling, as the tutor writes). */
+export function roleplayFor(unit: AlephLesson, as: 'a' | 'b'): Roleplay | null {
+  const core = unit.core
+  if (!core) return null
+  const n = Object.values(CORE).indexOf(core)
+  const other = as === 'a' ? 'b' : 'a'
+  const gender = (who: 'a' | 'b') => (who === 'a' ? 'a woman' : 'a man')
+  const words = [...new Set([...vowelledUpTo(n), ...NAMES].map(fullSpelling).filter(Boolean))]
+  return {
+    setting: core.scene.setting.en,
+    scene: core.scene.lines.map((l) => `${SPEAKERS[l.who].latin}: ${l.he.replace(MARKS, '')}`).join('\n'),
+    tutor_role: SPEAKERS[other].latin,
+    learner_role: SPEAKERS[as].latin,
+    tutor_gender: gender(other),
+    learner_gender: gender(as),
+    words,
+  }
 }

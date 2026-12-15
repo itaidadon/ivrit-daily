@@ -481,6 +481,17 @@
     "showMeanings": "Show meanings",
     "hideMeanings": "Hide meanings",
     "unitDone_one": "You learned {{count}} word! It’s in your vault now.",
-    "unitDone_other": "You learned {{count}} words and phrases! They’re in your vault now, ready for review."
+    "unitDone_other": "You learned {{count}} words and phrases! They’re in your vault now, ready for review.",
+    "sayTitle": "Say it back",
+    "sayIntro_one": "Now you say it: {{count}} line from the scene",
+    "sayIntro_other": "Now you say it: {{count}} lines from the scene",
+    "sayStart": "Start",
+    "sayAgain": "Try again",
+    "sayScore": "{{pct}}% of the words came through",
+    "sayOffline": "Speaking practice needs a connection. You can skip it for now.",
+    "skip": "Skip",
+    "roleplayOffer": "Act out the scene with the tutor (3 short turns)",
+    "playAs": "Be {{name}}",
+    "roleplayTitle": "Role-play: you are {{name}}"
   }
 }
