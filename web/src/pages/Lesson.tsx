@@ -14,6 +14,7 @@ import { SPEAKERS, type Scene } from '../content/alephCore'
 import { translitText, unitVaultWords } from '../lib/core'
 import ShadowSheet from '../components/ShadowSheet'
 import ActionBar from '../components/ActionBar'
+import RuledLetters from '../components/RuledLetters'
 import { transcriber } from '../lib/stt'
 import { roleplaysDone } from '../lib/talk'
 
@@ -37,6 +38,11 @@ export default function Lesson() {
   const [extra, setExtra] = useState(false)
   const steps = useMemo(() => (lesson ? [...planLesson(lesson), ...(extra ? planBonus(lesson) : [])] : []), [lesson, extra])
   const onSolved = useCallback(() => setSolved(true), [])
+  // Load the lesson's clips up front so a tap on a letter or word sounds right away.
+  const { preload } = player
+  useEffect(() => {
+    if (lesson) preload(JSON.stringify([steps, lesson.bonus ?? []]))
+  }, [preload, steps, lesson])
 
   if (track === undefined) return null
   if (!track || !lesson || !canOpen(track, lesson)) return <Navigate to="/today" replace />
@@ -216,16 +222,7 @@ function StepView({ step, lang, tr, player, solved, onSolved, unitWords, transcr
       return (
         <>
           <p className="text-xs font-semibold uppercase tracking-wide text-sunset">{t('aleph.meet')}</p>
-          <div className="flex items-end justify-center gap-8" lang="he" dir="rtl">
-            <figure>
-              <span className="he he-print block text-9xl font-bold leading-none">{step.letter}</span>
-              <figcaption className="mt-2 text-xs text-ink/50">{t('aleph.printed')}</figcaption>
-            </figure>
-            <figure>
-              <span className="he he-cursive block text-8xl leading-none text-grape">{step.letter}</span>
-              <figcaption className="mt-2 text-xs text-ink/50">{t('aleph.handwritten')}</figcaption>
-            </figure>
-          </div>
+          <RuledLetters letter={step.letter} printed={t('aleph.printed')} handwritten={t('aleph.handwritten')} />
           <h1 className="text-3xl font-extrabold">
             {step.name} · <span className="text-sunset">{step.sound === '—' ? t('aleph.silent') : step.sound}</span>
           </h1>

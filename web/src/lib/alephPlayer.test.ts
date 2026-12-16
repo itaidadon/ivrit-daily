@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { pickClip, wordAt } from './alephPlayer'
+import { pickClip, startAt, wordAt } from './alephPlayer'
 
 describe('Aleph lesson audio', () => {
   it('uses the learner’s voice, else the other one', () => {
@@ -18,5 +18,13 @@ describe('Aleph lesson audio', () => {
     expect(wordAt(t, 0.3)).toBe(0)
     expect(wordAt(t, 0.9)).toBe(1)
     expect(wordAt(t, 2)).toBe(-1)
+  })
+})
+
+describe('startAt', () => {
+  it('skips the silence before the first word', () => {
+    expect(startAt([[0.42, 0.9]])).toBeCloseTo(0.37)
+    expect(startAt([[0.02, 0.5]])).toBe(0)
+    expect(startAt([])).toBe(0)
   })
 })
