@@ -18,6 +18,7 @@ MANIFEST = "aleph/manifest.json"
 # so a word stressed on an earlier syllable can need a hint. Changing an entry re-voices that text on the next run.
 SPOKEN: dict[str, str] = {
     "אֵלֶּה": "אֵֽלֶּה",  # meteg under the alef: E-le, not e-LE (Itai picked this take, 2026-12-16)
+    "כָ": "חָ",  # a lone kaf without dagesh came out as "ka"; het is the same sound in modern Hebrew (Itai, 2026-12-16)
 }
 
 
