@@ -28,17 +28,28 @@ export function wordAt(timings: [number, number][], t: number): number {
   return -1
 }
 
-// Clips are loaded ahead of time and kept, so a tap plays at once instead of waiting for the download.
-const cache = new Map<string, HTMLAudioElement>()
-function element(url: string): HTMLAudioElement {
-  let a = cache.get(url)
-  if (!a) {
-    a = new Audio(url)
-    a.preload = 'auto'
-    a.load()
-    cache.set(url, a)
+// Clips are downloaded ahead of time into memory, so a tap plays at once instead of waiting for the network.
+// Each tap still gets a fresh <audio> element: iOS Safari won't reliably replay or seek elements that were created
+// earlier without a tap, and a failed download is simply dropped so the next tap streams the clip as before.
+const blobs = new Map<string, Promise<string | null>>()
+function prefetch(url: string): Promise<string | null> {
+  let p = blobs.get(url)
+  if (!p) {
+    p = fetch(url)
+      .then((r) => (r.ok ? r.blob() : null))
+      .then((b) => (b ? URL.createObjectURL(b) : null))
+      .catch(() => null)
+      .then((u) => {
+        if (!u) blobs.delete(url)
+        return u
+      })
+    blobs.set(url, p)
   }
-  return a
+  return p
+}
+const ready = new Map<string, string>()
+function source(url: string): string {
+  return ready.get(url) ?? url
 }
 
 /** Where to start a clip: just before its first word, skipping the silence the voice puts in front. */
@@ -63,8 +74,21 @@ export function useAlephPlayer(voice: string) {
       const clip = pickClip(m, text, opts.voice ?? voice)
       if (!clip) return opts.onEnd?.()
       audio.current?.pause()
-      const a = element(clip.url)
-      a.currentTime = startAt(clip.timings)
+      const a = new Audio(source(clip.url))
+      // Skip the silence before the first word once the clip's length is known (setting it earlier throws on iOS).
+      const skip = startAt(clip.timings)
+      if (skip > 0)
+        a.addEventListener(
+          'loadedmetadata',
+          () => {
+            try {
+              if (a.currentTime < skip) a.currentTime = skip
+            } catch {
+              /* play from the start */
+            }
+          },
+          { once: true },
+        )
       audio.current = a
       a.ontimeupdate = () => setPlaying({ text, word: wordAt(clip.timings, a.currentTime) })
       a.onended = () => {
@@ -84,9 +108,20 @@ export function useAlephPlayer(voice: string) {
   /** Start loading the clips of every text that appears in `within` (a lesson's steps, as JSON). */
   const preload = useCallback(
     (within: string) => {
-      for (const text of Object.keys(m)) if (within.includes(text)) { const c = pickClip(m, text, voice); if (c) element(c.url) }
+      for (const text of Object.keys(m))
+        if (within.includes(text)) {
+          const c = pickClip(m, text, voice)
+          if (c) void prefetch(c.url).then((u) => u && ready.set(c.url, u))
+        }
     },
     [m, voice],
   )
-  return { ready: Object.keys(m).length > 0, has, play, stop, playing, preload }
+  return {
+    ready: Object.keys(m).length > 0,
+    has,
+    play,
+    stop,
+    playing,
+    preload,
+  }
 }
