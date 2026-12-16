@@ -76,6 +76,40 @@ export function fullSpelling(word: string): string {
   return out.replace(/[^א-ת]/g, '')
 }
 
+/** The vault words a finished letter lesson adds: the words it reads (and its extra words when the learner did them),
+ *  as New, each one its own sentence. */
+export function letterVaultWords(lesson: AlephLesson, lang: keyof Gloss, today: string, withBonus = false): VaultWord[] {
+  if (lesson.phase !== 1) return []
+  const now = new Date().toISOString()
+  const seen = new Set<string>()
+  const items: { word: string; meaning: Gloss; hint?: string }[] = []
+  for (const s of lesson.steps) if (s.kind === 'read' || s.kind === 'done') items.push({ word: s.word, meaning: s.meaning, hint: s.kind === 'read' ? s.hint : undefined })
+  if (withBonus) items.push(...(lesson.bonus ?? []))
+  return items
+    .filter((x) => !seen.has(x.word) && seen.add(x.word))
+    .map((x) => {
+      const single = !/\s/.test(x.word.trim())
+      const full = single ? fullSpelling(x.word) : ''
+      return {
+        ...newWord(
+          {
+            lemma: x.word,
+            surface: x.word,
+            translit: translitText(x.word, lang, x.hint),
+            pos: single ? '' : 'phrase',
+            translation: x.meaning[lang],
+            sentence: x.word,
+            articleId: `aleph-${lesson.id}`,
+            tokenIdx: 0,
+            ...(single && full.length > 1 ? { answer: full, clue: x.meaning[lang] } : {}),
+          },
+          today,
+        ),
+        updatedAt: now,
+      }
+    })
+}
+
 /** The vault words a finished unit adds, as New (words the learner already has are left alone by the caller). */
 export function unitVaultWords(unit: AlephLesson, lang: keyof Gloss, today: string): VaultWord[] {
   const core = unit.core

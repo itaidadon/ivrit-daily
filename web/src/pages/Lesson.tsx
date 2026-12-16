@@ -12,7 +12,7 @@ import { useAlephPlayer } from '../lib/alephPlayer'
 import { planBonus, planLesson, shuffle } from '../lib/lessonPlan'
 import TraceLetter from '../components/TraceLetter'
 import { SPEAKERS, type Scene } from '../content/alephCore'
-import { translitText, unitVaultWords } from '../lib/core'
+import { letterVaultWords, translitText, unitVaultWords } from '../lib/core'
 import ShadowSheet from '../components/ShadowSheet'
 import ActionBar from '../components/ActionBar'
 import RuledLetters from '../components/RuledLetters'
@@ -63,11 +63,22 @@ export default function Lesson() {
   const canRoleplay = !!lesson.core && !!api.client && navigator.onLine !== false && !roleplaysDone().includes(lesson.id)
 
   async function finish(to = '/today') {
-    // A survival-core unit puts its words in the vault as New, for the review and the crossword.
-    if (lesson!.core) {
+    // Every word a lesson teaches goes into the vault as New, for the review and the crossword: a unit's core words,
+    // a letter lesson's words (and its extra words when the learner did them).
+    {
       const today = isoDate(new Date())
       const have = new Set((await api.listVault()).map((w) => w.lemma))
-      for (const w of unitVaultWords(lesson!, lang, today)) if (!have.has(w.lemma)) await api.putVaultWord(w)
+      // Letter lessons finished before their words went to the vault (2026-12-16) are filled in too.
+      const earlier = state.done.map(lessonById).filter((l): l is NonNullable<typeof l> => !!l && l.phase === 1 && l.id !== lesson!.id)
+      const words = [
+        ...(lesson!.core ? unitVaultWords(lesson!, lang, today) : letterVaultWords(lesson!, lang, today, extra)),
+        ...earlier.flatMap((l) => letterVaultWords(l, lang, today)),
+      ]
+      for (const w of words)
+        if (!have.has(w.lemma)) {
+          have.add(w.lemma)
+          await api.putVaultWord(w)
+        }
     }
     await saveTrack(completeLesson(state, lesson!.id, new Date()))
     // A lesson is the day's activity too: it keeps the streak going.

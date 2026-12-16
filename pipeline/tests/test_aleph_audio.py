@@ -22,3 +22,16 @@ def test_spoken_override_revoices(monkeypatch):
     assert aleph_audio.plan(["אֵלֶּה", "מָה"], manifest, ["dalit"]) == [("אֵלֶּה", "dalit")]
     manifest["אֵלֶּה"]["dalit"]["spoken"] = "אֵֽלֶּה"
     assert aleph_audio.plan(["אֵלֶּה", "מָה"], manifest, ["dalit"]) == []
+
+
+def test_sin_is_voiced_as_samekh():
+    assert aleph_audio.spoken("שָׂדֶה") == "סָדֶה"
+    assert aleph_audio.spoken("עֶשֶׂר") == "עֶסֶר"
+    assert aleph_audio.spoken("שָׁלוֹם") == "שָׁלוֹם"
+    assert aleph_audio.spoken("חַג שָׂמֵחַ") == "חַג שָׂמֵחַ"
+
+
+def test_medial_kaf_dagesh_is_voiced_as_qof():
+    assert aleph_audio.spoken("סֻכָּה") == "סֻקָּה"
+    assert aleph_audio.spoken("כֵּן") == "כֵּן"
+    assert aleph_audio.spoken("לְךָ") == "לְךָ"

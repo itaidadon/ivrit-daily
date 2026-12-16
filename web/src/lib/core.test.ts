@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { CORE_UNITS } from '../content/aleph'
-import { fullSpelling, isKnown, knownTokens, plain, pointLine, roleplayFor, roleplayLexicon, translitText, unitVaultWords, unknownIn } from './core'
+import { fullSpelling, isKnown, knownTokens, plain, pointLine, roleplayFor, roleplayLexicon, translitText, unitVaultWords, letterVaultWords, unknownIn } from './core'
 import { markRoleplay, roleplaysDone } from './talk'
 import { planUnit } from './lessonPlan'
 
@@ -168,5 +168,17 @@ describe('role-play pointing', () => {
   })
   it('sends the tutor the crossword spelling of overridden words', () => {
     expect(roleplayFor(CORE_UNITS[1], 'a')!.words).toContain('אמא')
+  })
+})
+
+describe('letter lesson vault words', () => {
+  it('adds the words a letter lesson reads, and its extra words only when done', async () => {
+    const { LETTER_LESSONS } = await import('../content/aleph')
+    const l1 = LETTER_LESSONS[0]
+    const words = letterVaultWords(l1, 'en', '2026-12-16')
+    expect(words.map((w) => w.lemma)).toEqual(['לוֹ', 'שָׁם', 'מָה', 'שָׁלוֹם'])
+    expect(words.find((w) => w.lemma === 'שָׁלוֹם')).toMatchObject({ translation: 'hello, peace', translit: 'sha-LOM', answer: 'שלום', articleId: 'aleph-L1' })
+    expect(letterVaultWords(l1, 'en', '2026-12-16', true).map((w) => w.lemma)).toContain('שָׁלוֹשׁ')
+    expect(letterVaultWords(CORE_UNITS[0], 'en', '2026-12-16')).toEqual([])
   })
 })
