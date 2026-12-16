@@ -78,6 +78,32 @@ interface Roleplay {
   words: string[]
 }
 
+// Second-person endings are spelled the same for a man and a woman (שלך: shelkha / shelakh), and the voice guesses,
+// often wrong. In a role-play the learner's gender is known, so these words get their nikud before voicing.
+const ADDRESS: Record<string, [string, string]> = {
+  שלך: ['שֶׁלְּךָ', 'שֶׁלָּךְ'],
+  לך: ['לְךָ', 'לָךְ'],
+  אותך: ['אוֹתְךָ', 'אוֹתָךְ'],
+  איתך: ['אִתְּךָ', 'אִתָּךְ'],
+  אתך: ['אִתְּךָ', 'אִתָּךְ'],
+  בשבילך: ['בִּשְׁבִילְךָ', 'בִּשְׁבִילֵךְ'],
+  ממך: ['מִמְּךָ', 'מִמֵּךְ'],
+  עליך: ['עָלֶיךָ', 'עָלַיִךְ'],
+  אליך: ['אֵלֶיךָ', 'אֵלַיִךְ'],
+  שלומך: ['שְׁלוֹמְךָ', 'שְׁלוֹמֵךְ'],
+}
+
+/** The text to voice, with addressee words pointed for the learner's gender ('a man' / 'a woman'). The word count is
+ *  unchanged, so the timings still line up with the words shown. */
+export function forVoice(text: string, learnerGender?: string): string {
+  if (!learnerGender) return text
+  const g = /woman/.test(learnerGender) ? 1 : 0
+  return text.replace(/(^|\s)([ו]?)([א-ת]+)(?=[\s.,!?;:…"]|$)/g, (m, sp, vav, w) => {
+    const hit = ADDRESS[w]
+    return hit ? `${sp}${vav}${hit[g]}` : m
+  })
+}
+
 async function speak(voice: string, text: string) {
   const r = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${VOICES[voice] ?? VOICES.dalit}/with-timestamps?output_format=mp3_44100_64`, {
     method: 'POST',
@@ -140,6 +166,6 @@ Deno.serve(async (req) => {
     const err = e as { status?: number; error?: { error?: { type?: string } } }
     return json({ error: 'tutor unavailable', status: err.status ?? null, type: err.error?.error?.type ?? null, message: String(e).slice(0, 160) }, 502)
   }
-  const voiced = await speak(voice, turn.reply_he)
+  const voiced = await speak(voice, forVoice(turn.reply_he, rp?.learner_gender))
   return json({ ...turn, audio: voiced?.audio ?? null, timings: voiced?.timings ?? [] })
 })
