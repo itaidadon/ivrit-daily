@@ -201,25 +201,49 @@ export default function Onboarding() {
         {step === 'self' && (
           <>
             <h1 className="text-3xl font-extrabold">{t('onboarding.assessTitle', who)}</h1>
-            <button
-              role="checkbox"
-              aria-checked={newbie}
-              onClick={() => {
-                const on = !newbie
-                setNewbie(on)
-                if (on) {
+            <p className="-mt-2 text-ink/70">{t('onboarding.assessChoose')}</p>
+            <div role="radiogroup" aria-label={t('onboarding.assessTitle', who)} className="flex flex-col gap-2">
+              <button
+                role="radio"
+                aria-checked={newbie}
+                onClick={() => {
+                  setNewbie(true)
                   setSelf({ reading: 1, speaking: 1, writing: 1 })
                   setAnswered(new Set(SKILLS))
-                } else setAnswered(new Set())
-              }}
-              className={`card flex w-full items-center gap-3 py-3 text-left transition ${newbie ? 'selected' : ''}`}
-            >
-              <span className="text-3xl">🌰</span>
-              <span className="flex-1">
-                <span className="block font-bold">{t('onboarding.newToHebrew')}</span>
-                <span className="block text-sm text-ink/60">{t('onboarding.newToHebrewSub')}</span>
-              </span>
-            </button>
+                }}
+                className={`card flex w-full items-center gap-3 py-3 text-left transition ${newbie ? 'selected' : ''}`}
+              >
+                <span className="text-3xl">🌰</span>
+                <span className="flex-1">
+                  <span className="block font-bold">{t('onboarding.newToHebrew')}</span>
+                  <span className="block text-sm text-ink/60">{t('onboarding.newToHebrewSub')}</span>
+                </span>
+                {newbie && <span aria-hidden className="text-xl text-sky">✓</span>}
+              </button>
+              <div aria-hidden className="flex items-center gap-3 text-xs font-bold uppercase tracking-wide text-ink/50">
+                <span className="h-px flex-1 bg-ink/15" />
+                {t('onboarding.or')}
+                <span className="h-px flex-1 bg-ink/15" />
+              </div>
+              <button
+                role="radio"
+                aria-checked={!newbie}
+                onClick={() => {
+                  if (!newbie) return
+                  setNewbie(false)
+                  setAnswered(new Set())
+                  setSkill(0)
+                }}
+                className={`card flex w-full items-center gap-3 py-3 text-left transition ${!newbie ? 'selected' : ''}`}
+              >
+                <span className="text-3xl">📖</span>
+                <span className="flex-1">
+                  <span className="block font-bold">{t('onboarding.knowSome')}</span>
+                  <span className="block text-sm text-ink/60">{t('onboarding.knowSomeSub')}</span>
+                </span>
+                {!newbie && <span aria-hidden className="text-xl text-sky">✓</span>}
+              </button>
+            </div>
             {!newbie && (
               <>
             <p className="text-ink/70">{t('onboarding.assessHowTo')}</p>
