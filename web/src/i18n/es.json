@@ -163,7 +163,7 @@
     "lettersTitle": "¿Ya sabes leer las letras hebreas?",
     "lettersNo": "Todavía no: enséñame las letras",
     "lettersYes": "Sí, despacio: quiero probar un artículo",
-    "alephResult": "{{name}}, empiezas en el nivel 0: Gar'in (Semilla). Tu primera lección te enseña a leer שָׁלוֹם.",
+    "alephResult": "{{name}}, empiezas en el nivel 0: Gar'in (Semilla). Tu primera lección te enseña a leer שָׁלוֹם (Shalom).",
     "alephFree": "Aleph es gratis: unas 4 semanas con una lección corta al día, de las letras a tu primer artículo de verdad."
   },
   "feedback": {
