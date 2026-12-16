@@ -232,6 +232,9 @@ function StepView({ step, lang, tr, player, solved, onSolved, unitWords, transcr
               {t('aleph.finalForm')}:{' '}
               <span lang="he" dir="rtl" className="he he-print text-3xl font-bold">
                 {step.final}
+              </span>{' '}
+              <span lang="he" dir="rtl" className="he he-cursive text-3xl text-grape" aria-label={t('aleph.handwritten')}>
+                {step.final}
               </span>
             </p>
           )}
@@ -307,7 +310,8 @@ function StepView({ step, lang, tr, player, solved, onSolved, unitWords, transcr
       return (
         <>
           <p className="text-xs font-semibold uppercase tracking-wide text-grape">{t('aleph.write')}</p>
-          <h1 className="text-2xl font-extrabold">{t('aleph.writeTitle', { name: step.name })}</h1>
+          <h1 className="text-2xl font-extrabold">{t(step.final ? 'aleph.writeFinalTitle' : 'aleph.writeTitle', { name: step.name })}</h1>
+          {step.final && <p className="-mt-3 text-ink/70">{t('aleph.writeFinalNote', { name: step.name })}</p>}
           <TraceLetter letter={step.letter} onDone={onSolved} />
         </>
       )

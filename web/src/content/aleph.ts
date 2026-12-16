@@ -20,7 +20,7 @@ export type AlephStep =
   | { kind: 'done'; word: string; meaning: Gloss }
   // The kinds below are generated from the lesson (lib/lessonPlan.ts), not written by hand.
   /** Watch a cursive letter being written, then trace it with a finger (stroke order and direction checked). */
-  | { kind: 'write'; letter: string; name: string }
+  | { kind: 'write'; letter: string; name: string; final?: boolean }
   /** Find the printed letter for a sound (or, for silent letters and letters with two sounds, its name). */
   | { kind: 'hear'; letter: string; prompt: { sound?: string; name: string }; options: string[] }
   /** Pick what a word means. */

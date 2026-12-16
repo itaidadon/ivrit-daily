@@ -507,6 +507,8 @@
       "toUnits": "Empezar las unidades de supervivencia",
       "itWas": "No exactamente: era {{word}}"
     },
-    "lockedUnits": "Termina primero las lecciones de letras, o haz la prueba de letras para saltarlas."
+    "lockedUnits": "Termina primero las lecciones de letras, o haz la prueba de letras para saltarlas.",
+    "writeFinalTitle": "Escribe la {{name}} final a mano",
+    "writeFinalNote": "Esta es la {{name}} final: la forma que toma {{name}} al final de una palabra."
   }
 }

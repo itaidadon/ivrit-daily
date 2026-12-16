@@ -507,6 +507,8 @@
       "toUnits": "Start the survival units",
       "itWas": "Not quite: it was {{word}}"
     },
-    "lockedUnits": "Finish the letter lessons first, or take the letter check to skip them."
+    "lockedUnits": "Finish the letter lessons first, or take the letter check to skip them.",
+    "writeFinalTitle": "Write final {{name}} by hand",
+    "writeFinalNote": "This is final {{name}}: the shape {{name}} takes at the end of a word."
   }
 }

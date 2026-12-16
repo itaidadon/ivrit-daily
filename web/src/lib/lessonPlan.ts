@@ -72,7 +72,7 @@ export function planLesson(lesson: AlephLesson, all: AlephLesson[] = ALEPH_LESSO
     for (const c of [base(s.letter), s.final]) {
       if (!c || written.has(c) || !CURSIVE_STROKES[c]) continue
       written.add(c)
-      out.push({ kind: 'write', letter: c, name: s.name })
+      out.push(c === s.final ? { kind: 'write', letter: c, name: s.name, final: true } : { kind: 'write', letter: c, name: s.name })
     }
   }
 
