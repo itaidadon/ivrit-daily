@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 from pathlib import Path
 
 TEXTS = Path(__file__).resolve().parent.parent / "aleph_texts.json"
@@ -23,7 +24,13 @@ SPOKEN: dict[str, str] = {
 
 
 def spoken(text: str) -> str:
-    return SPOKEN.get(text, text)
+    if text in SPOKEN:
+        return SPOKEN[text]
+    # A lone word or syllable with sin (שׂ) can come out as "sh" (Itai heard "shade" for שָׂדֶה): sin sounds exactly
+    # like samekh, so send ס. Sentences give the voice enough context and are left alone.
+    if " " not in text.strip():
+        return re.sub("ש([\u05b0-\u05c1\u05c3-\u05c7]*)\u05c2", "ס\\1", text)
+    return text
 
 
 def clip_key(voice: str, text: str) -> str:
