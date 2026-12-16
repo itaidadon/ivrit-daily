@@ -1,10 +1,11 @@
-import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
+import { motion, useReducedMotion } from 'framer-motion'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
 import type { AlephStep, Gloss } from '../content/aleph'
 import { canOpen, completeLesson, LESSON_READ_PREFIX, lessonById } from '../lib/track'
 import { useTrack } from '../lib/useTrack'
+import { stepEnter } from '../lib/motion'
 import { isoDate } from '../lib/vault'
 import { useApp } from '../state'
 import { useAlephPlayer } from '../lib/alephPlayer'
@@ -77,18 +78,16 @@ export default function Lesson() {
           ✕
         </Link>
         <div className="h-2 flex-1 overflow-hidden rounded-full bg-ink/10" role="progressbar" aria-label={t('aleph.stepOf', { n: at + 1, total: steps.length })} aria-valuenow={at + 1} aria-valuemax={steps.length}>
-          <motion.div className="h-full bg-joy" animate={{ width: `${((at + 1) / steps.length) * 100}%` }} />
+          <motion.div className="h-full bg-joy" initial={false} animate={{ width: `${((at + 1) / steps.length) * 100}%` }} />
         </div>
       </div>
       <p className="mt-3 text-xs font-semibold uppercase tracking-wide text-ink/50">
         {t(lesson.phase === 1 ? 'aleph.lessonN' : 'aleph.unitN', { n: lesson.n })} · {lesson.title[lang]}
       </p>
 
-      <AnimatePresence mode="wait">
-        <motion.div key={at} initial={reduce ? false : { opacity: 0, x: 30 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -30 }} className="flex flex-1 flex-col items-center justify-center gap-5 py-6 text-center">
-          <StepView step={step} lang={lang} tr={tr} player={player} onSolved={onSolved} solved={solved} unitWords={lesson.core?.words.length} transcribe={transcribe} />
-        </motion.div>
-      </AnimatePresence>
+      <motion.div key={at} {...stepEnter(reduce)} className="flex flex-1 flex-col items-center justify-center gap-5 py-6 text-center">
+        <StepView step={step} lang={lang} tr={tr} player={player} onSolved={onSolved} solved={solved} unitWords={lesson.core?.words.length} transcribe={transcribe} />
+      </motion.div>
 
       <ActionBar>
       {last ? (
