@@ -92,7 +92,7 @@ export const LETTER_LESSONS: AlephLesson[] = [
     { kind: 'vowel', mark: 'ֶ', name: 'Segol', sound: 'e', syllables: ['אֶ', 'בֶּ', 'לֶ'], note: { en: 'Three dots under the letter say "e", as in "bed".', fr: 'Trois points sous la lettre se lisent « è ».', es: 'Tres puntos bajo la letra suenan "e".' } },
     { kind: 'vowel', mark: 'ֵ', name: 'Tsere', sound: 'e', syllables: ['אֵ', 'בֵּ', 'מֵ'], note: { en: 'Two dots side by side also say "e". It sounds just like segol.', fr: 'Deux points côte à côte se lisent aussi « é », comme le segol.', es: 'Dos puntos uno al lado del otro también suenan "e", igual que la segol.' } },
     { kind: 'read', word: 'בַּת', meaning: { en: 'daughter', fr: 'fille (enfant)', es: 'hija' } },
-    { kind: 'read', word: 'אֵלֶּה', meaning: { en: 'these', fr: 'ceux-ci', es: 'estos' }, hint: 'e-LE' },
+    { kind: 'read', word: 'אֵלֶּה', meaning: { en: 'these', fr: 'ceux-ci', es: 'estos' }, hint: 'E-le' },
     { kind: 'pick', answer: 'אַבָּא', options: ['אַבָּא', 'בַּת', 'אָב'] },
     { kind: 'pick', answer: 'אָב', options: ['תּוֹדָה', 'אָב', 'אֵלֶּה'] },
     { kind: 'done', word: 'אַבָּא', meaning: { en: 'dad', fr: 'papa', es: 'papá' } },

@@ -14,14 +14,22 @@ from pathlib import Path
 TEXTS = Path(__file__).resolve().parent.parent / "aleph_texts.json"
 MANIFEST = "aleph/manifest.json"
 
+# What the voice is sent for a text it reads wrong, keyed by the text the lesson shows. Nikud doesn't mark stress,
+# so a word stressed on an earlier syllable can need a hint. Changing an entry re-voices that text on the next run.
+SPOKEN: dict[str, str] = {}
+
+
+def spoken(text: str) -> str:
+    return SPOKEN.get(text, text)
+
 
 def clip_key(voice: str, text: str) -> str:
     return hashlib.sha1(f"{voice}|{text}".encode()).hexdigest()[:16]
 
 
 def plan(texts: list[str], manifest: dict, voices: list[str]) -> list[tuple[str, str]]:
-    """(text, voice) pairs still to voice."""
-    return [(t, v) for t in texts for v in voices if v not in manifest.get(t, {})]
+    """(text, voice) pairs still to voice: missing, or voiced from a different spoken form than SPOKEN now gives."""
+    return [(t, v) for t in texts for v in voices if manifest.get(t, {}).get(v, {}).get("spoken", t) != spoken(t) or v not in manifest.get(t, {})]
 
 
 def run(log, voices: list[str] | None = None, redo: bool = False) -> None:
@@ -42,12 +50,14 @@ def run(log, voices: list[str] | None = None, redo: bool = False) -> None:
     log(f"aleph audio: {len(texts)} texts, {len(todo)} clips to voice")
     for i, (text, voice) in enumerate(todo):
         try:
-            audio, timings = tts.speak(config.VOICES[voice], text)
+            audio, timings = tts.speak(config.VOICES[voice], spoken(text))
         except Exception as e:
             log(f"    {text} ({voice}) failed: {e}")
             continue
-        url = db.upload_audio(f"aleph/{voice}/{clip_key(voice, text)}.mp3", audio)
-        manifest.setdefault(text, {})[voice] = {"url": url, "timings": timings}
+        key = clip_key(voice, text) if spoken(text) == text else clip_key(voice, spoken(text))
+        url = db.upload_audio(f"aleph/{voice}/{key}.mp3", audio)
+        entry = {"url": url, "timings": timings} | ({"spoken": spoken(text)} if spoken(text) != text else {})
+        manifest.setdefault(text, {})[voice] = entry
         if i % 20 == 19:
             log(f"    {i + 1}/{len(todo)}")
     st.upload(MANIFEST, json.dumps(manifest, ensure_ascii=False).encode(), {"content-type": "application/json", "upsert": "true", "cache-control": "300"})
