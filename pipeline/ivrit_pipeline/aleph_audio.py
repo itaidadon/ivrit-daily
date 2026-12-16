@@ -16,7 +16,9 @@ MANIFEST = "aleph/manifest.json"
 
 # What the voice is sent for a text it reads wrong, keyed by the text the lesson shows. Nikud doesn't mark stress,
 # so a word stressed on an earlier syllable can need a hint. Changing an entry re-voices that text on the next run.
-SPOKEN: dict[str, str] = {}
+SPOKEN: dict[str, str] = {
+    "אֵלֶּה": "אֵֽלֶּה",  # meteg under the alef: E-le, not e-LE (Itai picked this take, 2026-12-16)
+}
 
 
 def spoken(text: str) -> str:
