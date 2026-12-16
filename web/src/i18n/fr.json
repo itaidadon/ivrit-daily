@@ -509,6 +509,7 @@
     },
     "lockedUnits": "Terminez d’abord les leçons de lettres, ou passez le test des lettres pour les sauter.",
     "writeFinalTitle": "Écrivez le {{name}} final à la main",
-    "writeFinalNote": "Voici le {{name}} final : la forme que prend {{name}} en fin de mot."
+    "writeFinalNote": "Voici le {{name}} final : la forme que prend {{name}} en fin de mot.",
+    "back": "Retour"
   }
 }

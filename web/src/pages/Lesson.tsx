@@ -32,12 +32,14 @@ export default function Lesson() {
   const reduce = useReducedMotion()
   const [track, saveTrack] = useTrack()
   const [at, setAt] = useState(0)
-  const [solved, setSolved] = useState(false)
+  // Steps answered so far, so going back to one doesn't ask for it again.
+  const [answered, setAnswered] = useState<Set<number>>(new Set())
+  const solved = answered.has(at)
   const lang = (i18n.resolvedLanguage ?? 'en') as Lang
   const lesson = lessonById(id)
   const [extra, setExtra] = useState(false)
   const steps = useMemo(() => (lesson ? [...planLesson(lesson), ...(extra ? planBonus(lesson) : [])] : []), [lesson, extra])
-  const onSolved = useCallback(() => setSolved(true), [])
+  const onSolved = useCallback(() => setAnswered((s) => new Set([...s, at])), [at])
   // Load the lesson's clips up front so a tap on a letter or word sounds right away.
   const { preload } = player
   useEffect(() => {
@@ -71,8 +73,11 @@ export default function Lesson() {
     nav(to)
   }
 
+  function back() {
+    setAt((i) => Math.max(0, i - 1))
+  }
+
   function next() {
-    setSolved(false)
     setAt((i) => Math.min(steps.length - 1, i + 1))
   }
 
@@ -104,7 +109,6 @@ export default function Lesson() {
               className="btn-ghost py-3"
               onClick={() => {
                 setExtra(true)
-                setSolved(false)
                 setAt((i) => i + 1)
               }}
             >
@@ -126,11 +130,23 @@ export default function Lesson() {
           <button className={canRoleplay ? 'btn-ghost py-3' : 'btn bg-joy py-4 text-white shadow-lg'} disabled={needsAnswer} onClick={() => void finish()}>
             {t('aleph.finish')}
           </button>
+          {at > 0 && (
+            <button className="justify-self-center text-sm text-ink/60 underline" onClick={back}>
+              {t('aleph.back')}
+            </button>
+          )}
         </div>
       ) : (
-        <button className="btn-primary w-full py-4" disabled={needsAnswer} onClick={next}>
-          {t('aleph.next')}
-        </button>
+        <div className="flex gap-3">
+          {at > 0 && (
+            <button className="btn-ghost px-5 py-4" onClick={back}>
+              {t('aleph.back')}
+            </button>
+          )}
+          <button className="btn-primary flex-1 py-4" disabled={needsAnswer} onClick={next}>
+            {t('aleph.next')}
+          </button>
+        </div>
       )}
       </ActionBar>
     </div>
