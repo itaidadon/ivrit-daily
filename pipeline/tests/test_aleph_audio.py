@@ -14,3 +14,11 @@ def test_plan_skips_voiced_clips_and_keys_are_stable():
     todo = aleph_audio.plan(["שָׁלוֹם", "מָה"], manifest, ["dalit", "itamar"])
     assert todo == [("שָׁלוֹם", "itamar"), ("מָה", "dalit"), ("מָה", "itamar")]
     assert aleph_audio.clip_key("dalit", "מָה") == aleph_audio.clip_key("dalit", "מָה") != aleph_audio.clip_key("itamar", "מָה")
+
+
+def test_spoken_override_revoices(monkeypatch):
+    monkeypatch.setitem(aleph_audio.SPOKEN, "אֵלֶּה", "אֵֽלֶּה")
+    manifest = {"אֵלֶּה": {"dalit": {"url": "u"}}, "מָה": {"dalit": {"url": "u"}}}
+    assert aleph_audio.plan(["אֵלֶּה", "מָה"], manifest, ["dalit"]) == [("אֵלֶּה", "dalit")]
+    manifest["אֵלֶּה"]["dalit"]["spoken"] = "אֵֽלֶּה"
+    assert aleph_audio.plan(["אֵלֶּה", "מָה"], manifest, ["dalit"]) == []

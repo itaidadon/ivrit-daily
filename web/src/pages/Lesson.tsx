@@ -15,6 +15,8 @@ import { SPEAKERS, type Scene } from '../content/alephCore'
 import { translitText, unitVaultWords } from '../lib/core'
 import ShadowSheet from '../components/ShadowSheet'
 import ActionBar from '../components/ActionBar'
+import RuledLetters from '../components/RuledLetters'
+import Confetti from '../components/Confetti'
 import { transcriber } from '../lib/stt'
 import { roleplaysDone } from '../lib/talk'
 
@@ -32,12 +34,19 @@ export default function Lesson() {
   const reduce = useReducedMotion()
   const [track, saveTrack] = useTrack()
   const [at, setAt] = useState(0)
-  const [solved, setSolved] = useState(false)
+  // Steps answered so far, so going back to one doesn't ask for it again.
+  const [answered, setAnswered] = useState<Set<number>>(new Set())
+  const solved = answered.has(at)
   const lang = (i18n.resolvedLanguage ?? 'en') as Lang
   const lesson = lessonById(id)
   const [extra, setExtra] = useState(false)
   const steps = useMemo(() => (lesson ? [...planLesson(lesson), ...(extra ? planBonus(lesson) : [])] : []), [lesson, extra])
-  const onSolved = useCallback(() => setSolved(true), [])
+  const onSolved = useCallback(() => setAnswered((s) => new Set([...s, at])), [at])
+  // Load the lesson's clips up front so a tap on a letter or word sounds right away.
+  const { preload } = player
+  useEffect(() => {
+    if (lesson) preload(JSON.stringify([steps, lesson.bonus ?? []]))
+  }, [preload, steps, lesson])
 
   if (track === undefined) return null
   if (!track || !lesson || !canOpen(track, lesson)) return <Navigate to="/today" replace />
@@ -66,8 +75,11 @@ export default function Lesson() {
     nav(to)
   }
 
+  function back() {
+    setAt((i) => Math.max(0, i - 1))
+  }
+
   function next() {
-    setSolved(false)
     setAt((i) => Math.min(steps.length - 1, i + 1))
   }
 
@@ -97,7 +109,6 @@ export default function Lesson() {
               className="btn-ghost py-3"
               onClick={() => {
                 setExtra(true)
-                setSolved(false)
                 setAt((i) => i + 1)
               }}
             >
@@ -119,11 +130,23 @@ export default function Lesson() {
           <button className={canRoleplay ? 'btn-ghost py-3' : 'btn bg-joy py-4 text-white shadow-lg'} disabled={needsAnswer} onClick={() => void finish()}>
             {t('aleph.finish')}
           </button>
+          {at > 0 && (
+            <button className="justify-self-center text-sm text-ink/60 underline" onClick={back}>
+              {t('aleph.back')}
+            </button>
+          )}
         </div>
       ) : (
-        <button className="btn-primary w-full py-4" disabled={needsAnswer} onClick={next}>
-          {t('aleph.next')}
-        </button>
+        <div className="flex gap-3">
+          {at > 0 && (
+            <button className="btn-ghost px-5 py-4" onClick={back}>
+              {t('aleph.back')}
+            </button>
+          )}
+          <button className="btn-primary flex-1 py-4" disabled={needsAnswer} onClick={next}>
+            {t('aleph.next')}
+          </button>
+        </div>
       )}
       </ActionBar>
     </div>
@@ -215,16 +238,7 @@ function StepView({ step, lang, tr, player, solved, onSolved, unitWords, transcr
       return (
         <>
           <p className="text-xs font-semibold uppercase tracking-wide text-sunset">{t('aleph.meet')}</p>
-          <div className="flex items-end justify-center gap-8" lang="he" dir="rtl">
-            <figure>
-              <span className="he he-print block text-9xl font-bold leading-none">{step.letter}</span>
-              <figcaption className="mt-2 text-xs text-ink/50">{t('aleph.printed')}</figcaption>
-            </figure>
-            <figure>
-              <span className="he he-cursive block text-8xl leading-none text-grape">{step.letter}</span>
-              <figcaption className="mt-2 text-xs text-ink/50">{t('aleph.handwritten')}</figcaption>
-            </figure>
-          </div>
+          <RuledLetters letter={step.letter} printed={t('aleph.printed')} handwritten={t('aleph.handwritten')} />
           <h1 className="text-3xl font-extrabold">
             {step.name} · <span className="text-sunset">{step.sound === '—' ? t('aleph.silent') : step.sound}</span>
           </h1>
@@ -233,6 +247,9 @@ function StepView({ step, lang, tr, player, solved, onSolved, unitWords, transcr
             <p className="rounded-2xl bg-white px-4 py-2 ring-1 ring-ink/10">
               {t('aleph.finalForm')}:{' '}
               <span lang="he" dir="rtl" className="he he-print text-3xl font-bold">
+                {step.final}
+              </span>{' '}
+              <span lang="he" dir="rtl" className="he he-cursive text-3xl text-grape" aria-label={t('aleph.handwritten')}>
                 {step.final}
               </span>
             </p>
@@ -309,7 +326,8 @@ function StepView({ step, lang, tr, player, solved, onSolved, unitWords, transcr
       return (
         <>
           <p className="text-xs font-semibold uppercase tracking-wide text-grape">{t('aleph.write')}</p>
-          <h1 className="text-2xl font-extrabold">{t('aleph.writeTitle', { name: step.name })}</h1>
+          <h1 className="text-2xl font-extrabold">{t(step.final ? 'aleph.writeFinalTitle' : 'aleph.writeTitle', { name: step.name })}</h1>
+          {step.final && <p className="-mt-3 text-ink/70">{t('aleph.writeFinalNote', { name: step.name })}</p>}
           <TraceLetter letter={step.letter} onDone={onSolved} />
         </>
       )
@@ -368,7 +386,10 @@ function StepView({ step, lang, tr, player, solved, onSolved, unitWords, transcr
     case 'done':
       return (
         <>
-          <div className="text-6xl">🎉</div>
+          <Confetti />
+          <motion.div className="text-6xl" initial={{ scale: 0.3, rotate: -20 }} animate={{ scale: [0.3, 1.3, 1], rotate: [-20, 10, 0] }} transition={{ duration: 0.7 }}>
+            🎉
+          </motion.div>
           <h1 className="text-3xl font-extrabold">{unitWords ? t('aleph.unitDone', { count: unitWords }) : t('aleph.doneTitle', { word: tr(step.word) })}</h1>
           <Word word={step.word} sub={tr(step.word)} player={player} />
           <p className="text-xl text-ink/70">{step.meaning[lang]}</p>

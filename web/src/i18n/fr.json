@@ -163,7 +163,7 @@
     "lettersTitle": "Savez-vous déjà lire les lettres hébraïques ?",
     "lettersNo": "Pas encore : apprenez-moi les lettres",
     "lettersYes": "Oui, lentement : je veux essayer un article",
-    "alephResult": "{{name}}, vous commencez au niveau 0 : Gar'in (Graine). Votre première leçon vous apprend à lire שָׁלוֹם.",
+    "alephResult": "{{name}}, vous commencez au niveau 0 : Gar'in (Graine). Votre première leçon vous apprend à lire שָׁלוֹם (Shalom).",
     "alephFree": "Aleph est gratuit : environ 4 semaines, une courte leçon par jour, des lettres jusqu'à votre premier vrai article."
   },
   "feedback": {
@@ -507,6 +507,9 @@
       "toUnits": "Commencer les unités de survie",
       "itWas": "Pas tout à fait : c’était {{word}}"
     },
-    "lockedUnits": "Terminez d’abord les leçons de lettres, ou passez le test des lettres pour les sauter."
+    "lockedUnits": "Terminez d’abord les leçons de lettres, ou passez le test des lettres pour les sauter.",
+    "writeFinalTitle": "Écrivez le {{name}} final à la main",
+    "writeFinalNote": "Voici le {{name}} final : la forme que prend {{name}} en fin de mot.",
+    "back": "Retour"
   }
 }

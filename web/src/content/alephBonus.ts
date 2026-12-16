@@ -9,7 +9,7 @@ export type BonusWord = { word: string; meaning: Gloss; hint?: string }
 const w = (word: string, en: string, fr: string, es: string, hint?: string): BonusWord => ({ word, meaning: { en, fr, es }, hint })
 
 export const BONUS_WORDS: Record<string, BonusWord[]> = {
-  L1: [w('שָׁלוֹשׁ', 'three', 'trois', 'tres'), w('שׁוֹם', 'garlic', 'ail', 'ajo')],
+  L1: [w('שָׁלוֹשׁ', 'three', 'trois', 'tres')],
   L2: [w('דּוֹדָה', 'aunt', 'tante', 'tía', 'DO-da'), w('דָּם', 'blood', 'sang', 'sangre'), w('הַדּוֹד', 'the uncle', 'l’oncle', 'el tío')],
   L3: [w('שֵׁם', 'name', 'nom', 'nombre'), w('הֵם', 'they (men)', 'ils', 'ellos'), w('לֵב', 'heart', 'cœur', 'corazón'), w('אוֹהֵב', 'loves (he)', 'aime (il)', 'ama (él)'), w('בָּא', 'comes (he)', 'vient (il)', 'viene (él)')],
   L4: [w('מַיִם', 'water', 'eau', 'agua', 'MA-yim'), w('יָם', 'sea', 'mer', 'mar'), w('יַיִן', 'wine', 'vin', 'vino', 'YA-yin'), w('בֵּן', 'son', 'fils', 'hijo'), w('שָׁנָה', 'year', 'année', 'año')],

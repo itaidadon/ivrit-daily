@@ -20,7 +20,7 @@ export type AlephStep =
   | { kind: 'done'; word: string; meaning: Gloss }
   // The kinds below are generated from the lesson (lib/lessonPlan.ts), not written by hand.
   /** Watch a cursive letter being written, then trace it with a finger (stroke order and direction checked). */
-  | { kind: 'write'; letter: string; name: string }
+  | { kind: 'write'; letter: string; name: string; final?: boolean }
   /** Find the printed letter for a sound (or, for silent letters and letters with two sounds, its name). */
   | { kind: 'hear'; letter: string; prompt: { sound?: string; name: string }; options: string[] }
   /** Pick what a word means. */
@@ -56,7 +56,7 @@ const U = (n: number, title: Gloss): AlephLesson => ({ id: `U${n}`, phase: 2, n,
 export const LETTER_LESSONS: AlephLesson[] = [
   L(1, ['ש', 'ל', 'ו', 'מ', 'ם', 'ה'], { en: 'Your first word: shalom', fr: 'Votre premier mot : shalom', es: 'Tu primera palabra: shalom' }, [
     { kind: 'meet', letter: 'שׁ', name: 'Shin', sound: 'sh', syllables: [], note: { en: 'The dot on the top right makes it "sh".', fr: 'Le point en haut à droite donne le son « ch ».', es: 'El punto arriba a la derecha suena "sh".' } },
-    { kind: 'vowel', mark: 'ָ', name: 'Kamatz', sound: 'a', syllables: ['שָׁ'], note: { en: 'Hebrew writes most vowels as small marks. A small T under the letter says "a", as in "father".', fr: 'L’hébreu écrit la plupart des voyelles avec de petits signes. Un petit T sous la lettre se lit « a », comme dans « papa ».', es: 'El hebreo escribe casi todas las vocales con pequeñas marcas. Una pequeña T bajo la letra se lee "a", como en "casa".' } },
+    { kind: 'vowel', mark: 'ָ', name: 'Kamatz', sound: 'a', syllables: ['שָׁ'], note: { en: 'Hebrew writes most vowels as small marks. A small T under the letter says "a", as in "father". A vowel under a letter is said right after that letter, as if it came next: shin + kamatz = "sha". Tap the letter to hear it.', fr: 'L’hébreu écrit la plupart des voyelles avec de petits signes. Un petit T sous la lettre se lit « a », comme dans « papa ». Une voyelle sous une lettre se prononce juste après cette lettre, comme si elle venait ensuite : shin + kamatz = « cha ». Touchez la lettre pour l’entendre.', es: 'El hebreo escribe casi todas las vocales con pequeñas marcas. Una pequeña T bajo la letra se lee "a", como en "casa". Una vocal bajo una letra se dice justo después de esa letra, como si viniera a continuación: shin + kamatz = "sha". Toca la letra para oírla.' } },
     { kind: 'meet', letter: 'ל', name: 'Lamed', sound: 'l', syllables: ['לָ'], note: { en: 'The tallest letter. It says "l".', fr: 'La plus haute des lettres. Elle se lit « l ».', es: 'La letra más alta. Suena "l".' } },
     { kind: 'meet', letter: 'ו', name: 'Vav', sound: 'o / v', syllables: [], note: { en: 'Vav has two jobs. Today it carries the vowel "o"; in lesson 2 you will hear its own sound, "v".', fr: 'Le vav a deux rôles. Aujourd’hui il porte la voyelle « o » ; dans la leçon 2, vous entendrez son propre son, « v ».', es: 'La vav tiene dos funciones. Hoy lleva la vocal "o"; en la lección 2 oirás su propio sonido, "v".' } },
     { kind: 'vowel', mark: 'וֹ', name: 'Holam', sound: 'o', syllables: ['לוֹ', 'שׁוֹ'], note: { en: 'A vav with a dot on top says "o".', fr: 'Un vav avec un point au-dessus se lit « o ».', es: 'Una vav con un punto encima suena "o".' } },
@@ -75,8 +75,8 @@ export const LETTER_LESSONS: AlephLesson[] = [
     { kind: 'vowel', sign: true, mark: 'ּ', name: 'Dagesh', sound: '—', syllables: ['תָּ', 'תּוֹ'], note: { en: 'A dot inside a letter is a dagesh. In most letters it changes nothing: תּ is still "t". In three letters it does (lessons 3, 6 and 9).', fr: 'Un point à l’intérieur d’une lettre s’appelle un daguesh. Dans la plupart des lettres, il ne change rien : תּ reste « t ». Dans trois lettres, il change le son (leçons 3, 6 et 9).', es: 'Un punto dentro de una letra es un daguesh. En la mayoría de letras no cambia nada: תּ sigue siendo "t". En tres letras sí cambia el sonido (lecciones 3, 6 y 9).' } },
     { kind: 'meet', letter: 'ד', name: 'Dalet', sound: 'd', syllables: ['דָּ', 'דּוֹ'], note: { en: 'Says "d". Its roof sticks out on the right.', fr: 'Se lit « d ». Son toit dépasse à droite.', es: 'Suena "d". Su techo sobresale por la derecha.' } },
     { kind: 'read', word: 'דּוֹד', meaning: { en: 'uncle', fr: 'oncle', es: 'tío' } },
-    { kind: 'vowel', mark: 'ַ', name: 'Patah', sound: 'a', syllables: ['תַּ', 'דַּ', 'הַ'], note: { en: 'A short line under the letter is also "a". It sounds just like kamatz.', fr: 'Un petit trait sous la lettre se lit aussi « a », comme le kamatz.', es: 'Una rayita bajo la letra también suena "a", igual que el kamatz.' } },
-    { kind: 'meet', letter: 'ו', name: 'Vav', sound: 'v', syllables: ['וָ', 'וַ'], note: { en: 'Vav’s own sound: with a vowel under it, it says "v". With a dot on top (וֹ) it is the "o" from lesson 1.', fr: 'Le son propre du vav : avec une voyelle dessous, il se lit « v ». Avec un point dessus (וֹ), c’est le « o » de la leçon 1.', es: 'El sonido propio de la vav: con una vocal debajo suena "v". Con un punto encima (וֹ) es la "o" de la lección 1.' } },
+    { kind: 'meet', letter: 'ו', name: 'Vav', sound: 'v', syllables: ['וָ'], note: { en: 'Vav’s own sound: with a vowel under it, it says "v". With a dot on top (וֹ) it is the "o" from lesson 1.', fr: 'Le son propre du vav : avec une voyelle dessous, il se lit « v ». Avec un point dessus (וֹ), c’est le « o » de la leçon 1.', es: 'El sonido propio de la vav: con una vocal debajo suena "v". Con un punto encima (וֹ) es la "o" de la lección 1.' } },
+    { kind: 'vowel', mark: 'ַ', name: 'Patah', sound: 'a', syllables: ['תַּ', 'דַּ', 'הַ', 'וַ'], note: { en: 'A short line under the letter is also "a". It sounds just like kamatz.', fr: 'Un petit trait sous la lettre se lit aussi « a », comme le kamatz.', es: 'Una rayita bajo la letra también suena "a", igual que el kamatz.' } },
     { kind: 'read', word: 'הַלּוֹ', meaning: { en: 'hello (on the phone)', fr: 'allô', es: '¿diga? (al teléfono)' } },
     { kind: 'read', word: 'לָמָּה', meaning: { en: 'why', fr: 'pourquoi', es: 'por qué' }, hint: 'LA-ma' },
     { kind: 'read', word: 'תּוֹדָה', meaning: { en: 'thank you', fr: 'merci', es: 'gracias' } },
@@ -92,7 +92,7 @@ export const LETTER_LESSONS: AlephLesson[] = [
     { kind: 'vowel', mark: 'ֶ', name: 'Segol', sound: 'e', syllables: ['אֶ', 'בֶּ', 'לֶ'], note: { en: 'Three dots under the letter say "e", as in "bed".', fr: 'Trois points sous la lettre se lisent « è ».', es: 'Tres puntos bajo la letra suenan "e".' } },
     { kind: 'vowel', mark: 'ֵ', name: 'Tsere', sound: 'e', syllables: ['אֵ', 'בֵּ', 'מֵ'], note: { en: 'Two dots side by side also say "e". It sounds just like segol.', fr: 'Deux points côte à côte se lisent aussi « é », comme le segol.', es: 'Dos puntos uno al lado del otro también suenan "e", igual que la segol.' } },
     { kind: 'read', word: 'בַּת', meaning: { en: 'daughter', fr: 'fille (enfant)', es: 'hija' } },
-    { kind: 'read', word: 'אֵלֶּה', meaning: { en: 'these', fr: 'ceux-ci', es: 'estos' }, hint: 'e-LE' },
+    { kind: 'read', word: 'אֵלֶּה', meaning: { en: 'these', fr: 'ceux-ci', es: 'estos' }, hint: 'E-le' },
     { kind: 'pick', answer: 'אַבָּא', options: ['אַבָּא', 'בַּת', 'אָב'] },
     { kind: 'pick', answer: 'אָב', options: ['תּוֹדָה', 'אָב', 'אֵלֶּה'] },
     { kind: 'done', word: 'אַבָּא', meaning: { en: 'dad', fr: 'papa', es: 'papá' } },

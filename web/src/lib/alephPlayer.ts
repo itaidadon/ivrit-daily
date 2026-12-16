@@ -28,6 +28,24 @@ export function wordAt(timings: [number, number][], t: number): number {
   return -1
 }
 
+// Clips are loaded ahead of time and kept, so a tap plays at once instead of waiting for the download.
+const cache = new Map<string, HTMLAudioElement>()
+function element(url: string): HTMLAudioElement {
+  let a = cache.get(url)
+  if (!a) {
+    a = new Audio(url)
+    a.preload = 'auto'
+    a.load()
+    cache.set(url, a)
+  }
+  return a
+}
+
+/** Where to start a clip: just before its first word, skipping the silence the voice puts in front. */
+export function startAt(timings: [number, number][]): number {
+  return timings.length ? Math.max(0, timings[0][0] - 0.05) : 0
+}
+
 /** Plays lesson clips one at a time and reports which text and word are sounding (for karaoke highlighting). */
 export function useAlephPlayer(voice: string) {
   const [m, setM] = useState<AlephManifest>({})
@@ -45,7 +63,8 @@ export function useAlephPlayer(voice: string) {
       const clip = pickClip(m, text, opts.voice ?? voice)
       if (!clip) return opts.onEnd?.()
       audio.current?.pause()
-      const a = new Audio(clip.url)
+      const a = element(clip.url)
+      a.currentTime = startAt(clip.timings)
       audio.current = a
       a.ontimeupdate = () => setPlaying({ text, word: wordAt(clip.timings, a.currentTime) })
       a.onended = () => {
@@ -62,5 +81,12 @@ export function useAlephPlayer(voice: string) {
     audio.current?.pause()
     setPlaying(null)
   }, [])
-  return { ready: Object.keys(m).length > 0, has, play, stop, playing }
+  /** Start loading the clips of every text that appears in `within` (a lesson's steps, as JSON). */
+  const preload = useCallback(
+    (within: string) => {
+      for (const text of Object.keys(m)) if (within.includes(text)) { const c = pickClip(m, text, voice); if (c) element(c.url) }
+    },
+    [m, voice],
+  )
+  return { ready: Object.keys(m).length > 0, has, play, stop, playing, preload }
 }

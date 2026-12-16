@@ -163,7 +163,7 @@
     "lettersTitle": "Can you read the Hebrew letters yet?",
     "lettersNo": "Not yet: teach me the letters",
     "lettersYes": "Yes, slowly: let me try an article",
-    "alephResult": "{{name}}, you start at Level 0: Gar'in (Seed). Your first lesson teaches you to read שָׁלוֹם.",
+    "alephResult": "{{name}}, you start at Level 0: Gar'in (Seed). Your first lesson teaches you to read שָׁלוֹם (Shalom).",
     "alephFree": "Aleph is free: about 4 weeks at one short lesson a day, from the letters to your first real article."
   },
   "feedback": {
@@ -507,6 +507,9 @@
       "toUnits": "Start the survival units",
       "itWas": "Not quite: it was {{word}}"
     },
-    "lockedUnits": "Finish the letter lessons first, or take the letter check to skip them."
+    "lockedUnits": "Finish the letter lessons first, or take the letter check to skip them.",
+    "writeFinalTitle": "Write final {{name}} by hand",
+    "writeFinalNote": "This is final {{name}}: the shape {{name}} takes at the end of a word.",
+    "back": "Back"
   }
 }
