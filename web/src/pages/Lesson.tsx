@@ -15,6 +15,7 @@ import { translitText, unitVaultWords } from '../lib/core'
 import ShadowSheet from '../components/ShadowSheet'
 import ActionBar from '../components/ActionBar'
 import RuledLetters from '../components/RuledLetters'
+import Confetti from '../components/Confetti'
 import { transcriber } from '../lib/stt'
 import { roleplaysDone } from '../lib/talk'
 
@@ -386,7 +387,10 @@ function StepView({ step, lang, tr, player, solved, onSolved, unitWords, transcr
     case 'done':
       return (
         <>
-          <div className="text-6xl">🎉</div>
+          <Confetti />
+          <motion.div className="text-6xl" initial={{ scale: 0.3, rotate: -20 }} animate={{ scale: [0.3, 1.3, 1], rotate: [-20, 10, 0] }} transition={{ duration: 0.7 }}>
+            🎉
+          </motion.div>
           <h1 className="text-3xl font-extrabold">{unitWords ? t('aleph.unitDone', { count: unitWords }) : t('aleph.doneTitle', { word: tr(step.word) })}</h1>
           <Word word={step.word} sub={tr(step.word)} player={player} />
           <p className="text-xl text-ink/70">{step.meaning[lang]}</p>
