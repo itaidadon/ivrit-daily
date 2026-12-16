@@ -29,3 +29,9 @@ def test_sin_is_voiced_as_samekh():
     assert aleph_audio.spoken("עֶשֶׂר") == "עֶסֶר"
     assert aleph_audio.spoken("שָׁלוֹם") == "שָׁלוֹם"
     assert aleph_audio.spoken("חַג שָׂמֵחַ") == "חַג שָׂמֵחַ"
+
+
+def test_medial_kaf_dagesh_is_voiced_as_qof():
+    assert aleph_audio.spoken("סֻכָּה") == "סֻקָּה"
+    assert aleph_audio.spoken("כֵּן") == "כֵּן"
+    assert aleph_audio.spoken("לְךָ") == "לְךָ"

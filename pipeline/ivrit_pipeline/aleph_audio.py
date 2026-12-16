@@ -19,6 +19,7 @@ MANIFEST = "aleph/manifest.json"
 # so a word stressed on an earlier syllable can need a hint. Changing an entry re-voices that text on the next run.
 SPOKEN: dict[str, str] = {
     "אֵלֶּה": "אֵֽלֶּה",  # meteg under the alef: E-le, not e-LE (Itai picked this take, 2026-12-16)
+    "אֻלְפָּן": "אולפן",  # with nikud the voice said "ulfan"; the plain spelling gives a clear p (Itai, 2026-12-16)
     "כָ": "חָ",  # a lone kaf without dagesh came out as "ka"; het is the same sound in modern Hebrew (Itai, 2026-12-16)
 }
 
@@ -29,7 +30,10 @@ def spoken(text: str) -> str:
     # A lone word or syllable with sin (שׂ) can come out as "sh" (Itai heard "shade" for שָׂדֶה): sin sounds exactly
     # like samekh, so send ס. Sentences give the voice enough context and are left alone.
     if " " not in text.strip():
-        return re.sub("ש([\u05b0-\u05c1\u05c3-\u05c7]*)\u05c2", "ס\\1", text)
+        text = re.sub("ש([\u05b0-\u05c1\u05c3-\u05c7]*)\u05c2", "ס\\1", text)
+        # Same idea for a kaf with dagesh inside a word (סֻכָּה came out "sukha"): send ק, which sounds the same.
+        text = re.sub("(?<=[\u05b0-\u05c7])כ(?=[\u05b0-\u05bb\u05bd-\u05c7]*\u05bc)", "ק", text)
+        return text
     return text
 
 
