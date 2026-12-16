@@ -143,7 +143,7 @@ export const LETTER_LESSONS: AlephLesson[] = [
     { kind: 'meet', letter: 'ז', name: 'Zayin', sound: 'z', syllables: ['זָ', 'זוֹ'], note: { en: 'Says "z". It looks like a vav with a hat.', fr: 'Se lit « z ». On dirait un vav avec un chapeau.', es: 'Suena "z" (como una s zumbante). Parece una vav con sombrero.' } },
     { kind: 'read', word: 'זֶה', meaning: { en: 'this', fr: 'ceci, c’est', es: 'esto' } },
     { kind: 'meet', letter: 'ס', name: 'Samekh', sound: 's', syllables: ['סָ', 'סוֹ'], note: { en: 'Says "s". It is round and closed.', fr: 'Se lit « s ». Elle est ronde et fermée.', es: 'Suena "s". Es redonda y cerrada.' } },
-    { kind: 'read', word: 'סַבָּא', meaning: { en: 'grandpa', fr: 'papi', es: 'abuelo' } },
+    { kind: 'read', word: 'סַבָּא', meaning: { en: 'grandpa', fr: 'papi', es: 'abuelo' }, hint: 'SA-ba' },
     { kind: 'read', word: 'כּוֹס', meaning: { en: 'glass, cup', fr: 'verre', es: 'vaso' } },
     { kind: 'pick', answer: 'טוֹב', options: ['כּוֹס', 'טוֹב', 'זֶה'] },
     { kind: 'pick', answer: 'סַבָּא', options: ['סַבָּא', 'אַבָּא', 'אִמָּא'] },
